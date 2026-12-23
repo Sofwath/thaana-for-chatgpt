@@ -1,0 +1,483 @@
+#!/usr/bin/env python3
+"""Integration tests using a real unpacked extension and an isolated fixture.
+
+Requires Python 3.10+, playwright, and Chromium. No ChatGPT account is used.
+Run: python3 tests/test_extension.py
+Set CHROMIUM_PATH if your executable is not /usr/bin/chromium.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import tempfile
+import unittest
+
+from playwright.sync_api import sync_playwright, expect
+
+
+ROOT = Path(__file__).resolve().parents[1]
+FIXTURE = (Path(__file__).parent / "chatgpt-fixture.html").read_text(encoding="utf-8")
+THAANA = re.compile(r"[\u0780-\u07bf]")
+DEFAULTS = {
+    "enabled": True,
+    "keyboardEnabled": True,
+    "replyLanguageEnabled": False,
+    "translateUI": True,
+    "styleMessages": True,
+    "showToolbar": True,
+    "showEnglishHints": True,
+    "fontScale": 1.08,
+    "dictionaryOverrides": {},
+}
+
+
+class ExtensionIntegration(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        required = ["manifest.json", "background.js", "keyboard.js", "reply-language.js", "content.js", "content.css", "settings.js", "data.js", "popup.html", "options.html"]
+        missing = [name for name in required if not (ROOT / name).is_file()]
+        if missing:
+            raise RuntimeError("Extension is not ready. Missing: " + ", ".join(missing))
+        cls.profile = tempfile.TemporaryDirectory(prefix="thaana-extension-test-")
+        cls.pw = sync_playwright().start()
+        managed_browser = Path(cls.pw.chromium.executable_path)
+        executable = os.environ.get("CHROMIUM_PATH") or (str(managed_browser) if managed_browser.is_file() else shutil.which("chromium") or "/usr/bin/chromium")
+        cls.context = cls.pw.chromium.launch_persistent_context(
+            cls.profile.name,
+            executable_path=executable,
+            headless=True,
+            ignore_default_args=["--disable-extensions"],
+            args=["--no-sandbox", f"--disable-extensions-except={ROOT}", f"--load-extension={ROOT}"],
+            viewport={"width": 1365, "height": 1000},
+            accept_downloads=True,
+        )
+        workers = cls.context.service_workers
+        cls.worker = workers[0] if workers else cls.context.wait_for_event("serviceworker", timeout=15000)
+        cls.extension_id = cls.worker.url.split("/")[2]
+        cls.network = []
+
+        def route_handler(route):
+            url = route.request.url
+            if url.startswith("https://chatgpt.com/") and route.request.resource_type == "document":
+                route.fulfill(status=200, content_type="text/html", body=FIXTURE)
+            elif url.startswith("chrome-extension://"):
+                route.continue_()
+            else:
+                if url.startswith(("https://", "http://")):
+                    cls.network.append(url)
+                route.abort()
+
+        cls.context.route("**/*", route_handler)
+
+    @classmethod
+    def tearDownClass(cls):
+        if hasattr(cls, "context"):
+            cls.context.close()
+        if hasattr(cls, "pw"):
+            cls.pw.stop()
+        if hasattr(cls, "profile"):
+            cls.profile.cleanup()
+
+    def setUp(self):
+        for page in self.context.pages:
+            page.close()
+        self.network.clear()
+        self.worker.evaluate("async settings => { await chrome.storage.local.clear(); await chrome.storage.local.set({thaanaSettings: settings}); }", DEFAULTS)
+        self.page = self.context.new_page()
+        self.errors = []
+        self.page.on("pageerror", lambda error: self.errors.append(str(error)))
+        self.page.goto("https://chatgpt.com/", wait_until="domcontentloaded")
+        expect(self.page.locator("#settings-button span")).to_have_text(THAANA, timeout=10000)
+
+    def update_settings(self, **updates):
+        self.worker.evaluate("async updates => { const current = (await chrome.storage.local.get('thaanaSettings')).thaanaSettings || {}; await chrome.storage.local.set({thaanaSettings: {...current, ...updates}}); }", updates)
+
+    def message(self, payload):
+        return self.worker.evaluate("async message => { const tabs = await chrome.tabs.query({url: 'https://chatgpt.com/*'}); if (!tabs.length) throw new Error('Fixture tab missing'); return await chrome.tabs.sendMessage(tabs[0].id, message); }", payload)
+
+    def saved_settings(self):
+        return self.worker.evaluate("async () => (await chrome.storage.local.get('thaanaSettings')).thaanaSettings")
+
+    def open_extension_page(self, filename, *, background=False):
+        url = f"chrome-extension://{self.extension_id}/{filename}"
+        if background:
+            self.page.bring_to_front()
+            with self.context.expect_page() as event:
+                self.worker.evaluate("url => chrome.tabs.create({url, active: false})", url)
+            page = event.value
+            page.wait_for_load_state("domcontentloaded")
+        else:
+            page = self.context.new_page()
+            page.goto(url)
+        return page
+
+    def open_options(self):
+        page = self.open_extension_page("options.html")
+        expect(page.locator("#glossary-count")).to_contain_text("interface labels")
+        return page
+
+    def test_01_translation_preserves_messages_code_and_chat_titles(self):
+        expect(self.page.locator("#new-chat")).to_have_text(THAANA)
+        expect(self.page.locator("#settings-button svg")).to_have_count(1)
+        self.assertEqual(self.page.locator("#user-message").inner_text(), "Settings\n\nExplain the labels New chat, Copy and Share.")
+        self.assertEqual(self.page.locator("#english-answer").inner_text(), "Settings")
+        self.assertEqual(self.page.locator("#history-title").inner_text(), "Settings")
+        self.assertEqual(self.page.locator("#other-history-title").inner_text(), "New chat")
+        self.assertIn('const label = "New chat";', self.page.locator("#code-block").inner_text())
+        self.assertEqual(self.page.locator("#inline-code").inner_text(), 'const value = "Settings";')
+        self.assertEqual(self.page.locator("#answer-link").inner_text(), "https://example.com/")
+        self.assertEqual(self.page.evaluate("fixture.submits"), 0)
+        self.assertEqual(self.errors, [])
+
+    def test_02_dynamic_ui_and_streaming_content(self):
+        self.page.evaluate("""() => {
+            const dialog = document.createElement('div');
+            dialog.setAttribute('role', 'dialog');
+            dialog.innerHTML = '<h2>Settings</h2><button id="dynamic-save">Save</button><button id="dynamic-cancel">Cancel</button>';
+            document.querySelector('#test-fixture-dialog-container').append(dialog);
+            for (let i = 0; i < 30; i++) document.querySelector('#streaming-answer').textContent = 'Settings, New chat, Copy — streamed token ' + i;
+        }""")
+        expect(self.page.locator("#dynamic-save")).to_have_text(THAANA)
+        expect(self.page.locator("#dynamic-cancel")).to_have_text(THAANA)
+        self.assertEqual(self.page.locator("#streaming-answer").inner_text(), "Settings, New chat, Copy — streamed token 29")
+        for _ in range(3):
+            self.page.locator("#settings-button span").evaluate("node => node.textContent = 'Settings'")
+            expect(self.page.locator("#settings-button span")).to_have_text(THAANA)
+        self.page.wait_for_timeout(250)
+        previous = self.page.evaluate("fixture.mutations")
+        self.page.wait_for_timeout(250)
+        self.assertEqual(self.page.evaluate("fixture.mutations"), previous, "Observer continues mutating an idle page")
+
+    def test_03_disabling_restores_originals_and_respects_host_updates(self):
+        self.page.locator("#copy-button").evaluate("node => node.textContent = 'Host changed this label'")
+        self.update_settings(enabled=False)
+        expect(self.page.locator("#settings-button span")).to_have_text("Settings")
+        expect(self.page.locator("#settings-button")).to_have_attribute("aria-label", "Settings")
+        expect(self.page.locator("#new-chat")).to_have_text("New chat")
+        self.assertEqual(self.page.locator("#copy-button").inner_text(), "Host changed this label")
+        self.assertEqual(self.page.locator("#history-title").inner_text(), "Settings")
+        self.update_settings(enabled=True)
+        expect(self.page.locator("#settings-button span")).to_have_text(THAANA)
+        status = self.message({"type": "THAANA_GET_STATUS"})
+        self.assertTrue(status.get("ok"))
+        self.assertTrue(status.get("enabled"))
+
+    def test_04_explicit_insertion_preserves_draft_and_never_submits(self):
+        draft = "My existing draft.\nKeep this exact sentence."
+        self.page.locator("#prompt-textarea").fill(draft)
+        result = self.message({"type": "THAANA_INSERT_TEXT", "text": "ދިވެހިން ޖަވާބު ދޭށެވެ."})
+        self.assertTrue(result.get("ok"), result)
+        value = self.page.locator("#prompt-textarea").inner_text()
+        self.assertTrue(value.startswith(draft), value)
+        self.assertIn("ދިވެހިން", value)
+        self.assertEqual(self.page.evaluate("fixture.submits"), 0)
+        self.assertGreater(self.page.evaluate("fixture.inputs"), 0)
+
+    def test_05_legacy_textarea_insertion(self):
+        self.page.evaluate("""() => {
+            const old = document.querySelector('#prompt-textarea');
+            const replacement = document.createElement('textarea');
+            replacement.id = 'prompt-textarea'; replacement.value = 'Existing textarea draft';
+            old.replaceWith(replacement);
+        }""")
+        result = self.message({"type": "THAANA_INSERT_TEXT", "text": "Append this instruction."})
+        self.assertTrue(result.get("ok"), result)
+        value = self.page.locator("#prompt-textarea").input_value()
+        self.assertTrue(value.startswith("Existing textarea draft"), value)
+        self.assertIn("Append this instruction.", value)
+        self.assertEqual(self.page.evaluate("fixture.submits"), 0)
+
+    def test_06_direction_is_scoped_and_code_stays_ltr(self):
+        self.page.wait_for_function("getComputedStyle(document.querySelector('#dhivehi-answer')).direction === 'rtl'", timeout=5000)
+        self.assertEqual(self.page.locator("html").evaluate("node => getComputedStyle(node).direction"), "ltr")
+        self.assertEqual(self.page.locator("#english-answer").evaluate("node => getComputedStyle(node).direction"), "ltr")
+        self.assertEqual(self.page.locator("#code-block").evaluate("node => getComputedStyle(node).direction"), "ltr")
+        self.assertEqual(self.page.locator("#inline-code").evaluate("node => getComputedStyle(node).direction"), "ltr")
+        self.update_settings(enabled=False)
+        self.page.wait_for_function("getComputedStyle(document.querySelector('#dhivehi-answer')).direction === 'ltr'", timeout=5000)
+
+    def test_07_local_wording_override_and_literal_text_safety(self):
+        custom = "ތަޖުރިބާ"
+        self.update_settings(dictionaryOverrides={"Settings": custom})
+        expect(self.page.locator("#settings-button span")).to_have_text(custom)
+        self.assertEqual(self.page.locator("#english-answer").inner_text(), "Settings")
+        self.update_settings(dictionaryOverrides={"Settings": '<img src=x onerror="window.injected=true">ތަޖުރިބާ'})
+        self.page.wait_for_timeout(200)
+        self.assertEqual(self.page.locator("#settings-button img").count(), 0)
+        self.assertFalse(self.page.evaluate("Boolean(window.injected)"))
+        self.update_settings(dictionaryOverrides={})
+        expect(self.page.locator("#settings-button span")).to_have_text(THAANA)
+        self.assertNotEqual(self.page.locator("#settings-button span").inner_text(), custom)
+
+    def test_08_graceful_missing_composer(self):
+        self.page.locator("#composer").evaluate("node => node.remove()")
+        result = self.message({"type": "THAANA_INSERT_TEXT", "text": "Keep this as a draft."})
+        self.assertFalse(result.get("ok"), result)
+        status = self.message({"type": "THAANA_GET_STATUS"})
+        self.assertFalse(status.get("composerFound"), status)
+        self.assertEqual(self.page.locator("#english-answer").inner_text(), "Settings")
+
+    def test_09_popup_and_options_render_without_runtime_errors(self):
+        for filename in ("popup.html", "options.html"):
+            page = self.context.new_page()
+            errors = []
+            page.on("pageerror", lambda error: errors.append(str(error)))
+            page.goto(f"chrome-extension://{self.extension_id}/{filename}")
+            expect(page.locator("body")).to_contain_text(re.compile("thaana", re.I))
+            self.assertGreater(page.locator("button, input, textarea, select").count(), 0, filename)
+            self.assertEqual(errors, [], filename)
+            page.close()
+
+    def test_10_minimal_permissions_and_no_external_requests(self):
+        manifest = json.loads((ROOT / "manifest.json").read_text(encoding="utf-8"))
+        self.assertEqual(manifest["manifest_version"], 3)
+        self.assertLessEqual(set(manifest.get("permissions", [])), {"storage", "activeTab", "clipboardWrite"})
+        expected_hosts = {"https://chatgpt.com/*", "https://chat.openai.com/*"}
+        self.assertLessEqual(set(manifest.get("host_permissions", [])), expected_hosts)
+        for registration in manifest["content_scripts"]:
+            self.assertLessEqual(set(registration["matches"]), expected_hosts)
+            self.assertNotEqual(registration.get("world"), "MAIN")
+        self.assertFalse(self.network, self.network)
+
+    def test_11_preferences_persist_after_options_reload(self):
+        options = self.open_options()
+        options.locator("#translateUI").uncheck()
+        expect(self.page.locator("#settings-button span")).to_have_text("Settings")
+        options.locator("#showEnglishHints").uncheck()
+        options.locator("#fontScale").evaluate("node => { node.value = '1.25'; node.dispatchEvent(new Event('input', {bubbles: true})); node.dispatchEvent(new Event('change', {bubbles: true})); }")
+        options.wait_for_function("async () => (await chrome.storage.local.get('thaanaSettings')).thaanaSettings.fontScale === 1.25")
+        options.reload()
+        expect(options.locator("#translateUI")).not_to_be_checked()
+        expect(options.locator("#showEnglishHints")).not_to_be_checked()
+        expect(options.locator("#fontScale-value")).to_have_text("125%")
+        fresh_chat = self.context.new_page()
+        fresh_chat.goto("https://chatgpt.com/c/new-fixture", wait_until="domcontentloaded")
+        expect(fresh_chat.locator("#thaana-tools-root")).to_be_attached()
+        expect(fresh_chat.locator("#settings-button span")).to_have_text("Settings")
+        options.locator("#translateUI").check()
+        expect(self.page.locator("#settings-button span")).to_have_text(THAANA)
+        expect(fresh_chat.locator("#settings-button span")).to_have_text(THAANA)
+
+    def test_12_glossary_edits_save_restore_and_preserve_unrelated_edits(self):
+        options = self.open_options()
+        options.locator("#glossary-search").fill("Settings")
+        field = options.get_by_role("textbox", name="Dhivehi translation for Settings", exact=True)
+        field.fill("ތަޖުރިބާ")
+        options.locator("#glossary-search").focus()
+        expect(self.page.locator("#settings-button span")).to_have_text("ތަޖުރިބާ")
+        options.reload()
+        field = options.get_by_role("textbox", name="Dhivehi translation for Settings", exact=True)
+        expect(field).to_have_value("ތަޖުރިބާ")
+        copy = options.get_by_role("textbox", name="Dhivehi translation for Copy", exact=True)
+        copy.fill("ކޮޕީ ތަޖުރިބާ")
+        options.locator("#glossary-search").focus()
+        options.wait_for_function("async () => Boolean((await chrome.storage.local.get('thaanaSettings')).thaanaSettings.dictionaryOverrides.Copy)")
+        field.fill("")
+        options.locator("#glossary-search").focus()
+        options.wait_for_function("async () => !Object.hasOwn((await chrome.storage.local.get('thaanaSettings')).thaanaSettings.dictionaryOverrides, 'Settings')")
+        self.assertEqual(self.saved_settings()["dictionaryOverrides"]["Copy"], "ކޮޕީ ތަޖުރިބާ")
+        options.locator("#reset-glossary").click()
+        options.wait_for_function("async () => Object.keys((await chrome.storage.local.get('thaanaSettings')).thaanaSettings.dictionaryOverrides).length === 0")
+
+    def test_13_rapid_glossary_edits_do_not_overwrite_each_other(self):
+        options = self.open_options()
+        options.evaluate("""() => {
+            const first = document.querySelector('input[aria-label="Dhivehi translation for Settings"]');
+            const second = document.querySelector('input[aria-label="Dhivehi translation for Copy"]');
+            first.value = 'ތަޖުރިބާ'; second.value = 'ކޮޕީ ތަޖުރިބާ';
+            first.dispatchEvent(new Event('change', {bubbles: true}));
+            second.dispatchEvent(new Event('change', {bubbles: true}));
+        }""")
+        options.wait_for_function("async () => { const saved = (await chrome.storage.local.get('thaanaSettings')).thaanaSettings.dictionaryOverrides; return saved.Settings === 'ތަޖުރިބާ' && saved.Copy === 'ކޮޕީ ތަޖުރިބާ'; }", timeout=5000)
+
+    def test_14_preferences_export_and_import_round_trip(self):
+        self.update_settings(fontScale=1.2, showEnglishHints=False, dictionaryOverrides={"Settings": "ތަޖުރިބާ"})
+        options = self.open_options()
+        with options.expect_download() as event:
+            options.locator("#export-settings").click()
+        download = event.value
+        self.assertEqual(download.suggested_filename, "Thaana_Preferences.json")
+        contents = Path(download.path()).read_bytes()
+        exported = json.loads(contents)
+        self.assertEqual(exported["format"], "thaana-for-chatgpt")
+        self.assertEqual(exported["version"], 1)
+        self.assertEqual(exported["settings"]["dictionaryOverrides"]["Settings"], "ތަޖުރިބާ")
+        self.assertNotIn("Explain the labels", contents.decode())
+        self.update_settings(fontScale=1.08, showEnglishHints=True, dictionaryOverrides={})
+        options.locator("#import-file").set_input_files({"name": "Thaana_Preferences.json", "mimeType": "application/json", "buffer": contents})
+        expect(options.locator("#feedback")).to_have_text("Imported your preferences.")
+        expect(options.locator("#fontScale-value")).to_have_text("120%")
+        expect(options.locator("#showEnglishHints")).not_to_be_checked()
+        expect(self.page.locator("#settings-button span")).to_have_text("ތަޖުރިބާ")
+        self.assertEqual(self.saved_settings(), exported["settings"])
+
+    def test_15_invalid_imports_leave_existing_preferences_intact(self):
+        self.update_settings(fontScale=1.2, dictionaryOverrides={"Settings": "ތަޖުރިބާ"})
+        options = self.open_options()
+        original = self.saved_settings()
+        for contents in [b'{bad json', b'null', b'{"format":"unknown","version":1,"settings":{}}', b'x' * 250001]:
+            options.locator("#feedback").evaluate("node => { node.textContent = ''; node.hidden = true; }")
+            options.locator("#import-file").set_input_files({"name": "invalid.json", "mimeType": "application/json", "buffer": contents})
+            expect(options.locator("#feedback")).to_be_visible()
+            expect(options.locator("#feedback")).to_have_attribute("data-error", "true")
+            self.assertEqual(self.saved_settings(), original)
+
+    def test_16_import_normalizes_bounds_and_drops_unrecognized_data(self):
+        options = self.open_options()
+        payload = {"format": "thaana-for-chatgpt", "version": 1, "settings": {"enabled": False, "fontScale": 99, "conversation": "must not be stored", "dictionaryOverrides": {"Settings": "ތަޖުރިބާ", "Copy": 5}}}
+        options.locator("#import-file").set_input_files({"name": "bounds.json", "mimeType": "application/json", "buffer": json.dumps(payload).encode()})
+        expect(options.locator("#feedback")).to_have_text("Imported your preferences.")
+        expect(options.locator("#enabled")).not_to_be_checked()
+        expect(options.locator("#fontScale-value")).to_have_text("130%")
+        expect(self.page.locator("#settings-button span")).to_have_text("Settings")
+        saved = self.saved_settings()
+        self.assertNotIn("conversation", saved)
+        self.assertNotIn("Copy", saved["dictionaryOverrides"])
+
+    def test_17_popup_language_controls_append_drafts_without_sending(self):
+        self.page.locator("#prompt-textarea").fill("Original draft stays.")
+        popup = self.open_extension_page("popup.html", background=True)
+        expect(popup.locator("#status-text")).to_contain_text("Connected to ChatGPT")
+        popup.locator("#add-instruction").click()
+        expect(popup.locator("#feedback")).to_contain_text("Added to your ChatGPT draft")
+        first = self.page.locator("#prompt-textarea").inner_text()
+        self.assertTrue(first.startswith("Original draft stays."))
+        self.assertIn("Dhivehi", first)
+        popup.locator("#translate-reply").click()
+        expect(self.page.locator("#prompt-textarea")).to_contain_text("Translate your last reply")
+        self.assertEqual(self.page.evaluate("fixture.submits"), 0)
+
+    def test_18_open_tools_preserves_english_mode(self):
+        self.update_settings(enabled=False, showToolbar=False)
+        expect(self.page.locator("#settings-button span")).to_have_text("Settings")
+        popup = self.open_extension_page("popup.html", background=True)
+        expect(popup.locator("#status-text")).to_contain_text("English")
+        popup.locator("#open-tools").click()
+        expect(self.page.locator("#thaana-tools-root .panel")).to_be_visible()
+        self.assertFalse(self.saved_settings()["enabled"])
+        self.assertTrue(self.saved_settings()["showToolbar"])
+        self.assertEqual(self.page.evaluate("fixture.submits"), 0)
+
+    def test_19_panel_prompts_keyboard_navigation_and_bundled_font(self):
+        loaded = self.page.evaluate("async () => (await document.fonts.load('18px \"Thaana Local\"', 'ދިވެހި')).map(font => ({family: font.family, status: font.status}))")
+        self.assertTrue(loaded, "No bundled Thaana font face was resolved")
+        self.assertTrue(all(font["status"] == "loaded" for font in loaded), loaded)
+        result = self.message({"type": "THAANA_TOGGLE_PANEL"})
+        self.assertTrue(result.get("ok"), result)
+        panel = self.page.locator("#thaana-tools-root .panel")
+        expect(panel).to_be_visible()
+        tabs = panel.get_by_role("tab")
+        tabs.nth(0).focus()
+        tabs.nth(0).press("ArrowRight")
+        expect(tabs.nth(1)).to_have_attribute("aria-selected", "true")
+        tabs.nth(1).press("End")
+        expect(tabs.nth(2)).to_have_attribute("aria-selected", "true")
+        tabs.nth(2).press("Home")
+        expect(tabs.nth(0)).to_have_attribute("aria-selected", "true")
+        draft = "Unchanged draft before prompt."
+        self.page.locator("#prompt-textarea").fill(draft)
+        panel.locator(".prompt").first.click()
+        expect(panel.locator(".notice")).to_contain_text("Added to your draft")
+        contents = self.page.locator("#prompt-textarea").inner_text()
+        self.assertTrue(contents.startswith(draft), contents)
+        self.assertRegex(contents, THAANA)
+        self.assertEqual(self.page.evaluate("fixture.submits"), 0)
+        panel.locator(".close").focus()
+        panel.locator(".close").press("Escape")
+        expect(panel).to_be_hidden()
+        expect(self.page.locator("#thaana-tools-root .launcher")).to_be_focused()
+
+    def test_20_phonetic_typing_in_native_composer_does_not_send(self):
+        composer = self.page.locator("#prompt-textarea")
+        for typed, expected in [("divehi", "ދިވެހި"), ("waharenq", "އަހަރެން")]:
+            composer.fill("")
+            composer.press_sequentially(typed)
+            expect(composer).to_have_text(expected)
+        self.assertEqual(self.page.evaluate("fixture.submits"), 0)
+        self.assertEqual(self.errors, [])
+
+    def test_21_keyboard_replaces_selection_and_preserves_surrounding_markup(self):
+        composer = self.page.locator("#prompt-textarea")
+        composer.evaluate("""node => {
+            node.innerHTML = '<p><strong>before </strong>middle<em> after</em></p>';
+            node.focus();
+            const text = node.querySelector('p').childNodes[1];
+            const range = document.createRange();
+            range.setStart(text, 0); range.setEnd(text, text.length);
+            const selection = window.getSelection();
+            selection.removeAllRanges(); selection.addRange(range);
+        }""")
+        composer.press_sequentially("di")
+        expect(composer).to_have_text("before ދި after")
+        expect(composer.locator("strong")).to_have_text("before ")
+        expect(composer.locator("em")).to_have_text(" after")
+        self.assertEqual(self.page.evaluate("fixture.submits"), 0)
+
+    def test_22_keyboard_toggle_and_english_mode_restore_english_input(self):
+        self.message({"type": "THAANA_TOGGLE_PANEL"})
+        toggle = self.page.locator("#thaana-tools-root .keyboard-toggle").first
+        expect(toggle).to_have_attribute("aria-pressed", "true")
+        toggle.click()
+        expect(toggle).to_have_attribute("aria-pressed", "false")
+        composer = self.page.locator("#prompt-textarea")
+        composer.fill("")
+        composer.press_sequentially("divehi")
+        expect(composer).to_have_text("divehi")
+        self.assertFalse(self.saved_settings()["keyboardEnabled"])
+        self.update_settings(keyboardEnabled=True)
+        expect(toggle).to_have_attribute("aria-pressed", "true")
+        composer.fill("")
+        composer.press_sequentially("divehi")
+        expect(composer).to_have_text("ދިވެހި")
+        self.update_settings(enabled=False)
+        expect(self.page.locator("#settings-button span")).to_have_text("Settings")
+        composer.fill("")
+        composer.press_sequentially("divehi")
+        expect(composer).to_have_text("divehi")
+        self.assertEqual(self.page.evaluate("fixture.submits"), 0)
+
+    def test_23_keyboard_scope_write_box_and_preferences_remain_in_sync(self):
+        self.page.evaluate("""() => {
+            const search = document.createElement('input');
+            search.id = 'unrelated-search'; search.type = 'search';
+            document.body.append(search);
+        }""")
+        search = self.page.locator("#unrelated-search")
+        search.press_sequentially("divehi")
+        expect(search).to_have_value("divehi")
+        self.message({"type": "THAANA_TOGGLE_PANEL"})
+        panel = self.page.locator("#thaana-tools-root .panel")
+        panel.get_by_role("tab").nth(1).click()
+        scratch = panel.locator(".scratch")
+        scratch.press_sequentially("waharenq")
+        expect(scratch).to_have_value("އަހަރެން")
+        options = self.open_options()
+        expect(options.locator("#keyboardEnabled")).to_be_checked()
+        options.locator("#keyboardEnabled").uncheck()
+        options.wait_for_function("async () => (await chrome.storage.local.get('thaanaSettings')).thaanaSettings.keyboardEnabled === false")
+        popup = self.open_extension_page("popup.html", background=True)
+        expect(popup.locator("#keyboardEnabled")).not_to_be_checked()
+        popup.locator("#keyboardEnabled").check()
+        expect(options.locator("#keyboardEnabled")).to_be_checked()
+        self.assertEqual(self.page.evaluate("fixture.submits"), 0)
+
+    def test_24_native_thaana_and_repeated_keys_are_not_double_converted(self):
+        composer = self.page.locator("#prompt-textarea")
+        composer.fill("")
+        composer.focus()
+        # Native Unicode insertion deliberately has no Latin keydown sequence.
+        self.page.keyboard.insert_text("ދިވެހި ")
+        self.page.keyboard.down("h")
+        self.page.keyboard.down("h")
+        self.page.keyboard.up("h")
+        expect(composer).to_have_text("ދިވެހި ހހ")
+        self.assertEqual(self.page.evaluate("fixture.submits"), 0)
+        self.assertEqual(self.errors, [])
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

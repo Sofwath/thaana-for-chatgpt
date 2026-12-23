@@ -1,0 +1,104 @@
+@font-face {
+  font-family: "Thaana Local";
+  src: url("chrome-extension://__MSG_@@extension_id__/fonts/NotoSansThaana-Regular.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+[data-thaana-ui="true"] {
+  font-family: "Thaana Local", "MV Boli", "Faruma", sans-serif !important;
+  line-height: 1.75 !important;
+  unicode-bidi: plaintext;
+}
+
+[data-thaana-placeholder="true"]::placeholder {
+  font-family: "Thaana Local", "MV Boli", "Faruma", sans-serif !important;
+}
+
+[data-thaana-message="true"] {
+  font-family: "Thaana Local", "MV Boli", "Faruma", sans-serif;
+  font-size: calc(1rem * var(--thaana-font-scale, 1.08));
+}
+
+[data-thaana-prose="true"] {
+  font-family: "Thaana Local", "MV Boli", "Faruma", sans-serif !important;
+  line-height: 1.95 !important;
+  text-align: start;
+  unicode-bidi: plaintext;
+}
+
+[data-thaana-message="true"] pre,
+[data-thaana-message="true"] code,
+[data-thaana-message="true"] kbd,
+[data-thaana-message="true"] samp,
+[data-thaana-message="true"] math,
+[data-thaana-message="true"] .katex,
+[data-thaana-message="true"] .MathJax,
+[data-thaana-ltr="true"] {
+  direction: ltr !important;
+  unicode-bidi: isolate;
+}
+
+[data-thaana-message="true"] pre {
+  text-align: left !important;
+}
+
+[data-thaana-message="true"] pre,
+[data-thaana-message="true"] code,
+[data-thaana-message="true"] kbd,
+[data-thaana-message="true"] samp {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+[data-thaana-root="true"] {
+  all: initial;
+  position: fixed;
+  right: 20px;
+  bottom: 100px;
+  z-index: 2147483000;
+  color-scheme: light;
+}
+
+@media (max-width: 600px) {
+  [data-thaana-root="true"] {
+    right: 12px;
+    bottom: 94px;
+  }
+}
+
+html[style*="--thaana-font-scale"] #prompt-textarea,
+html[style*="--thaana-font-scale"] #prompt-textarea p {
+  font-family:"Thaana Local",system-ui,sans-serif !important;
+  unicode-bidi:plaintext;
+  line-height:1.85;
+}
+
+/* Rich editor hints can be rendered on the root, paragraph or overlay. */
+:is(#prompt-textarea,.ProseMirror,[contenteditable])[data-thaana-filled="true"]::before,
+:is(#prompt-textarea,.ProseMirror,[contenteditable])[data-thaana-filled="true"]::after,
+[data-thaana-filled="true"] :is(p[data-placeholder],.is-empty,.placeholder,[data-placeholder])::before,
+[data-thaana-filled="true"] :is(p[data-placeholder],.is-empty,.placeholder,[data-placeholder])::after,
+[data-thaana-filled="true"] [data-thaana-hint],
+[data-thaana-filled="false"] p[data-placeholder] ~ p[data-placeholder]::before {
+ content:none!important;display:none!important;
+}
+[data-thaana-filled="true"] :is(#prompt-textarea,.ProseMirror) p::before,
+[data-thaana-filled="true"] :is(#prompt-textarea,.ProseMirror) p::after {content:none!important}
+[data-thaana-filled="true"] textarea::placeholder{color:transparent!important}
+[data-thaana-placeholder]::before {font-family:"Thaana Local",sans-serif!important}
+
+/* Tab-only presentation mode. No storage or account changes. */
+html[data-thaana-demo] :is(#stage-slideover-sidebar,#sidebar,[data-testid*="sidebar"],[data-testid*="profile"],[data-testid*="account-menu"],[data-testid*="avatar"],[data-testid*="suggestion"],[data-testid*="starter"],[data-testid*="prompt-card"],[aria-label*="profile" i],nav[aria-label],aside:not(main aside)){
+ visibility:hidden!important;pointer-events:none!important
+}
+html[data-thaana-demo] :is(#stage-slideover-sidebar,#sidebar,[data-testid*="sidebar"],[data-testid*="profile"],[data-testid*="suggestion"]) *{
+ visibility:hidden!important;pointer-events:none!important
+}
+html[data-thaana-demo] main:not(:has([data-message-author-role],[data-testid^="conversation-turn"])) :is(button,[role=button],a,[role=listitem]):not(form *,[data-testid="composer"] *,header *,[role=menu] *,[role=dialog] *){
+ visibility:hidden!important;pointer-events:none!important
+}
+html[data-thaana-demo]::after{
+ content:"";position:fixed;inset:0 auto 0 0;width:60px;z-index:2147482999;
+ background:var(--main-surface-primary,Canvas);pointer-events:auto
+}

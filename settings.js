@@ -1,0 +1,51 @@
+/* Shared local preferences. No chat text is stored. */
+(() => {
+  'use strict';
+  const STORAGE_KEY = 'thaanaSettings';
+  const DEFAULTS = Object.freeze({
+    enabled: true, keyboardEnabled: true, replyLanguageEnabled: true,
+    translateUI: true, styleMessages: true, showToolbar: true,
+    showEnglishHints: true, fontScale: 1.08, dictionaryOverrides: Object.freeze({})
+  });
+  const booleanKeys = ['enabled', 'keyboardEnabled', 'replyLanguageEnabled', 'translateUI', 'styleMessages', 'showToolbar', 'showEnglishHints'];
+  function normalize(raw) {
+    const input = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
+    const value = { ...DEFAULTS, dictionaryOverrides: {} };
+    for (const key of booleanKeys) {
+      if (Object.prototype.hasOwnProperty.call(input, key) && typeof input[key] === 'boolean') value[key] = input[key];
+    }
+    if (typeof input.fontScale === 'number' && Number.isFinite(input.fontScale)) value.fontScale = Math.max(1, Math.min(1.3, input.fontScale));
+    const overrides = input.dictionaryOverrides;
+    if (overrides && typeof overrides === 'object' && !Array.isArray(overrides)) {
+      for (const [key, text] of Object.entries(overrides).slice(0, 400)) {
+        if (!key.trim() || key.length > 160 || ['__proto__', 'constructor', 'prototype'].includes(key)) continue;
+        if (typeof text !== 'string' || text.length > 400 || !text.trim()) continue;
+        value.dictionaryOverrides[key.trim()] = text.trim();
+      }
+    }
+    return value;
+  }
+  let previewSettings = normalize({});
+  let pending = Promise.resolve();
+  const available = () => typeof chrome !== 'undefined' && !!chrome.storage?.local;
+  async function read() {
+    if (!available()) return normalize(previewSettings);
+    const stored = await chrome.storage.local.get(STORAGE_KEY);
+    return normalize(stored[STORAGE_KEY]);
+  }
+  function update(patch) {
+    const task = pending.catch(() => {}).then(async () => {
+      const current = await read();
+      const proposed = typeof patch === 'function' ? await patch(current) : patch;
+      const safePatch = proposed && typeof proposed === 'object' ? proposed : {};
+      const next = normalize({ ...current, ...safePatch });
+      if (available()) await chrome.storage.local.set({ [STORAGE_KEY]: next });
+      else previewSettings = next;
+      return next;
+    });
+    pending = task;
+    return task;
+  }
+  function reset() { return update(normalize({})); }
+  globalThis.ThaanaSettings = Object.freeze({ STORAGE_KEY, DEFAULTS, normalize, read, update, reset, available });
+})();

@@ -1,0 +1,12 @@
+{
+  "name": "thaana-extension-tests",
+  "version": "0.2.0",
+  "private": true,
+  "description": "Preference and DOM simulation checks for Thaana for ChatGPT",
+  "scripts": {
+    "test": "node --test test_settings.cjs test_dom.cjs test_keyboard.cjs test_replies.cjs"
+  },
+  "devDependencies": {
+    "jsdom": "31.3.0"
+  }
+}

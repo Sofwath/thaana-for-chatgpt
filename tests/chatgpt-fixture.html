@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Thaana extension integration fixture</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; color: #202524; font: 16px/1.5 sans-serif; background: #fbfbf9; }
+    aside { width: 240px; position: fixed; inset: 0 auto 0 0; padding: 24px; background: #f0f0ec; }
+    nav { display: grid; gap: 16px; }
+    button, a { font: inherit; }
+    button { cursor: pointer; }
+    main { margin-left: 240px; padding: 24px; max-width: 1100px; }
+    article { padding: 18px; border-bottom: 1px solid #ddd; }
+    pre { background: #eceeed; padding: 16px; }
+    #prompt-textarea { min-height: 70px; border: 1px solid #bbb; border-radius: 12px; padding: 12px; }
+    #composer { margin-top: 24px; }
+    svg { width: 16px; height: 16px; }
+  </style>
+</head>
+<body>
+  <aside id="sidebar">
+    <nav aria-label="Main navigation">
+      <a id="new-chat" href="/" data-testid="create-new-chat-button"><span>New chat</span></a>
+      <button id="settings-button" type="button" aria-label="Settings" title="Settings"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="4"/></svg><span>Settings</span></button>
+      <button id="search-button" type="button"><span>Search chats</span></button>
+      <section data-testid="history">
+        <h2>Your chats</h2>
+        <a id="history-title" href="/c/fixture-thread"><span>Settings</span></a>
+        <a id="other-history-title" href="/c/other-thread"><span>New chat</span></a>
+      </section>
+    </nav>
+  </aside>
+  <main>
+    <header>
+      <button id="share-button" type="button"><span>Share</span><kbd>⌘ S</kbd></button>
+      <button id="copy-button" type="button" aria-label="Copy">Copy</button>
+    </header>
+    <article data-testid="conversation-turn-0">
+      <div data-message-author-role="user" id="user-message"><p>Settings</p><p>Explain the labels New chat, Copy and Share.</p></div>
+    </article>
+    <article data-testid="conversation-turn-1">
+      <div data-message-author-role="assistant" id="assistant-message">
+        <div class="markdown prose">
+          <p id="english-answer">Settings</p>
+          <p id="dhivehi-answer">މިއީ ދިވެހި ޖުމްލައެކެވެ.</p>
+          <p id="mixed-answer">މި ChatGPT ޖަވާބެއް. <code id="inline-code">const value = "Settings";</code> <a id="answer-link" href="https://example.com/">https://example.com/</a></p>
+          <pre id="code-block"><code>Settings\nconst label = "New chat";\nconst count = 120;</code></pre>
+          <p id="streaming-answer">Stream starts.</p>
+        </div>
+      </div>
+      <div aria-label="Response actions"><button id="response-copy" aria-label="Copy" type="button">Copy</button></div>
+    </article>
+    <form id="composer" data-type="unified-composer">
+      <div id="prompt-textarea" class="ProseMirror" contenteditable="true" role="textbox" aria-label="Message ChatGPT" data-placeholder="Ask anything"><p><br></p></div>
+      <button id="send-button" aria-label="Send message" type="submit">Send</button>
+    </form>
+    <div id="test-fixture-dialog-container"></div>
+  </main>
+  <script>
+    window.fixture = { submits: 0, inputs: 0, mutations: 0 };
+    document.querySelector('#composer').addEventListener('submit', event => { event.preventDefault(); fixture.submits++; });
+    document.querySelector('#prompt-textarea').addEventListener('input', () => { fixture.inputs++; });
+    new MutationObserver(mutations => { fixture.mutations += mutations.length; }).observe(document.body, { subtree: true, attributes: true, childList: true, characterData: true });
+  </script>
+</body>
+</html>
