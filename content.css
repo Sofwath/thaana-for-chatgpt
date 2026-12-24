@@ -51,7 +51,7 @@
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
 
-[data-thaana-root="true"] {
+#thaana-tools-root[data-thaana-root="true"] {
   all: initial;
   position: fixed;
   right: 20px;
@@ -61,7 +61,7 @@
 }
 
 @media (max-width: 600px) {
-  [data-thaana-root="true"] {
+  #thaana-tools-root[data-thaana-root="true"] {
     right: 12px;
     bottom: 94px;
   }

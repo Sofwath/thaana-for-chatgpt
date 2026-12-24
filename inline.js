@@ -4,11 +4,14 @@
   function attach({getComposer,enabled,personal}) {
     const host=document.createElement('div');
     host.id='thaana-inline';
-    host.setAttribute('data-thaana-root','true');
+    host.setAttribute('data-thaana-root','inline');
     const shadow=host.attachShadow({mode:'open'});
     const style=document.createElement('style');
     style.textContent=`
-      :host{position:fixed;z-index:2147483646;max-width:calc(100vw - 16px);color-scheme:light dark}
+       :host{all:initial;display:block;position:fixed;inset:auto;width:max-content;height:auto;
+        z-index:2147483646;color-scheme:light dark;direction:rtl;transition:none}
+      section{box-sizing:border-box;max-width:inherit;scrollbar-width:thin}
+      button,span{flex:none}
       section{display:flex;align-items:center;gap:4px;border-radius:15px;background:light-dark(#fff,#202a27);
         padding:5px;box-shadow:0 3px 18px #061a1826;border:1px solid #73998b66;overflow:auto}
       button{font:16px/1.8 "Thaana Local",sans-serif;cursor:pointer;white-space:nowrap;border:0;
@@ -21,7 +24,13 @@
     row.setAttribute('aria-label','ބަސްތައް · Thaana suggestions');
     shadow.append(style,row);
     let composing=false,timer,active=null,dismissed=null;
-    function close(){host.remove();active=null;}
+    let frame=0;
+    function close(){
+      cancelAnimationFrame(frame);
+      frame=0;
+      host.remove();
+      active=null;
+    }
     function read() {
       const box=document.activeElement;
       if (!enabled() || composing || !box || box!==getComposer()) return null;
@@ -43,12 +52,29 @@
       return {box,node,offset,prefix,left,content};
     }
     const same=(a,b)=>a && b && a.node===b.node && a.offset===b.offset && a.content===b.content;
+    // Track the outer composer, including its send controls, even during layout shifts.
+    // Anchor one edge on each axis. Changing candidates must never stretch the host.
     function position(){
       if(!active)return;
-      const r=active.box.getBoundingClientRect();
-      if(!r.width || r.bottom<0 || r.top>innerHeight){close();return;}
-      host.style.left=Math.max(8,Math.min(innerWidth-host.offsetWidth-8,r.right-host.offsetWidth))+'px';
-      host.style.top=Math.max(6,Math.min(innerHeight-host.offsetHeight-6,r.top>host.offsetHeight+10?r.top-host.offsetHeight-6:r.bottom+6))+'px';
+      const box=active.box;
+      if(!box.isConnected || document.activeElement!==box){close();return;}
+      const field=box.getBoundingClientRect();
+      const form=box.closest('form,[data-testid="composer"]')?.getBoundingClientRect();
+      const r=form && form.height>=field.height && form.height<=field.height+180 ? form : field;
+      const edge=8, gap=8, width=document.documentElement.clientWidth;
+      const left=Math.max(edge,r.left),right=Math.min(width-edge,r.right);
+      const maxWidth=Math.floor(Math.min(440,right-left));
+      if(maxWidth<90 || r.bottom<0 || r.top>innerHeight){close();return;}
+      const set=(key,value)=>{if(host.style[key]!==value)host.style[key]=value;};
+      set('maxWidth',maxWidth+'px');
+      set('right',Math.round(width-right)+'px');
+      const height=host.offsetHeight;
+      const below=Math.ceil(r.bottom)+gap;
+      const above=Math.floor(r.top)-gap-height;
+      const y=below+height<=innerHeight-edge ? below : above;
+      set('visibility',y<edge?'hidden':'visible');
+      set('top',Math.max(edge,y)+'px');
+      if(!frame)frame=requestAnimationFrame(()=>{frame=0;position();});
     }
     function accept(state,word){
       if(!same(state,read())){close();return;}
@@ -105,6 +131,7 @@
         row.insertBefore(note,row.lastChild);
       }
       if(!host.isConnected)document.body.append(host);
+      row.scrollLeft=0;
       position();
     }
     function schedule(){clearTimeout(timer);timer=setTimeout(refresh,40);}
@@ -119,8 +146,7 @@
         if(b?.hasAttribute('aria-keyshortcuts')){e.preventDefault();e.stopImmediatePropagation();b.click();}
       }
     },true);
-    window.addEventListener('resize',position);
-    window.addEventListener('scroll',position,true);
+
     return {reset(){dismissed=null;close();schedule();}};
   }
   globalThis.ThaanaInline={attach};

@@ -681,5 +681,91 @@ class ExtensionIntegration(unittest.TestCase):
         expect(box).to_have_text("އިއްޔެ ދާނަން")
         self.assertEqual(self.page.evaluate("fixture.submits"), 0)
 
+    def test_40_stable_prediction_bounds_during_typing(self):
+        self.page.set_viewport_size({"width": 1255, "height": 788})
+        self.page.add_style_tag(content="""
+          #composer {position:fixed;inset:300px auto auto 280px;width:660px;margin:0}
+          #prompt-textarea {height:70px}
+        """)
+        box = self.page.locator("#prompt-textarea")
+        bar = self.page.locator("#thaana-inline")
+        form = self.page.locator('#composer').bounding_box()
+        for key in "diveh":
+            box.press(key)
+            self.page.wait_for_timeout(110)
+            expect(bar).to_be_visible()
+            rect = bar.bounding_box()
+            self.assertLessEqual(rect["width"],440)
+            self.assertLess(rect["height"],80)
+            self.assertAlmostEqual(rect["y"],form["y"]+form["height"]+8,delta=1)
+            self.assertAlmostEqual(rect["x"]+rect["width"],940,delta=1)
+        expect(box).to_have_text("ދިވެހ")
+
+    def test_41_bar_follows_layout_without_typing(self):
+        self.page.set_viewport_size({"width": 1255, "height": 788})
+        self.page.add_style_tag(content="""
+          #composer{position:fixed;bottom:20px;left:240px;width:680px;margin:0}
+        """)
+        box = self.page.locator("#prompt-textarea")
+        box.press_sequentially("di")
+        bar = self.page.locator("#thaana-inline")
+        expect(bar).to_be_visible()
+        self.page.wait_for_function("""() => Math.abs(document.querySelector('#thaana-inline').getBoundingClientRect().bottom
+          - document.querySelector('#composer').getBoundingClientRect().top + 8)<2""", timeout=3000)
+        self.page.locator('#composer').evaluate("el=>el.style.bottom='390px'")
+        self.page.wait_for_function("""() => Math.abs(document.querySelector('#thaana-inline').getBoundingClientRect().top
+          - document.querySelector('#composer').getBoundingClientRect().bottom - 8)<2""", timeout=3000)
+        bar.locator("button").first.click()
+        expect(box).to_have_text("ދިވެހި")
+
+    def test_42_narrow_viewport_respects_composer(self):
+        self.page.set_viewport_size({"width":390,"height":690})
+        self.page.add_style_tag(content="""
+          #composer{position:fixed;bottom:12px;left:16px;width:350px;margin:0;z-index:5}
+        """)
+        box = self.page.locator("#prompt-textarea")
+        box.focus()
+        self.page.keyboard.insert_text("ދިވެހި ރާއްޖޭގެ ")
+        bar = self.page.locator("#thaana-inline")
+        expect(bar).to_be_visible()
+        rect = bar.bounding_box()
+        self.assertGreaterEqual(rect["x"],15)
+        self.assertLessEqual(rect["x"]+rect["width"],367)
+        self.assertLess(rect["y"]+rect["height"],box.bounding_box()["y"])
+        box.press("Alt+1")
+        expect(box).to_have_text("ދިވެހި ރާއްޖޭގެ ގައުމީ")
+
+    def test_43_demo_mode_from_page_and_popup(self):
+        self.page.evaluate("""() => {
+          const el=document.createElement('button');
+          el.dataset.testid='profile-example';
+          el.textContent='Demo initials';
+          document.body.append(el);
+        }""")
+        profile = self.page.locator('[data-testid="profile-example"]')
+        self.page.locator('#thaana-tools-root .launcher').click()
+        switch = self.page.locator('#thaana-tools-root .demo-switch')
+        expect(switch).to_have_text("Demo OFF")
+        switch.click()
+        expect(profile).to_be_hidden()
+        expect(switch).to_have_text("Demo ON")
+        self.assertTrue(self.message({"type":"THAANA_GET_STATUS"})["demo"])
+        self.message({"type":"THAANA_DEMO","enabled":False})
+        expect(switch).to_have_text("Demo OFF")
+        expect(profile).to_be_visible()
+
+    def test_44_plain_form_hint_and_english_restore(self):
+        self.page.locator("#composer").evaluate("""f=>{
+          f.removeAttribute('data-type');
+          const hint=document.createElement('span');
+          hint.id='overlay-sample';
+          hint.textContent='Ask ChatGPT';
+          f.append(hint);
+        }""")
+        hint=self.page.locator("#overlay-sample")
+        expect(hint).to_have_text("ސުވާލެއް އަހާ")
+        self.update_settings(enabled=False)
+        expect(hint).to_have_text("Ask ChatGPT")
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

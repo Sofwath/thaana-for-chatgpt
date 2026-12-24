@@ -1,4 +1,4 @@
-# Thaana for ChatGPT 0.7.0
+# Thaana for ChatGPT 0.7.1
 
 ## ދިވެހިން ލިޔަމާ
 
@@ -10,7 +10,7 @@ Extract the ZIP. For an update, copy the contents of thaana-for-chatgpt into the
 
 For a new installation, open chrome://extensions, enable Developer mode and choose Load unpacked. Select the folder containing manifest.json. Open https://chatgpt.com/ and pin the extension. This extension does not run in the native mobile app.
 
-## Writing assistance in 0.7.0
+## Writing assistance in 0.7.1
 
 The offline model uses up to three preceding words within the current text node. It backs off to shorter histories where needed. Try typing ދިވެހި ރާއްޖޭގެ and a space. Longer contexts can suggest ގައުމީ. Suggestions are optional and never send text.
 
@@ -45,7 +45,7 @@ The extension processes visible page content and keyboard events locally on chat
 
 ## Recording a demo
 
-Open a new chat and collapse the sidebar. In the extension popup turn on Demo mode for this tab. It masks the left 60 CSS pixels and hides recognized profile, sidebar and starter elements. Some other home controls can also disappear. Turn off Demo mode or refresh to restore. Verify the recording preview in both languages. This is a visual aid, not a guarantee of privacy. Stop if the site opens a sidebar, suggestions, account details, or private files. Do not capture the full desktop.
+Open a new chat and collapse the sidebar. After the last reload, open the floating tools and click Demo OFF to change it to Demo ON, or use Demo mode in the extension popup. It masks the left 60 CSS pixels and hides recognized profile, sidebar and starter elements. Some other home controls can also disappear. Turn off Demo mode or refresh to restore. Verify the recording preview in both languages. This is a visual aid, not a guarantee of privacy. Stop if the site opens a sidebar, suggestions, account details, or private files. Do not capture the full desktop.
 
 Test typing and clearing a draft before recording. The rich editor waits until typing starts, then inserts a visible reply request with a nonbreaking space. The ordinary textarea fallback uses line breaks. To omit requests entirely, disable Replies and clear the draft before filming.
 

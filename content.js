@@ -53,6 +53,9 @@
   function isUi(el) {
     if (!el) return false;
     if (el.closest(UI_ZONE)) return true;
+    if (el.matches('span,div,label') && !el.childElementCount &&
+        /^(Ask ChatGPT|Ask anything|ސުވާލެއް އަހާ|ބޭނުން ސުވާލެއް އަހާ)(…|[.]{3})?$/.test(el.textContent.trim()) &&
+        el.closest('form')?.querySelector(COMPOSERS)) return true;
     if (el.closest('main,[role="main"]') && !el.closest('article, [data-testid^="conversation-turn"],a[href*="/c/"]') && /^what['’]s on the agenda today[?]$/i.test(labelKey(el.textContent))) return true;
     return !!el.closest("h1,h2,[data-testid='empty-state'],[data-testid='welcome-screen']") && !el.closest('[data-testid^="conversation-turn"],article');
   }
@@ -301,6 +304,18 @@
   }
 
   const demoFlag='data-thaana-demo';
+  function updateDemoButton(){
+    const control=panel?.querySelector('.demo-switch');
+    if(!control)return;
+    const on=document.documentElement.hasAttribute(demoFlag);
+    control.setAttribute('aria-pressed',String(on));
+    control.textContent='Demo '+(on?'ON':'OFF');
+    control.title='Mask common personal details in this tab. Check the frame before filming.';
+  }
+  function setDemo(enabled){
+    document.documentElement.toggleAttribute(demoFlag,enabled);
+    updateDemoButton();
+  }
   function composerState(){
     const box=getComposer();
     if(!box)return;
@@ -491,8 +506,12 @@
     identity.append(make("div", "eyebrow", "YOUR WORDS, IN DHIVEHI"), make("div", "brand", "thaana."), make("div", "sub", "A little help for your next message."));
     const close = button("×", "close", () => panelToggle(false));
     close.setAttribute("aria-label", "Close Dhivehi tools");
-    header.append(identity, close);
+    const demo=button('Demo OFF','demo-switch',()=>setDemo(!document.documentElement.hasAttribute(demoFlag)));
+    demo.setAttribute('aria-label','Demo mode');
+    header.append(identity,demo,close);
+    style.textContent+='.demo-switch{margin-inline-start:auto;white-space:nowrap;font:600 11px system-ui;border:1px solid #c4d6cc;border-radius:18px;color:#215443;background:#fff;padding:6px 9px}.demo-switch[aria-pressed=true]{color:white;background:#17594f}';
     panel.append(header);
+    updateDemoButton();
     const tabBar = make("div", "tabs");
     tabBar.setAttribute("role", "tablist");
     tabBar.setAttribute("aria-label", "Dhivehi tools");
@@ -748,7 +767,7 @@
     chrome.runtime.onMessage.addListener((message, sender, respond) => {
       if (sender.id !== chrome.runtime.id || (sender.url && !sender.url.startsWith(chrome.runtime.getURL(""))) || !message || typeof message !== "object") return false;
       if(message.type==='THAANA_DEMO'){
-        document.documentElement.toggleAttribute(demoFlag,!!message.enabled);
+        setDemo(!!message.enabled);
         respond(getStatus());return false;
       }
       if (message.type === "THAANA_GET_STATUS") { respond(getStatus()); return false; }
