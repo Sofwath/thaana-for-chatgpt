@@ -1,14 +1,46 @@
-# Thaana for ChatGPT 0.8.0 candidate
+# Thaana for ChatGPT
 
-## Browser voice beta
+**ދިވެހިން ލިޔަމާ · Write and listen in Dhivehi on desktop Chrome.**
 
-Use the packaged ZIP. If developing from source, run `python tests/voice_assets.py` first to prepare the bundled ONNX runtime, then load the extension directory. The production ZIP already includes this runtime.
+[Download v0.8.0 for Chrome](https://github.com/Sofwath/thaana-for-chatgpt/releases/download/v0.8.0/Thaana_for_ChatGPT_v0.8.0.zip) · [Release notes](https://github.com/Sofwath/thaana-for-chatgpt/releases/tag/v0.8.0) · [Optional Companion](companion/README.md)
 
-1. Open Writing studio and expand **🔊 އަޑުއަހާ · Dhivehi voice** near the top.
-2. Click **Download Dhivehi voice** once. Keep the panel open while the pinned 114 MB model is downloaded from Hugging Face and verified. Allow extra disk space for Chrome’s cache. For personal noncommercial use.
-3. Choose **Test voice**. If Chrome blocks playback, click Resume. The reader starts on demand without a server, shared key or Python installation. Closing the panel ends playback. Removing the extension or clearing its cache can require another download.
-4. Use the speaker below a ChatGPT reply in Dhivehi mode, right-click selected text on ChatGPT and choose Read in Dhivehi, or use Read draft. English words, linked URLs and code blocks in replies are skipped. Text is processed locally. The ChatGPT website itself still needs internet.
-5. Choose 0.5×–2× and pause, resume, stop or replay. Download the combined 16 kHz mono WAV when all parts have been prepared. Export uses the original rate. Stop discards the current audio. The reader keeps the original draft unchanged.
+Type `divehi` and see **ދިވެހި** appear in ChatGPT. Pick the next word, check a spelling, then listen to the answer with the new **Dhivehi browser voice**.
+
+| What you want to do | Where to start |
+| --- | --- |
+| Switch between Dhivehi and English | Floating language button on ChatGPT |
+| Type Thaana, predict words and correct vowel marks | Keyboard and Suggestions in the popup |
+| Hear a reply or selected text and save a WAV | 🔊 Dhivehi voice in Writing Studio |
+| Mix scripts, save personal spellings or review grammar | Latin → ތާނަ and Write |
+| Prepare a letter, translation, image prompt or research question | AI tools, then review and send in ChatGPT |
+| Export DOCX, PDF or TXT, make a poster or edit subtitles | Writing Studio and Media |
+| Hide common personal controls while recording | Tools → Demo ON |
+
+## ދިވެހިން ލިޔަމާ
+
+ދިވެހި ހޮވާ. ތާނަ ކީބޯޑު އޮންކޮށް divehi ލިޔުމުން ދިވެހި މިހެން ފެންނާނެ. އިނގިރޭސިން ލިޔުމަށް English ހޮވާ.
+
+## Get started
+
+1. Download the v0.8.0 ZIP above, not GitHub’s source code archive and unzip it. Find the folder that directly contains `manifest.json`.
+2. In Chrome 116 or newer, open `chrome://extensions`, turn on **Developer mode**, click **Load unpacked** and select that folder. If Chrome reports a missing manifest, open the extracted folder one level deeper and check again.
+3. Pin **Thaana for ChatGPT**, open [ChatGPT](https://chatgpt.com/) and refresh any existing tabs. The extension runs on the web in desktop Chrome.
+4. If the floating button says **ދިވެހި**, click it. If it says **English**, Dhivehi is already on. Turn on **Keyboard** and **Suggestions** in the extension popup. Type the keys individually. Pasting preserves the original script.
+5. Try `dOniwakI kobA?` using Shift for capitals. You should see **ދޯނިއަކީ ކޮބާ؟**. Leave **Replies** off to send just the question. ChatGPT chooses the response language. Click **English** to switch back.
+
+To update, replace the files in the folder Chrome already uses, keeping `manifest.json` at the same level. Click **Reload** on the extension and refresh ChatGPT.
+
+## Hear Dhivehi in Chrome
+
+**ChatGPT’s built-in Read aloud uses a different voice.** Look for the extension’s own speaker while Dhivehi mode is on. The browser voice is experimental.
+
+1. Open **Writing Studio → 🔊 އަޑުއަހާ · Dhivehi voice**. Click **Download Dhivehi voice** and keep the panel open for the one-time model download of about 114 MB. Choose **Test voice**.
+2. Use the speaker below a Dhivehi answer, the floating speaker for the latest reply, or select a passage and right-click **Read in Dhivehi**. You can also use **Read draft** in Studio.
+3. Pause, resume, replay or adjust playback from 0.5× to 2×. Once all parts are ready, save the WAV at its original speed before pressing Stop.
+
+The browser voice runs locally after download for personal, noncommercial use. No Companion session key or system voice is needed for this option. ChatGPT still requires internet access. See the [model license and credits](THIRD_PARTY_NOTICES.md#browser-voice).
+
+If the speaker is missing, confirm version **0.8.0** at `chrome://extensions`, disable duplicate copies, reload the extension and refresh ChatGPT. Choose **Dhivehi voice** near the top of Studio. The separate **Read aloud on device** option requires an installed system voice. Keep the panel open during playback. Removing the extension or clearing the cache may require another download.
 
 Numeric dates use day/month/year or ISO year-month-day. Check the spoken preview for ambiguous dates, amounts and identifiers. Number expansions are experimental. Studio accepts 14,500 characters in Write. Replies and selections are limited to 30,000 characters or 500 short segments, whichever comes first. Use smaller selections for longer documents.
 
@@ -18,17 +50,7 @@ AI tools can prepare a web research request, a review of extracted scan text, an
 
 Open Media, slides and subtitles. Choose Photo + Thaana to compose a 1080 × 1350 PNG on a local photo with the first line as a title. The photo stays in Chrome. The optional companion can also extract PDF text, with a local vision fallback on scanned pages. Import plain SRT or WebVTT up to 2 MiB, edit timestamps and speaker labels, export either format or send the transcript to Write for minutes and document exports. Cue styling, positioning, metadata and advanced WebVTT features are outside this editor. The older Read aloud on device option needs an installed Dhivehi system voice. Select Read aloud on device and click Test voice to hear a short sample without changing your draft. A missing voice is reported explicitly. No fallback to English or network speech.
 
-For editable PowerPoint and optional audio, OCR and silent video adapters, see the [local companion setup](https://github.com/Sofwath/thaana-for-chatgpt/blob/candidate/thaana-0.8.0/companion/README.md). Model weights are separate. The panel sends only the selected file or displayed text when you run a task, plus the session key to the local service. Check tools sends the key alone. Keep the panel and terminal out of recordings.
-
-## ދިވެހިން ލިޔަމާ
-
-ދިވެހި ހޮވާ. ތާނަ ކީބޯޑު އޮންކޮށް divehi ލިޔުމުން ދިވެހި މިހެން ފެންނާނެ. އިނގިރޭސިން ލިޔުމަށް English ހޮވާ.
-
-## Install or update on desktop Chrome
-
-Extract the ZIP. For an update, copy the contents of thaana-for-chatgpt into the folder Chrome already uses, replacing existing files. Keep manifest.json at the same level. Open chrome://extensions and click Reload on the extension. Refresh open ChatGPT tabs.
-
-For a new installation, open chrome://extensions, enable Developer mode and choose Load unpacked. Select the folder containing manifest.json. Open https://chatgpt.com/ and pin the extension. This extension does not run in the native mobile app.
+For editable PowerPoint and optional audio, OCR and silent video adapters, see the [local companion setup](companion/README.md). Model weights are separate. The panel sends only the selected file or displayed text when you run a task, plus the session key to the local service. Check tools sends the key alone. Keep the panel and terminal out of recordings.
 
 ## Writing assistance in 0.8.0
 
@@ -60,7 +82,7 @@ Switch off Keyboard in the popup to write English prompts while requesting Thaan
 
 250 editable English labels are matched in recognized interface areas. Some setup text, errors, unknown labels and new site features may remain English. Existing conversations stay in their original language. To translate a previous answer use the translation action and send the prepared request. The model determines the wording and may not always follow the instruction.
 
-The extension processes visible page content and keyboard events locally on chatgpt.com and chat.openai.com. Only preferences, personal spellings and glossary overrides go to extension storage. No added API key, external translator or automatic submission. If input fails try the Write pad, copy your text and paste it into ChatGPT. Disable the extension and refresh to remove all tools. This is an independent project.
+The extension processes visible page content and keyboard events locally on chatgpt.com and chat.openai.com. Preferences, personal spellings and glossary overrides stay in extension storage. The optional voice model downloads from Hugging Face and is cached locally. No added API key, external translator or automatic submission. If input fails try the Write pad, copy your text and paste it into ChatGPT. Disable the extension and refresh to remove all tools. This is an independent project.
 
 
 ## Recording a demo
@@ -90,13 +112,11 @@ Pin the extension. Open ChatGPT and use Writing studio (ލިޔުމުގެ މަރ�
 
 ## Development
 
+Run `python tests/voice_assets.py` before loading from source to prepare the bundled browser runtime. The release ZIP already includes it.
+
 Use Node 24 and Python 3.12. Run npm ci --prefix tests then npm test --prefix tests and python tests/check_package.py. Install Playwright with python -m pip install playwright and python -m playwright install chromium. Run python tests/test_extension.py for an isolated ChatGPT-shaped fixture. Test a real signed-in session separately before release.
 
 To reproduce the model, install pyarrow==19.0.1 under Python 3.12 and run python tests/train.py then node tests/benchmark.cjs. The tests require the pinned input checksum and CI checks that the model matches the committed file.
-
-## Recording with 0.8.0
-
-Open the floating tools, verify v0.8.0 and click Demo OFF to switch it on for this tab. The demo suppresses automatic reply instructions and masks common personal controls. It cannot guarantee that new ChatGPT elements are hidden. Inspect the frame before recording and after navigation. Writing studio is accessible from the tools panel and may replace another side panel. Predictions follow the composer width and stay above it when there is room. Ordinary drafts contain only what you enter. ChatGPT chooses its response language.
 
 ## Optional Dhivehi voice for Apple silicon Macs
 
