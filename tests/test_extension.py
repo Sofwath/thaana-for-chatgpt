@@ -1145,22 +1145,20 @@ class ExtensionIntegration(unittest.TestCase):
     def test_66_offline_reader_controls(self):
         page=self.context.new_page()
         # Exercise real browser WAV decoding with silent buffers in place of model output.
-        page.add_init_script("""()=>{
-          window.sent=[];
-          const NativeAudio=window.Audio;
-          window.Audio=class extends NativeAudio {constructor(){super();window.player=this;}};
-          window.Worker=class {
-            postMessage(m){
-              sent.push(m);
-              const data=m.action==='status'?{installed:true}:m.action==='remove'?{removed:true}:{pcm:new Int16Array(32000)};
-              setTimeout(()=>this.onmessage({data}),10);
-            }
-            terminate(){}
-          };
-        }""")
         page.goto(f'chrome-extension://{self.extension_id}/studio.html')
         page.locator('#lang').click()
         page.locator('#reader summary').click()
+        expect(page.locator('#voiceStatus')).not_to_be_empty()
+        page.evaluate("""()=>{
+          const play=HTMLMediaElement.prototype.play;
+          HTMLMediaElement.prototype.play=function(){window.player=this;return play.call(this);};
+          Worker.prototype.postMessage=function(m){
+            const data=m.action==='install'?{ready:true}:m.action==='remove'?{removed:true}:{pcm:new Int16Array(32000)};
+            setTimeout(()=>this.dispatchEvent(new MessageEvent('message',{data})),10);
+          };
+        }""")
+        page.locator('#voiceInstall').click()
+        expect(page.locator('#voiceRead')).to_be_visible()
         sample='ދިވެހި. 24/12/2026'
         page.locator('#source').fill(sample)
         page.locator('#voiceRead').click()
