@@ -249,7 +249,7 @@
       if (/^[ަ-ް]/.test(raw)) add('orphan',null);
       else if (/([ަ-ް])\1/.test(raw)) add('double',raw.replace(/([ަ-ް])\1+/g,'$1'));
       else if (/[ަ-ް]{2}/.test(raw)) add('marks',null);
-      else if (/[ހ-ޥ](?![ަ-ް])/.test(raw)) add('missing',missingVowel.get(raw) || null);
+      else if (/(?!ނ[ގދޑ])[ހ-ޥ](?![ަ-ް])/.test(raw)) add('missing',missingVowel.get(raw) || null);
       prev={raw,end:start+raw.length};
     }
     return issues;

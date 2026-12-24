@@ -700,3 +700,10 @@ test('Try an example exercises the actual converter without overwriting existing
   assert.equal(el('output').value,'މި PDF file translate ކޮށް ދޭ');
   assert.equal(el('example').hidden,true);
 });
+
+test('Bundled vocabulary including nasal clusters produces no false missing-vowel warnings',async t=>{
+  const {w}=await studio(environment(t));
+  const {words,review}=w.StudioLanguage;
+  for (const value of Object.values(words)) assert.equal(review(value).length,0,value);
+  assert.equal(review('ދިވހި')[0].fix,'ދިވެހި');
+});
