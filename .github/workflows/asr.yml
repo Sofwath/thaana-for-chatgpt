@@ -5,15 +5,25 @@ on:
 permissions:
   contents: read
 jobs:
-  models:
+  model:
     runs-on: ubuntu-latest
+    timeout-minutes: 16
+    env:
+      HF_HUB_DISABLE_XET: '1'
     steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
       - run: |
-          python - <<'PY'
-          import requests
-          for query in ['dhivehi','div-asr','thaana']:
-            for item in requests.get('https://huggingface.co/api/models',params={'search':query,'limit':300,'full':'true'}).json():
-              files=[s['rfilename'] for s in item.get('siblings',[])]
-              if any(n.endswith('onnx') for n in files) or item['id']=='alakxender/wav2vec2-base-960h-dhivehi':
-                print('MODEL',item['id'],item['sha'],files[:20])
-          PY
+          pip install torch==2.8.0 --index-url https://download.pytorch.org/whl/cpu
+          pip install transformers==4.57.6 onnx==1.18.0 onnxruntime==1.22.0
+          python tests/asr_export.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: recognition
+          path: |
+            voice/recognition.onnx
+            voice/recognition.json
