@@ -1,0 +1,59 @@
+name: Publish Thaana v0.7.2
+on:
+  push:
+    branches: [release/thaana-0.7.2]
+    paths: [.github/workflows/publish-072.yml]
+permissions:
+  actions: read
+  contents: write
+jobs:
+  publish:
+    if: github.repository == 'Sofwath/thaana-for-chatgpt'
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    env:
+      TARGET: 493ea2a618d3eb9e91ad2c5fce4ca0c5e5baff63
+      ZIP: Thaana_for_ChatGPT_v0.7.2.zip
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 493ea2a618d3eb9e91ad2c5fce4ca0c5e5baff63
+          persist-credentials: false
+      - name: Verify the tested artifact against main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh api repos/$GITHUB_REPOSITORY/commits/main --jq .sha)" = "$TARGET"
+          test "$(gh api repos/$GITHUB_REPOSITORY/actions/runs/51588859104 --jq '.head_sha + ":" + .conclusion')" = "$TARGET:success"
+          gh run download 51588859104 -n "thaana-$TARGET" -D tested
+          python tests/build_release.py
+          python - <<'PY'
+          from zipfile import ZipFile
+          import os
+          name = os.environ['ZIP']
+          with ZipFile(name) as rebuilt, ZipFile('tested/'+name) as tested:
+              assert tested.namelist() == rebuilt.namelist()
+              assert all(tested.read(f) == rebuilt.read(f) for f in rebuilt.namelist())
+          PY
+          sha256sum "tested/$ZIP"
+      - name: Publish and verify the public ZIP
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cat > "$RUNNER_TEMP/notes.md" <<'NOTES'
+          ## Thaana for ChatGPT
+          - Switch between English and Dhivehi and type Thaana with a phonetic keyboard.
+          - Try offline word predictions, spelling suggestions, and optional grammar hints.
+          - Convert mixed Latin and Dhivehi text, manage personal spellings and export documents in Writing Studio.
+          - Use Demo Mode to hide common account controls and exclude personal spellings from inline suggestions. Check your frame after navigation. Refreshing turns Demo Mode off.
+          - Automatic reply requests are off by default. ChatGPT chooses the response language.
+
+          **Install or update** — Download Thaana_for_ChatGPT_v0.7.2.zip below and extract it. In chrome://extensions enable Developer mode and choose Load unpacked. Select the folder containing manifest.json. For an existing installation, replace its files and choose Reload. Refresh ChatGPT tabs.
+
+          [Verified build and tests](https://github.com/Sofwath/thaana-for-chatgpt/actions/runs/51588859104)
+          NOTES
+          gh release create v0.7.2 "tested/$ZIP" --target "$TARGET" --latest --title "Thaana for ChatGPT v0.7.2" --notes-file "$RUNNER_TEMP/notes.md"
+          curl -fsSL --retry 4 --retry-all-errors "https://github.com/$GITHUB_REPOSITORY/releases/download/v0.7.2/$ZIP" -o "$RUNNER_TEMP/public.zip"
+          cmp "tested/$ZIP" "$RUNNER_TEMP/public.zip"
