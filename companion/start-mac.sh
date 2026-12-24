@@ -16,7 +16,7 @@ fi
 if [[ "${1:-}" == "--voice" ]]; then
   echo "Installing Meta MMS Dhivehi for noncommercial use (CC BY-NC 4.0)."
   if [[ ! -e .venv/voice-ready || ! -f .voice-div/model.safetensors ]]; then
-    .venv/bin/python -m pip install 'torch>=2.6,<3' 'transformers>=4.48,<5' uroman
+    .venv/bin/python -m pip install 'torch>=2.6,<3' 'transformers==4.57.6' scipy uroman
     .venv/bin/python voice.py
     touch .venv/voice-ready
   fi

@@ -7,7 +7,8 @@ import wave
 
 @lru_cache(maxsize=1)
 def load(directory):
-    from transformers import AutoTokenizer, VitsModel
+    from transformers import AutoTokenizer
+    from transformers.models.vits.modeling_vits import VitsModel
     options=dict(local_files_only=True,trust_remote_code=False)
     tokenizer=AutoTokenizer.from_pretrained(directory,**options)
     model=VitsModel.from_pretrained(directory,use_safetensors=True,**options).eval()

@@ -14,5 +14,5 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m pip install --index-url https://download.pytorch.org/whl/cpu 'torch>=2.6,<3'
-      - run: python -m pip install 'transformers>=4.48,<5' uroman
+      - run: python -m pip install 'transformers==4.57.6' scipy uroman
       - run: python companion/voice.py
