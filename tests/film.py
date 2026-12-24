@@ -49,12 +49,14 @@ with sync_playwright() as pw,tempfile.TemporaryDirectory() as tmp:
  row=p.locator('#thaana-inline')
  def switch():
     hold(1.8);aim('.language-toggle');hold(.8)
+ if p.locator('.language-toggle').get_attribute('aria-pressed')=='true':aim('.language-toggle');hold(.8)
  scene('switch',switch)
+ w.evaluate("async()=>chrome.storage.local.set({thaanaSettings:{enabled:true,keyboardEnabled:true,suggestionsEnabled:true,showEnglishHints:false}})");hold(.7)
  def typeword():
-    aim(box);box.press_sequentially('divehi',delay=260);hold(1);box.press('Space');hold(.7);aim(row.get_by_role('button',name='ރާއްޖެ',exact=True))
+    aim(box);[ (box.press(k),hold(.26)) for k in 'divehi'];hold(1);box.press('Space');hold(.7);aim(row.get_by_role('button',name='ރާއްޖެ',exact=True))
  scene('type',typeword)
  def fix():
-    box.fill('');hold(.4);box.press_sequentially('divhi',delay=240);hold(1);aim(row.get_by_role('button',name='ދިވެހި',exact=True))
+    box.fill('');hold(.4);[ (box.press(k),hold(.26)) for k in 'divhi'];hold(1);aim(row.get_by_role('button',name='ދިވެހި',exact=True))
  scene('fix',fix)
  def nextword():
     box.fill('');p.keyboard.insert_text('ދިވެހި ރާއްޖޭގެ');box.press('Space');hold(1.4);aim(row.locator('button').first)
@@ -63,7 +65,7 @@ with sync_playwright() as pw,tempfile.TemporaryDirectory() as tmp:
     box.fill('');box.press('Escape');aim('.launcher');hold(1);aim(p.locator('.tab').nth(1))
     for key in 'divehi':aim(p.locator('.key').filter(has_text=key).first)
     hold(.7)
- scene('keys',keyboard)
+ mark('keys')
  if p.locator('.close').is_visible():aim('.close')
  def chat():
     aim(box);box.fill('')
@@ -75,51 +77,4 @@ with sync_playwright() as pw,tempfile.TemporaryDirectory() as tmp:
     aim('.thaana-voice-read',False);hold(1.4);aim('.voice-latest',False);hold(1.4)
  scene('speaker',speaker)
  finish('chat')
- begin('studio',base+'studio.html')
- src=p.locator('#source')
- aim('#lang')
- def install():
-    aim('#reader summary');hold(1);aim('#voiceInstall');p.locator('#voiceSample').wait_for(timeout=70000);mark('installed');aim('#voiceSample',False);hold(1)
- scene('voice',install)
- def read():
-    src.fill('ދޯނިއަކީ ދިވެހިންގެ ސަގާފަތީ އުޅަނދެކެވެ. ދިވެހިން ދޯނި ބޭނުންކުރީ މަސްބާނަންނާއި، ރަށެއްން ރަށަކަށް ދަތުރުކުރަންނެވެ.')
-    top();hold(1)
-    p.evaluate('''()=>{window.plays=[];document.addEventListener('playing',()=>{},true);const play=HTMLMediaElement.prototype.play;HTMLMediaElement.prototype.play=function(){this.addEventListener('playing',()=>plays.push(Date.now()),{once:true});return play.call(this)}}''')
-    aim('#voiceRead')
-    for _ in range(350):
-      if p.locator('#voicePause').inner_text()=='Resume':aim('#voicePause')
-      if p.locator('#voiceSave').is_enabled():break
-      hold(.2)
-    p.screenshot(path=out/'voice-state.png');print('VOICE',p.locator('#voiceStatus').inner_text(),flush=True)
-    if not p.locator('#voiceSave').is_enabled():return
-    for _ in range(200):
-      if p.locator('#voicePause').inner_text()=='Replay':break
-      hold(.2)
-    now,plays=p.evaluate('[Date.now(),plays]')
-    (out/'timing.json').write_text(json.dumps([round(time.monotonic()-t+(play-now)/1000,3) for play in plays]))
-    with p.expect_download() as d:aim('#voiceSave')
-    d.value.save_as(out/'dhivehi.wav')
- scene('read',read)
- if p.locator('#reader').evaluate('e=>e.open'):aim('#reader summary')
- def convert():
-    aim('#convert');aim(src);src.press_sequentially('dhivehi raajje',delay=180);hold(.5);scroll('#output')
- scene('convert',convert)
- def dictionary():
-    aim('#vocab');p.locator('#search').fill('ފަރުފަޅުތަކުގެ');scroll('#matches');hold(1.8);aim('#matches button')
- scene('dict',dictionary)
- if p.locator('#dictionary').evaluate('e=>e.open'):aim('#vocab')
- top()
- def proof():
-    aim('#write');src.fill('ދިވހި');scroll('#findings');hold(1.4);aim(p.locator('#findings button').last)
- scene('proof',proof)
- top()
- def ai():
-    aim('#assist');p.select_option('#task','image');src.fill('އިރު އަރާ ހިނދު ރަށެއްގެ ފަޅުގައި ދުއްވާ ދިވެހި ދޯންޏެއް.');hold(.6);p.select_option('#ratio','16:9');scroll('#output')
- scene('image',ai)
- top()
- def doc():
-    aim('#write');src.fill('އިޢުލާން\nގޮނޑުދޮށް ސާފުކުރުމުގެ ހަރަކާތް\n\nހުކުރު ދުވަހު ހެނދުނު ހަތް ގަޑީގައި\nއެއްވާ ތަނަކީ ބަނދަރު ކައިރި');hold(1.6);scroll('#docx')
-    with p.expect_download() as d:aim('#docx')
-    d.value.save_as(out/'notice.docx')
- scene('doc',doc)
- finish('studio');c.close()
+ c.close()
