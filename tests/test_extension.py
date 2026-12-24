@@ -168,11 +168,17 @@ class ExtensionIntegration(unittest.TestCase):
 
     def test_04_explicit_insertion_preserves_draft_and_never_submits(self):
         draft = "My existing draft.\nKeep this exact sentence."
-        self.page.locator("#prompt-textarea").fill(draft)
+        composer = self.page.locator("#prompt-textarea")
+        composer.fill(draft)
+        # Chromium renders adjacent paragraphs with two line breaks.
+        original = composer.inner_text()
+        self.assertEqual(original.splitlines()[0], draft.splitlines()[0])
+        self.assertEqual(original.splitlines()[-1], draft.splitlines()[-1])
         result = self.message({"type": "THAANA_INSERT_TEXT", "text": "ދިވެހިން ޖަވާބު ދޭށެވެ."})
         self.assertTrue(result.get("ok"), result)
         value = self.page.locator("#prompt-textarea").inner_text()
-        self.assertTrue(value.startswith(draft), value)
+        self.assertTrue(value.startswith(original), value)
+        self.assertEqual(value[len(original):].strip(), "ދިވެހިން ޖަވާބު ދޭށެވެ.")
         self.assertIn("ދިވެހިން", value)
         self.assertEqual(self.page.evaluate("fixture.submits"), 0)
         self.assertGreater(self.page.evaluate("fixture.inputs"), 0)
@@ -229,7 +235,8 @@ class ExtensionIntegration(unittest.TestCase):
             errors = []
             page.on("pageerror", lambda error: errors.append(str(error)))
             page.goto(f"chrome-extension://{self.extension_id}/{filename}")
-            expect(page.locator("body")).to_contain_text(re.compile("thaana", re.I))
+            expect(page.locator(".brand-name")).to_have_text("ތާނަ")
+            expect(page.locator("html")).to_have_attribute("dir", "rtl")
             self.assertGreater(page.locator("button, input, textarea, select").count(), 0, filename)
             self.assertEqual(errors, [], filename)
             page.close()
@@ -497,6 +504,42 @@ class ExtensionIntegration(unittest.TestCase):
         with zipfile.ZipFile(event.value.path()) as archive:
             self.assertIsNone(archive.testzip())
             self.assertIn("ދިވެހި", archive.read("word/document.xml").decode())
+
+    def test_26_mixed_input_preview_does_not_change_source(self):
+        self.message({"type": "THAANA_TOGGLE_PANEL"})
+        panel = self.page.locator("#thaana-tools-root .panel")
+        panel.get_by_role("tab").nth(1).click()
+        panel.locator(".mixed-toggle").click()
+        source = "mi report khulaasaa koh dhey"
+        panel.locator(".scratch").press_sequentially(source)
+        expect(panel.locator(".mixed-preview")).to_have_text("މި report ޚުލާސާ ކޮށް ދޭ")
+        expect(panel.locator(".scratch")).to_have_value(source)
+        self.assertEqual(self.page.evaluate("fixture.submits"), 0)
+
+    def test_27_review_and_undo_vowel_fix(self):
+        page = self.open_extension_page("studio.html")
+        page.locator("#source").fill("ދިވހި")
+        page.locator("#findings button").last.click()
+        expect(page.locator("#source")).to_have_value("ދިވެހި")
+        page.locator("#undo").click()
+        expect(page.locator("#source")).to_have_value("ދިވހި")
+
+    def test_28_personal_vocabulary_persists_and_can_be_removed(self):
+        page = self.open_extension_page("studio.html")
+        page.locator("#convert").click()
+        page.locator("#vocab").click()
+        page.locator("#latin").fill("island")
+        page.locator("#spelling").fill("ރަށް")
+        page.locator("#saveWord").click()
+        expect(page.locator("#matches button")).to_have_count(1)
+        page.reload()
+        page.locator("#convert").click()
+        page.locator("#source").fill("island")
+        expect(page.locator("#output")).to_have_value("ރަށް")
+        if not page.locator("#search").is_visible():
+            page.locator("#vocab").click()
+        page.locator("#matches button").click()
+        expect(page.locator("#output")).to_have_value("island")
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

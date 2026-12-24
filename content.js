@@ -376,7 +376,9 @@
     composer.focus();
     if(options.replyLanguageEnabled) replies?.sync();
     const before = draftText(composer);
-    const addition = (before.trim() && !before.endsWith('\u00a0') && !before.endsWith('\n\n') ? "\n\n" : "") + text;
+    // A single rich-editor paragraph break already separates blocks.
+    const separator = composer.isContentEditable ? "\n" : "\n\n";
+    const addition = (before.trim() && !before.endsWith('\u00a0') && !before.endsWith(separator) ? separator : "") + text;
     composer.focus();
     let edited = false;
     try {
