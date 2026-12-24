@@ -50,3 +50,11 @@ footer button,#visual select{flex:1}
 #captions{unicode-bidi:plaintext;font-size:15px}
 #ttsPlayer{width:100%;margin-top:10px}
 #mediaStatus{white-space:pre-line}
+#reader{padding:11px 12px;border-radius:15px;border:1px solid var(--line);background:var(--surface);color:var(--ink)}
+#reader summary{font-size:14px;cursor:pointer}
+#reader .row{margin-top:8px}
+#reader .row>*{flex:1 1 auto;width:auto}
+#reader progress{accent-color:var(--accent);width:100%}
+#reader #voicePreview{font-size:15px;line-height:2;border-inline-start:3px solid var(--accent);padding:0 10px;max-height:120px;overflow:auto;overflow-wrap:anywhere}
+#reader #voiceRemove{font-size:11px;border:0;background:none;color:var(--muted);padding:0;min-height:22px}
+#reader button:disabled{opacity:.5;cursor:default}

@@ -17,13 +17,44 @@ chrome.storage.onChanged.addListener((changes, area) => {
 
 // The selection stays on the page until the user imports it.
 chrome.runtime.onInstalled.addListener(() => {
-  chrome.contextMenus.removeAll(() => chrome.contextMenus.create({
-    id:'studio', title:'ތާނަ · Writing studio', contexts:['selection'],
-    documentUrlPatterns:chrome.runtime.getManifest().host_permissions
-  }));
+  chrome.contextMenus.removeAll(() => {
+    for(const [id,title] of [['studio','ތާނަ · Writing studio'],['listen','Read in Dhivehi · އަޑުއަހާ']]){
+      chrome.contextMenus.create({id,title,contexts:['selection'],
+        documentUrlPatterns:chrome.runtime.getManifest().host_permissions});
+    }
+  });
 });
 chrome.contextMenus.onClicked.addListener((info,tab) => {
-  if (info.menuItemId === 'studio') chrome.sidePanel.open({windowId:tab.windowId});
+  if(info.menuItemId==='studio')chrome.sidePanel.open({windowId:tab.windowId});
+  if(info.menuItemId==='listen')listen(tab,info.selectionText).catch(()=>{});
+});
+
+// Keep text in memory only until the correct window's studio collects it.
+const pendingVoice=new Map();
+async function listen(tab,text){
+  const windowId=tab.windowId, item={text,tabId:tab.id};
+  const opening=chrome.sidePanel.open({windowId});
+  pendingVoice.set(windowId,item);
+  function clear(){if(pendingVoice.get(windowId)===item)pendingVoice.delete(windowId);}
+  setTimeout(clear,12000);
+  try{await opening;}catch(error){clear();throw error;}
+  chrome.runtime.sendMessage({type:'VOICE_WAITING',windowId}).catch(()=>{});
+}
+chrome.runtime.onMessage.addListener((msg,sender,reply)=>{
+  if(sender.id!==chrome.runtime.id)return false;
+  if(msg?.type==='VOICE_PULL'&&sender.url===chrome.runtime.getURL('studio.html')){
+    const item=pendingVoice.get(msg.windowId);
+    if(item&&msg.tabId===item.tabId){
+      pendingVoice.delete(msg.windowId);
+      reply(item);
+    }else reply(null);
+    return false;
+  }
+  if(msg?.type!=='THAANA_LISTEN'||!sender.tab||sender.frameId!==0||
+     !/^https:\/\/(chatgpt\.com|chat\.openai\.com)\//.test(sender.url||'')||
+     typeof msg.text!=='string')return false;
+  listen(sender.tab,msg.text).then(()=>reply({ok:true}),()=>reply({ok:false}));
+  return true;
 });
 
 // Open the native side panel directly from a trusted click in the floating tools.

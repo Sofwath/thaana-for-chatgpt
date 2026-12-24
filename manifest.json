@@ -6,7 +6,7 @@
   "minimum_chrome_version": "116",
   "permissions": ["storage", "activeTab", "sidePanel", "contextMenus"],
   "side_panel": {"default_path":"studio.html"},
-  "optional_host_permissions": ["https://huggingface.co/*", "http://127.0.0.1/*"],
+  "optional_host_permissions": ["http://127.0.0.1/*"],
   "host_permissions": ["https://chatgpt.com/*", "https://chat.openai.com/*"],
   "background": { "service_worker": "background.js" },
   "action": {

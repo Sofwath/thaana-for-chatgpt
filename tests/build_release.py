@@ -12,6 +12,7 @@ paths = """background.js content.css content.js corpus.js data.js export.js guid
 language.js media.js manifest.json options.html options.js popup.html popup.js reply-language.js
 settings.js studio.css studio.html studio.js ui.css fonts/LICENSE.txt
 fonts/NotoSansThaana-Regular.ttf README.md THIRD_PARTY_NOTICES.md""".split()
+paths.extend("voice/"+name for name in "engine.js player.js speech.js replies.js vocab.json LICENSE.txt ort.wasm.min.js ort-wasm-simd-threaded.mjs ort-wasm-simd-threaded.wasm".split())
 paths.extend(manifest['icons'].values())
 output = Path('Thaana_for_ChatGPT_v0.8.0.zip')
 with zipfile.ZipFile(output, 'w', zipfile.ZIP_DEFLATED) as archive:

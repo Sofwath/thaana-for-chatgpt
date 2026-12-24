@@ -11,11 +11,29 @@
 <script defer src="export.js"></script>
 <script defer src="media.js"></script>
 <script defer src="studio.js"></script>
+<script defer src="voice/speech.js"></script>
+<script defer src="voice/player.js"></script>
 </head>
 <body>
 <header><img src="icons/icon48.png" width="34" alt=""><b>THAANA</b><button id="lang">English</button></header>
 <main>
 <h1 id="heading"></h1>
+<details id="reader">
+<summary>🔊 <strong>އަޑުއަހާ · Dhivehi voice</strong></summary>
+<div id="voiceSetup">
+<p id="voiceInfo"></p>
+<button type="button" class="primary" id="voiceInstall"></button>
+</div>
+<div id="voiceControls" hidden>
+<div class="row"><button id="voiceRead" class="primary"></button><button id="voiceSample"></button>
+<select aria-label="Playback speed" id="voiceSpeed" dir="ltr"><option>0.5×</option><option>0.75×</option><option selected>1×</option><option>1.25×</option><option>1.5×</option><option>1.75×</option><option>2×</option></select></div>
+<div class="row"><button id="voicePause" disabled></button><button id="voiceStop" disabled></button><button id="voiceSave" disabled>↓ WAV</button></div>
+</div>
+<p id="voiceStatus" role="status" aria-live="polite"></p>
+<progress id="voiceProgress" max="100" value="0" hidden></progress>
+<p id="voicePreview" lang="dv" dir="rtl" hidden></p>
+<div class="row"><button id="voiceCancel" hidden>Cancel · ހުއްޓާ</button><button id="voiceRemove" hidden></button></div>
+</details>
 <nav><button id="write"></button><button id="convert"></button><button id="assist"></button></nav>
 <section id="tools">
 <select id="task"></select>

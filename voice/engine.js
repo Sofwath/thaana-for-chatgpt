@@ -5,7 +5,7 @@ ort.env.wasm.numThreads=1;
 ort.env.wasm.wasmPaths=new URL('./',location.href).href;
 const url='https://huggingface.co/mohamedrayyan/mms-tts-dhivehi-onnx/resolve/27340d41636f62a30a9030f5981c9687fdea5e23/mms-tts-div-finetuned-md-f01.onnx';
 const hash='7807eca0f74e787687098b029910b8a3471e7976b1766a2fef0cecdb4b0772a5';
-const size=114247128, key=new URL(hash,location.href).href;
+const size=114247128, key=url+'?sha256='+hash;
 let model, vocab;
 async function prepare(install) {
   if(model)return;
