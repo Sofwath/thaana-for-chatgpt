@@ -1,7 +1,10 @@
 # Thaana for ChatGPT
 
-> **0.9.0 release candidate · Desktop Chrome**  
-> The stable release is still 0.8.0. This branch adds Fili 0.3 and local dictation to Writing Studio. The build includes its own recognition model, which makes the ZIP substantially larger.
+> **0.9.0 · Desktop Chrome**  
+> This release adds Smart Fili and Fast Thaana to the composer and offline Dhivehi dictation to Writing Studio. The download includes the dictation model.
+
+[Download v0.9.0 for Chrome](https://github.com/Sofwath/thaana-for-chatgpt/releases/download/v0.9.0/Thaana_for_ChatGPT_v0.9.0.zip) · [Watch Smart Fili and Fast Thaana (38 seconds)](https://raw.githubusercontent.com/Sofwath/thaana-for-chatgpt/main/docs/Smart-Fili-and-Fast-Thaana.mp4)
+
 ### Try Fili 0.3
 
 Open the extension popup or Options. Enable Dhivehi and Suggestions, then pick a typing mode. Standard keeps the existing keyboard and suggestion behavior.
@@ -21,11 +24,11 @@ Fili uses a local model with 94,916 spellings and 1,153,023 word pairs. Only the
 3. Choose **Record**, allow microphone access, speak a short sentence and choose **Stop and transcribe**. Recording stops after 20 seconds. You can also choose a short audio file that Chrome can decode (0.5–20 seconds, up to 5 MB).
 4. Review and edit the Thaana text. Choose **Append to draft** to keep your existing text or **Discard** to clear the preview. Sending to ChatGPT remains a separate action.
 
-The extension processes the recording on your device. No Companion, session key or external transcription service is required. Cancel or close the dictation section to stop capture. The model can miss words, especially names, English terms and regional pronunciation. Use short phrases and check the text. This alpha does not identify speakers or transcribe meetings.
+The extension processes the recording on your device. No Companion, session key or external transcription service is required. Cancel or close the dictation section to stop capture. The model can miss words, especially names, English terms and regional pronunciation. Use short phrases and check the text. Dictation does not identify speakers or transcribe meetings.
 
 **ދިވެހިން ލިޔަމާ · Write and listen in Dhivehi on desktop Chrome.**
 
-[Download v0.8.0 for Chrome](https://github.com/Sofwath/thaana-for-chatgpt/releases/download/v0.8.0/Thaana_for_ChatGPT_v0.8.0.zip) · [Release notes](https://github.com/Sofwath/thaana-for-chatgpt/releases/tag/v0.8.0) · [Optional Companion](companion/README.md)
+[Download v0.9.0 for Chrome](https://github.com/Sofwath/thaana-for-chatgpt/releases/download/v0.9.0/Thaana_for_ChatGPT_v0.9.0.zip) · [Release notes](https://github.com/Sofwath/thaana-for-chatgpt/releases/tag/v0.9.0) · [Optional Companion](companion/README.md)
 
 Type `divehi` and see **ދިވެހި** appear in ChatGPT. Pick the next word, check a spelling, then listen to the answer with the new **Dhivehi browser voice**.
 
@@ -51,7 +54,7 @@ Turn on sound at **0:47** to hear the extension read a passage in Dhivehi. The r
 
 ## Get started
 
-1. Download the v0.8.0 ZIP above, not GitHub’s source code archive and unzip it. Find the folder that directly contains `manifest.json`.
+1. Download the v0.9.0 ZIP above, not GitHub’s source code archive and unzip it. Find the folder that directly contains `manifest.json`.
 2. In Chrome 116 or newer, open `chrome://extensions`, turn on **Developer mode**, click **Load unpacked** and select that folder. If Chrome reports a missing manifest, open the extracted folder one level deeper and check again.
 3. Pin **Thaana for ChatGPT**, open [ChatGPT](https://chatgpt.com/) and refresh any existing tabs. The extension runs on the web in desktop Chrome.
 4. If the floating button says **ދިވެހި**, click it. If it says **English**, Dhivehi is already on. Turn on **Keyboard** and **Suggestions** in the extension popup. Type the keys individually. Pasting preserves the original script.
@@ -69,7 +72,7 @@ To update, replace the files in the folder Chrome already uses, keeping `manifes
 
 The browser voice runs locally after download for personal, noncommercial use. No Companion session key or system voice is needed for this option. ChatGPT still requires internet access. See the [model license and credits](THIRD_PARTY_NOTICES.md#browser-voice).
 
-If the speaker is missing, confirm version **0.8.0** at `chrome://extensions`, disable duplicate copies, reload the extension and refresh ChatGPT. Choose **Dhivehi voice** near the top of Studio. The separate **Read aloud on device** option requires an installed system voice. Keep the panel open during playback. Removing the extension or clearing the cache may require another download.
+If the speaker is missing, confirm version **0.9.0** at `chrome://extensions`, disable duplicate copies, reload the extension and refresh ChatGPT. Choose **Dhivehi voice** near the top of Studio. The separate **Read aloud on device** option requires an installed system voice. Keep the panel open during playback. Removing the extension or clearing the cache may require another download.
 
 Numeric dates use day/month/year or ISO year-month-day. Check the spoken preview for ambiguous dates, amounts and identifiers. Number expansions are experimental. Studio accepts 14,500 characters in Write. Replies and selections are limited to 30,000 characters or 500 short segments, whichever comes first. Use smaller selections for longer documents.
 
@@ -81,7 +84,7 @@ Open Media, slides and subtitles. Choose Photo + Thaana to compose a 1080 × 135
 
 For editable PowerPoint and optional audio, OCR and silent video adapters, see the [local companion setup](companion/README.md). Model weights are separate. The panel sends only the selected file or displayed text when you run a task, plus the session key to the local service. Check tools sends the key alone. Keep the panel and terminal out of recordings.
 
-## Writing assistance in 0.8.0
+## Writing assistance in 0.9.0
 
 The offline model uses up to three preceding words within the current text node. It backs off to shorter histories where needed. Try typing ދިވެހި ރާއްޖޭގެ and a space. Longer contexts can suggest ގައުމީ. Suggestions are optional and never send text.
 

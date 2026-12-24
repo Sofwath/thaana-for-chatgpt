@@ -1356,7 +1356,7 @@ class ExtensionIntegration(unittest.TestCase):
         box=self.page.locator('#prompt-textarea')
         for right,word in [('އަހަރު','ވަނަ'),('ޖެހޭނީ','ވާން')]:
             box.fill('ވނ '+right)
-            box.evaluate("el=>getSelection().collapse(el.firstChild,2)")
+            box.evaluate("el=>getSelection().collapse(document.createTreeWalker(el,NodeFilter.SHOW_TEXT).nextNode(),2)")
             b=self.page.locator('#thaana-inline [data-fili=fast]')
             expect(b).to_contain_text(word)
             b.click()
