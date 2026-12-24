@@ -1,0 +1,95 @@
+name: Publish tested Thaana 0.10.0
+on:
+  push:
+    branches: [publish/thaana-0.10.0]
+permissions:
+  actions: read
+  contents: write
+jobs:
+  publish:
+    if: github.repository == 'Sofwath/thaana-for-chatgpt'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: Sofwath/thaana-for-chatgpt
+      PREVIOUS: ac078a3a43fe20270459f96cc40d15d93cb95ec9
+      TESTED: e719135b6938b89bc5a1e04ea4372be465085f44
+      TARGET: 8a5dce450e9fb5e997d15e8053191822361294b2
+    steps:
+      - name: Confirm both passing workflows and documentation-only changes
+        run: |
+          set -euo pipefail
+          for id in 51674713711 51674713685; do
+            test "$(gh api repos/$GH_REPO/actions/runs/$id --jq '.head_sha + "/" + .conclusion')" = "$TESTED/success"
+          done
+          gh api "repos/$GH_REPO/compare/$TESTED...$TARGET" | jq -e '.ahead_by == 1 and .behind_by == 0 and ([.files[].filename]|sort) == ["README.md","docs/Smart-Latin-v0.10.0.mp4"]'
+      - name: Prepare verified CI packages and demo
+        run: |
+          set -euo pipefail
+          gh run download 51674713711 -n "thaana-$TESTED" -D .
+          gh run download 51674713711 -n "optional-companion-$TESTED" -D companion
+          file=Thaana_for_ChatGPT_v0.10.0.zip
+          gh api "repos/$GH_REPO/contents/README.md?ref=$TARGET" --jq .content | base64 --decode > README.md
+          grep -q 'Download v0.10.0 for Chrome' README.md
+          python - <<'PYTHON'
+          from zipfile import ZipFile
+          from pathlib import Path
+          p=Path('Thaana_for_ChatGPT_v0.10.0.zip')
+          readme='thaana-for-chatgpt/README.md'
+          with ZipFile(p) as src, ZipFile('ready.zip','w') as out:
+              assert src.testzip() is None and readme in src.namelist()
+              for f in src.infolist():
+                  out.writestr(f.filename,Path('README.md').read_bytes() if f.filename==readme else src.read(f),compress_type=f.compress_type)
+          with ZipFile(p) as src, ZipFile('ready.zip') as out:
+              assert out.namelist()==src.namelist()
+              assert all(src.read(k)==out.read(k) for k in src.namelist() if k!=readme)
+          Path('ready.zip').replace(p)
+          PYTHON
+          unzip -p "$file" thaana-for-chatgpt/smart/index.js | sha256sum | grep '^6b68c144ac291b0f744747c61c1b7d3f1e2742fb668a33de3253baea59d64f26 '
+          unzip -tq "$file"
+          unzip -p "$file" thaana-for-chatgpt/manifest.json | jq -e '.version == "0.10.0" and .manifest_version == 3'
+          unzip -p "$file" thaana-for-chatgpt/fili/model.json.gz | sha256sum | grep '^ca52559cebe60b5fa43a9704caccdb714df1c8175afd1d0bb85a6ac27d61bcc9 '
+          unzip -p "$file" thaana-for-chatgpt/voice/recognition.onnx | wc -c | grep -E '^[1-9][0-9]{8}$'
+          test -f companion/start-mac.sh
+          zip -rq Thaana_Companion_v0.10.0.zip companion
+          gh api repos/$GH_REPO/git/blobs/abc2bcad3e62ddf143fcf525a7a61fdd70561192 --jq .content | base64 --decode > Smart-Latin-v0.10.0.mp4
+          test "$(git hash-object Smart-Latin-v0.10.0.mp4)" = abc2bcad3e62ddf143fcf525a7a61fdd70561192
+          sha256sum "$file" Thaana_Companion_v0.10.0.zip Smart-Latin-v0.10.0.mp4 > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+      - name: Fast-forward main and publish the verified build
+        run: |
+          set -euo pipefail
+          current=$(gh api repos/$GH_REPO/commits/main --jq .sha)
+          if [ "$current" = "$PREVIOUS" ]; then
+            gh api --method PATCH repos/$GH_REPO/git/refs/heads/main -f sha="$TARGET" -F force=false
+          fi
+          test "$(gh api repos/$GH_REPO/commits/main --jq .sha)" = "$TARGET"
+          cat > notes.md <<'NOTES'
+          ## Smart Latin for desktop Chrome
+
+          Download **Thaana_for_ChatGPT_v0.10.0.zip** under Assets. Extract it and load the folder containing manifest.json in Chrome Developer mode. To update an unpacked copy, replace its files, click Reload and refresh ChatGPT.
+
+          Turn on Dhivehi and Suggestions in the extension popup, then select **Smart Latin** under Typing mode. Standard remains the default.
+
+          - Write Dhivehi with Latin letters and keep English words in the same draft. Try `maadhama 10 gai Zoom meeting eh onnaane`.
+          - Press Tab to accept the preview or Escape to dismiss. Optionally correct common spellings with Space and restore them with Backspace.
+          - Remember up to 200 accepted word choices locally if you opt in. Review or delete them in Options.
+          - Preview amounts such as `MVR 500.25`, USD and percentages in Thaana.
+          - Restore two neighboring words together, for example ދވހ ރއޖ → ދިވެހި ރާއްޖެ.
+
+          Review suggestions, especially names and amounts. Suggestions run locally. ChatGPT itself requires internet. The optional Companion is packaged separately.
+
+          [Watch the 52-second demo](https://raw.githubusercontent.com/Sofwath/thaana-for-chatgpt/v0.10.0/docs/Smart-Latin-v0.10.0.mp4) · [Research and evaluation](https://github.com/Sofwath/thaana-for-chatgpt/blob/v0.10.0/SMART_LATIN.md)
+          NOTES
+          if gh release view v0.10.0 >/dev/null 2>&1; then exit 0; fi
+          gh release create v0.10.0 Thaana_for_ChatGPT_v0.10.0.zip Thaana_Companion_v0.10.0.zip Smart-Latin-v0.10.0.mp4 SHA256SUMS.txt --target "$TARGET" --latest --title "Thaana for ChatGPT v0.10.0" --notes-file notes.md
+      - name: Verify published downloads
+        run: |
+          set -euo pipefail
+          test "$(gh api repos/$GH_REPO/releases/latest --jq .tag_name)" = v0.10.0
+          gh release download v0.10.0 -D verify
+          test "$(gh api repos/$GH_REPO/commits/v0.10.0 --jq .sha)" = "$TARGET"
+          cd verify
+          sha256sum -c ../SHA256SUMS.txt
+          gh release view v0.10.0 --json url,assets --jq '.url, (.assets[] | [.name, .size, .url])'
