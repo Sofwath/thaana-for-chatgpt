@@ -1591,6 +1591,7 @@ class ExtensionIntegration(unittest.TestCase):
         p.click('summary')
         p.click('#draft')
         expect(self.page.locator('#prompt-textarea')).to_contain_text('Welcome')
+        expect(p.locator('#status')).to_contain_text('Review and send')
         p.bring_to_front()
         p.click('#pull')
         expect(p.locator('#status')).to_contain_text('No matching')
