@@ -1,10 +1,10 @@
-# Thaana for ChatGPT 0.11.0 preview
+# Thaana for ChatGPT 0.11.0
 
-[**Download stable v0.10.0 for Chrome**](https://github.com/Sofwath/thaana-for-chatgpt/releases/download/v0.10.0/Thaana_for_ChatGPT_v0.10.0.zip) · [Watch the Smart Latin demo (52 seconds)](https://raw.githubusercontent.com/Sofwath/thaana-for-chatgpt/v0.10.0/docs/Smart-Latin-v0.10.0.mp4) · [Release notes](https://github.com/Sofwath/thaana-for-chatgpt/releases/tag/v0.10.0)
+[**Download v0.11.0 for Chrome**](https://github.com/Sofwath/thaana-for-chatgpt/releases/download/v0.11.0/Thaana_for_ChatGPT_v0.11.0.zip) · [Watch the Smart Latin demo (52 seconds)](https://raw.githubusercontent.com/Sofwath/thaana-for-chatgpt/v0.10.0/docs/Smart-Latin-v0.10.0.mp4) · [Release notes](https://github.com/Sofwath/thaana-for-chatgpt/releases/tag/v0.11.0)
 
 ### Fili Ghost and Thaana Lens
 
-In the preview build, select **Fili Ghost** as your typing mode. Enable suggestions and type `ދވހ ރއޖ` in ChatGPT. The rich text editor previews predicted marks in teal. Tab accepts the phrase, Space accepts the last suggested word and Escape dismisses. Immediately after Space, Backspace restores the original word. Plain text fields only show the suggestion bar. Existing marks stay in place. The model can skip uncertain words.
+Select **Fili Ghost** as your typing mode. Enable suggestions and type `ދވހ ރއޖ` in ChatGPT. The rich text editor previews predicted marks in teal. Tab accepts the phrase, Space accepts the last suggested word and Escape dismisses. Immediately after Space, Backspace restores the original word. Plain text fields only show the suggestion bar. Existing marks stay in place. The model can skip uncertain words.
 
 Select text on an ordinary webpage and right-click **Thaana Lens**. Or open the extension and click **Capture visible tab**. This takes one screenshot of the visible website, including anything private on screen. Lens also opens PNG, JPEG and WebP files. Choose English, Dhivehi or mixed OCR. For a cropped heading try **Single line**. Check every line, especially fili. Draw a box manually if needed. Compare the preview with the slider and save a PNG. Images scale down to a maximum side of 3000 pixels. The overlay samples a solid colour and works best with plain backgrounds.
 
@@ -55,7 +55,7 @@ The extension processes the recording on your device. No Companion, session key 
 
 **ދިވެހިން ލިޔަމާ · Write and listen in Dhivehi on desktop Chrome.**
 
-[Download stable v0.10.0 for Chrome](https://github.com/Sofwath/thaana-for-chatgpt/releases/download/v0.10.0/Thaana_for_ChatGPT_v0.10.0.zip) · [Release notes](https://github.com/Sofwath/thaana-for-chatgpt/releases/tag/v0.10.0) · [Optional Companion](companion/README.md)
+[Download v0.11.0 for Chrome](https://github.com/Sofwath/thaana-for-chatgpt/releases/download/v0.11.0/Thaana_for_ChatGPT_v0.11.0.zip) · [Release notes](https://github.com/Sofwath/thaana-for-chatgpt/releases/tag/v0.11.0) · [Optional Companion](companion/README.md)
 
 Type `divehi` and see **ދިވެހި** appear in ChatGPT. Pick the next word, check a spelling, then listen to the answer with the new **Dhivehi browser voice**.
 
@@ -99,7 +99,7 @@ To update, replace the files in the folder Chrome already uses, keeping `manifes
 
 The browser voice runs locally after download for personal, noncommercial use. No Companion session key or system voice is needed for this option. ChatGPT still requires internet access. See the [model license and credits](THIRD_PARTY_NOTICES.md#browser-voice).
 
-If the speaker is missing, confirm version **0.10.0** at `chrome://extensions`, disable duplicate copies, reload the extension and refresh ChatGPT. Choose **Dhivehi voice** near the top of Studio. The separate **Read aloud on device** option requires an installed system voice. Keep the panel open during playback. Removing the extension or clearing the cache may require another download.
+If the speaker is missing, confirm version **0.11.0** at `chrome://extensions`, disable duplicate copies, reload the extension and refresh ChatGPT. Choose **Dhivehi voice** near the top of Studio. The separate **Read aloud on device** option requires an installed system voice. Keep the panel open during playback. Removing the extension or clearing the cache may require another download.
 
 Numeric dates use day/month/year or ISO year-month-day. Check the spoken preview for ambiguous dates, amounts and identifiers. Number expansions are experimental. Studio accepts 14,500 characters in Write. Replies and selections are limited to 30,000 characters or 500 short segments, whichever comes first. Use smaller selections for longer documents.
 
@@ -111,7 +111,7 @@ Open Media, slides and subtitles. Choose Photo + Thaana to compose a 1080 × 135
 
 For editable PowerPoint and optional audio, OCR and silent video adapters, see the [local companion setup](companion/README.md). Model weights are separate. The panel sends only the selected file or displayed text when you run a task, plus the session key to the local service. Check tools sends the key alone. Keep the panel and terminal out of recordings.
 
-## Writing assistance in 0.10.0
+## Writing assistance in 0.11.0
 
 The offline model uses up to three preceding words within the current text node. It backs off to shorter histories where needed. Try typing ދިވެހި ރާއްޖޭގެ and a space. Longer contexts can suggest ގައުމީ. Suggestions are optional and never send text.
 
@@ -171,7 +171,7 @@ Pin the extension. Open ChatGPT and use Writing studio (ލިޔުމުގެ މަރ�
 
 ## Development
  
-For 0.10.0 source builds, prepare the ONNX runtime and run `python tests/asr_export.py` with the pinned Python dependencies in `.github/workflows/ci.yml`. The recognition weights are built locally and packaged by CI.
+For 0.11.0 source builds, prepare the ONNX runtime and run `python tests/asr_export.py` with the pinned Python dependencies in `.github/workflows/ci.yml`. The recognition weights are built locally and packaged by CI.
 
 Run `python tests/ocr_assets.py` and `python tests/voice_assets.py` before loading from source to prepare the bundled browser runtime. The release ZIP already includes it.
 
