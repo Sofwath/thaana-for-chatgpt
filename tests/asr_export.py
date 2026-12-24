@@ -6,8 +6,10 @@ from transformers import Wav2Vec2ForCTC
 from huggingface_hub import hf_hub_download
 from onnxruntime.quantization import quantize_dynamic, QuantType
 
-repo = 'alakxender/wav2vec2-base-960h-dhivehi'
-revision = 'cd079a22a5de740e7183cb84eb568b5a2324bb02'
+repo = 'shahulyn/dhivehi-w2v2-base-ctc-pseudo-v1'
+from huggingface_hub import model_info
+revision = model_info(repo).sha
+print('REVISION',revision,flush=True)
 for name in ('vocab.json', 'config.json', 'model.safetensors'):
     folder = Path(hf_hub_download(repo, filename=name, revision=revision)).parent
 model = Wav2Vec2ForCTC.from_pretrained(folder, local_files_only=True, use_safetensors=True,

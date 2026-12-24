@@ -18,6 +18,7 @@ jobs:
         with:
           python-version: '3.12'
       - run: |
+          python -c "import json,urllib.request as u; print([(i['id'],i['sha'],i.get('gated')) for i in json.load(u.urlopen('https://huggingface.co/api/models?search=dhivehi&full=true&limit=200')) if 'wav2vec' in i['id'] or 'w2v2' in i['id']])"
           pip install torch==2.8.0 --index-url https://download.pytorch.org/whl/cpu
           pip install transformers==4.57.6 onnx==1.18.0 onnxruntime==1.22.0
           python tests/asr_export.py
