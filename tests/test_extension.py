@@ -1142,6 +1142,22 @@ class ExtensionIntegration(unittest.TestCase):
         expect(b).to_have_count(2)
         self.assertFalse(self.network)
 
+    def test_69_speaker_alternate_turn(self):
+        self.page.evaluate("""()=>{
+          const turn=document.createElement('section');
+          turn.dataset.turn='assistant';
+          turn.innerHTML='<div class="markdown">ދިވެހި</div>';
+          document.querySelector('main').append(turn);
+        }""")
+        b=self.page.locator('section[data-turn=assistant] .thaana-voice-read')
+        expect(b).to_be_visible()
+        expect(self.page.locator('#thaana-tools-root .voice-latest')).to_be_visible()
+        b.evaluate('b=>b.remove()')
+        expect(b).to_be_visible()
+        self.update_settings(enabled=False)
+        expect(b).to_have_count(0)
+        expect(self.page.locator('#thaana-tools-root .voice-latest')).to_be_hidden()
+
     def test_66_offline_reader_controls(self):
         page=self.context.new_page()
         # Exercise real browser WAV decoding with silent buffers in place of model output.

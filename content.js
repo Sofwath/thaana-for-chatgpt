@@ -639,7 +639,17 @@
     launcher.append(make("span", "dot"), launchDv);
     const bar = make("div","bar");
     const flip = key => Settings.update(latest => ({[key]: !latest[key]})).catch(()=>status("Could not save",true));
-    bar.append(launcher,button("", "language-toggle",()=>flip("enabled")));
+    const speaker=button("🔊", "voice-latest",event=>{
+      if(!event.isTrusted)return;
+      if(!globalThis.thaanaReadLatest?.()){
+        panelToggle(true);
+        status("Select the reply, then right-click → Read in Dhivehi.",true);
+      }
+    });
+    speaker.title="Read latest reply in Dhivehi";
+    speaker.setAttribute("aria-label",speaker.title);
+    style.textContent+='.voice-latest{border-radius:50%;background:#185f52;color:white;min-width:40px;height:40px;font-size:18px;border:1px solid #9cdacb}';
+    bar.append(speaker,launcher,button("", "language-toggle",()=>flip("enabled")));
     pages[1].prepend(button("", "keyboard-toggle secondary",()=>flip("keyboardEnabled")));
     for (const row of ThaanaKeyboard.ROWS) {
       const line=make("div","keys");
@@ -687,6 +697,7 @@
     lang.textContent=dv?"English":"ދިވެހި";
     lang.setAttribute("aria-pressed",String(dv));
     lang.setAttribute("aria-label",dv?"Switch to English":"Switch to Dhivehi");
+    shadow.querySelector('.voice-latest').hidden=!dv;
     kb.disabled=!dv;
     kb.setAttribute("aria-pressed",String(options.keyboardEnabled));
     kb.textContent=dv?(options.keyboardEnabled?"ތާނަ ކީބޯޑު ✓":"ތާނަ ކީބޯޑު އޮންކުރޭ"):"English keyboard";
