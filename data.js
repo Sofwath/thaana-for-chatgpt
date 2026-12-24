@@ -370,6 +370,7 @@ globalThis.localizeTools = enabled => {
   "Made for ChatGPT web. Interface coverage depends on the page’s current design. This independent extension is not affiliated with or endorsed by OpenAI.": "މިއީ މިނިވަން އެކްސްޓެންޝަނެކެވެ. OpenAI އާ ގުޅުމެއް ނެތެވެ. ސައިޓަށް ގެންނަ ބަދަލުތަކުން ބައެއް ލަފްޒުތައް ތަރުޖަމާ ނުވެދާނެ.",
   "Privacy & permissions": "ސިއްރުކަމާއި ހުއްދަތައް"
 },
+    'Check this tab before recording. Refresh turns Demo mode off.':'ރެކޯޑުކުރުމުގެ ކުރިން މި ޓެބު ޗެކުކުރޭ. ރިފްރެޝްކުރުމުން ޑެމޯ މޯޑު އޮފްވާނެ.',
     'Writing studio':'ލިޔުމުގެ މަރުކަޒު','Convert, translate, write and export':'ތާނައަށް ބަދަލުކުރޭ، ތަރުޖަމާކުރޭ، އަދި ލިޔުން ނެރޭ', 'Open Dhivehi tools':'ދިވެހި އެހީތައް ހުޅުވާ','Ask for Dhivehi replies':'ދިވެހިން ޖަވާބު އެދޭ',
     'Translate the last reply':'ފަހު ޖަވާބު ތަރުޖަމާކުރޭ','Translate interface labels':'ބަޓަންތައް ދިވެހިކުރޭ',
     'Thaana typography':'ތާނަ އަކުރު','Dhivehi tools in your chat':'ދިވެހި އެހީތައް ދައްކާ','English hints':'އިނގިރޭސި ލަފްޒުތައް ދައްކާ',
@@ -377,7 +378,7 @@ globalThis.localizeTools = enabled => {
     'Reset wording':'އަލުން ކުރީގެ ގޮތަށް ހަދާ','Your Dhivehi glossary':'ދިވެހި ލަފްޒުތައް','The everyday experience':'ސެޓިންގްސް',
     'Make room for Dhivehi.':'ދިވެހިން ލިޔަމާ.','Copy reply instructions':'އިރުޝާދު ކޮޕީކުރޭ',
     'Setup & wording →':'ސެޓިންގްސް ←','Installation & help':'އެހީ','Make it yours':'ބޭނުންކުރޭ',
-    'Add a visible language request to each draft.':'ޖަވާބު ބޭނުންވާ ބަސް ކޮންމެ ސުވާލަކަށް އިތުރުކުރޭ.',
+    'Add a visible request in Dhivehi mode. Paused during demos.':'ދިވެހި މޯޑުގައި ޖަވާބުގެ ބަސް ސުވާލަށް އިތުރުކުރޭ. ޑެމޯ މޯޑުގައި އިތުރުނުވާނެ.',
     'Prompts and writing helpers in your chat':'ސުވާލުތަކާއި ތާނަ ކީބޯޑު','Add a language instruction to your draft':'ސުވާލަށް އިރުޝާދު އިތުރުކުރޭ',
     'Prepare a translation request to send':'ތަރުޖަމާއަށް އެދޭ'
   };

@@ -47,7 +47,7 @@ The extension processes visible page content and keyboard events locally on chat
 
 Open a new chat and collapse the sidebar. Use a regular fresh chat for image tools. After the last reload, open the floating tools and click Demo OFF to change it to Demo ON, or use Demo mode in the extension popup. It masks the left 80 CSS pixels and hides recognized profile, sidebar and starter elements. While Demo mode is on, inline predictions and the floating mixed-typing preview ignore your saved vocabulary. Turning it off restores those preferences. The separate Writing Studio panel can still show your personal dictionary. Keep it outside the recording area and clear any private drafts before filming. Some other home controls can also disappear. Turn off Demo mode or refresh to restore. Verify the recording preview in both languages. This is a visual aid, not a guarantee of privacy. Stop if the site opens a sidebar, suggestions, account details, or private files. Do not capture the full desktop.
 
-Test typing and clearing a draft before recording. The rich editor waits until typing starts, then inserts a visible reply request with a nonbreaking space. The ordinary textarea fallback uses line breaks. To omit requests entirely, disable Replies and clear the draft before filming.
+Demo mode pauses automatic language requests even if Replies is enabled. Type a short test question and check the draft before recording. After a refresh, turn Demo mode on again and recheck the page.
 
 ## Mixed typing and local review
 
