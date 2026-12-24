@@ -1239,6 +1239,7 @@ class ExtensionIntegration(unittest.TestCase):
               }
               const menu=document.createElement('div');
               menu.setAttribute('role','menu');
+              menu.style.cssText='position:fixed;left:48%;top:40px;z-index:99999';
               menu.innerHTML='<button id="read-item" role="menuitem">އަޑުން ކިޔާދޭ</button>';
               menu.firstChild.onclick=()=>nativeCalls++;
               document.body.append(menu);
