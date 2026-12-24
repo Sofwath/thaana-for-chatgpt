@@ -11,3 +11,4 @@ heldout.json
 .venv/
 .voice-div/
 *.safetensors
+voice/ort*

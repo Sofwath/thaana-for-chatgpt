@@ -6,7 +6,7 @@
   "minimum_chrome_version": "116",
   "permissions": ["storage", "activeTab", "sidePanel", "contextMenus"],
   "side_panel": {"default_path":"studio.html"},
-  "optional_host_permissions": ["http://127.0.0.1/*"],
+  "optional_host_permissions": ["https://huggingface.co/*", "http://127.0.0.1/*"],
   "host_permissions": ["https://chatgpt.com/*", "https://chat.openai.com/*"],
   "background": { "service_worker": "background.js" },
   "action": {
@@ -18,7 +18,7 @@
   "options_page": "options.html",
   "content_scripts": [{
     "matches": ["https://chatgpt.com/*", "https://chat.openai.com/*"],
-    "js": ["data.js", "settings.js", "keyboard.js", "corpus.js", "language.js", "reply-language.js", "inline.js", "content.js"],
+    "js": ["data.js", "settings.js", "keyboard.js", "corpus.js", "language.js", "reply-language.js", "inline.js", "content.js", "voice/replies.js"],
     "css": ["content.css"],
     "run_at": "document_idle",
     "all_frames": false
@@ -28,6 +28,6 @@
     "matches": ["https://chatgpt.com/*", "https://chat.openai.com/*"]
   }],
   "content_security_policy": {
-    "extension_pages": "script-src 'self'; object-src 'none'; base-uri 'self'; connect-src http://127.0.0.1:48721; font-src 'self'; img-src 'self' data:; media-src blob:"
+    "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'none'; base-uri 'self'; connect-src 'self' https://huggingface.co https://*.hf.co https://*.huggingface.co http://127.0.0.1:48721; font-src 'self'; img-src 'self' data:; media-src blob:"
   }
 }
