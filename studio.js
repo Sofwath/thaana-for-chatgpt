@@ -4,7 +4,14 @@
   const {words,tasks,prompt,transliterate} = StudioLanguage;
   let dv = true, mode = 'write', phonetic = false, edited = false;
   const t = (en,dh) => dv ? dh : en;
+  let renderMedia;
   const labels = {
+    mediaTitle:['Media, slides and subtitles','މީޑިއާ، ސްލައިޑު އަދި ސަބްޓައިޓަލް'],
+    cueLabel:['Timed text','ގަޑިއާއެކު ލިޔުން'],
+    transcript:['Edit in Write','އިސްލާހުކުރޭ'],
+    probe:['Check tools and usage','ޓޫލުތަކާއި ބޭނުންކުރި އަދަދު ބަލާ'],
+    mediaCancel:['Stop waiting','ހުއްޓާ'],
+    localNote:['Requires the optional local companion. Run sends the selected file or text to this computer on port 48721. See setup in README.','މި ކޮމްޕިއުޓަރުގެ ކޮމްޕެނިއަން ބޭނުންވޭ. ފަށާލުމުން ހޮވި ފައިލު ނުވަތަ ލިޔުން ޕޯޓު 48721 އަށް ފޮނުވޭ.'],
     formalLabel:['Review formal language','ރަސްމީ ބަހުގެ ދަރަޖަ ބަލާ'],
     sourceNote:['Wiki entries are observed forms. Check the spelling and Latin key before saving.','ވިކިޕީޑިއާގެ ބަސްތަކުގެ އިމްލާއާއި ލެޓިން ސޭވްކުރުމުގެ ކުރިން ބަލާ.'],
     example:['Try an example','މިސާލެއް ބަލާ'],
@@ -28,6 +35,7 @@
   const keyValid = k => /^[a-z]{1,40}$/.test(k) && !Object.hasOwn(Object.prototype,k);
   const spellingValid = value => /^[ހ-ޱ]{1,80}$/u.test(value);
   const formLabels = {
+    sessionKey:['Companion session key','ކޮމްޕެނިއަން ކީ'],
     latin:['Latin spelling','ލެޓިން އަކުރު'],
     spelling:['Preferred Thaana spelling','ތާނަ އަކުރު'],
     policy:['Conversion mode','ބަދަލުކުރާ ގޮތް']
@@ -171,6 +179,7 @@
     checkWriting();
   }
   function render() {
+    renderMedia?.();
     document.documentElement.lang = dv?'dv':'en';
     document.documentElement.dir = dv?'rtl':'ltr';
     $('lang').textContent = dv?'English':'ދިވެހި';
@@ -298,6 +307,16 @@
     $('answer').hidden = $('insert').hidden = $('selection').hidden = true;
     labels.privacy = ['Local preview. Install the extension to add prompts to ChatGPT.','ޗެޓަށް ސުވާލު އިތުރުކުރަން އެކްސްޓެންޝަން އިންސްޓޯލްކުރޭ.'];
   }
+  renderMedia=ThaanaMedia.attach({t,read:text,write:value=>{
+    if(value.length>14500){
+      status('Over 14,500 characters. Split the text before importing.','އަކުރު 14,500 އަށް ވުރެ ގިނަ.');
+      return false;
+    }
+    if(($('source').value||edited)&&!confirm(t('Replace the draft and preview?','ލިޔުން ބަދަލުކުރަންވީތަ؟')))return false;
+    $('source').value=value;
+    mode='write'; render(); generate(); $('source').focus();
+    return true;
+  }});
   render(); generate();
   readWords().then(saved=>{
     personal=saved;

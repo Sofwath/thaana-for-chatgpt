@@ -7,3 +7,6 @@ __pycache__/
 
 dv.parquet
 heldout.json
+
+.venv/
+*.safetensors

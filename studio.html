@@ -9,6 +9,7 @@
 <script defer src="corpus.js"></script>
 <script defer src="language.js"></script>
 <script defer src="export.js"></script>
+<script defer src="media.js"></script>
 <script defer src="studio.js"></script>
 </head>
 <body>
@@ -52,6 +53,24 @@
 <p id="notice" role="status"></p>
 <div class="row"><button class="primary" id="insert"></button><button id="copy"></button></div>
 <footer><button id="docx">DOCX</button><button id="pdf">PDF</button><button id="txt">TXT</button></footer>
+<details id="media">
+<summary id="mediaTitle"></summary>
+<select id="mediaTask" aria-labelledby="mediaTitle"></select>
+<p id="mediaHint"></p>
+<div id="pairing">
+<p id="localNote"></p>
+<input type="password" id="sessionKey" dir="ltr" autocomplete="off" spellcheck="false">
+<button id="probe"></button>
+</div>
+<input id="mediaFile" type="file" aria-labelledby="mediaHint">
+<div class="row"><button id="mediaRun" class="primary"></button><button id="mediaCancel"></button></div>
+<p id="mediaStatus" role="status"></p>
+<div id="cueTools">
+<label for="captions" id="cueLabel"></label>
+<textarea id="captions" dir="auto" rows="7" placeholder="00:00:01,000 --> 00:00:04,000&#10;ދިވެހި"></textarea>
+<div class="row"><button id="srt">SRT</button><button id="vtt">WebVTT</button><button id="transcript"></button></div>
+</div>
+</details>
 <p id="privacy"></p>
 </main>
 <article dir="auto" id="paper"></article>

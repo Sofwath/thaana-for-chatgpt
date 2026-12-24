@@ -650,7 +650,7 @@ nanbaru ނަންބަރު
     casual:['Casual rewrite','އާދައިގެ ބަހުން ލިޔޭ','Rewrite in friendly everyday language.'],
     letter:['Official letter','ރަސްމީ ސިޓީ','Draft a formal Maldivian letter with salutation, subject, request and closing. Leave unknown details blank.'],
     minutes:['Meeting minutes','ޖަލްސާގެ ޔައުމިއްޔާ','Write minutes listing decisions, actions, owners and deadlines only where provided.'],
-    slides:['Presentation outline','ޕްރެޒެންޓޭޝަން','Prepare a slide-by-slide outline with concise titles, speaker notes and visual suggestions.'],
+    slides:['Presentation outline','ޕްރެޒެންޓޭޝަން','Return plain slide text only. Separate slides with one blank line. Each slide starts with a title of 65 characters or fewer followed by up to six lines of 83 characters or fewer. No Markdown or speaker notes.'],
     image:['Create an image','ފޮޓޯއެއް އުފެއްދާ','Generate an image with the following visual direction. Leave lettering out unless requested.'],
     extract:['Transcribe attachment','ފޮޓޯއިން ލިޔުމަށް','Transcribe the attached document exactly in its original script. Keep line breaks and mark unclear characters with [?]. Do not guess.']
   };
@@ -664,7 +664,7 @@ nanbaru ނަންބަރު
     casual:'އާދައިގެ ވާހަކަދައްކާ ބަހުން އަލުން ލިޔޭ.',
     letter:'ސުރުޚީއާއި، ސަލާމާއި، އެދުމާއި ނިންމުން ހިމަނައި ރަސްމީ ސިޓީއެއް ލިޔޭ. ނޭނގޭ ތަންތަން ހުސްކޮށް ބާއްވާ.',
     minutes:'ނިންމުންތަކާއި، ކުރަންޖެހޭ ކަންކަމާއި، ޒިންމާދާރު ފަރާތްތަކާއި ތާރީޚުތައް ހިމަނައި ޖަލްސާގެ ޔައުމިއްޔާ ލިޔޭ. ދީފައިވާ މަޢުލޫމާތު އެކަނި ބޭނުންކުރޭ.',
-    slides:'ކޮންމެ ސްލައިޑަކަށް ސުރުޚީއަކާއި، ކިޔައިދޭނެ ނުކުތާތަކާއި ފޮޓޯއެއްގެ ޚިޔާލެއް ހިމަނައި ޕްރެޒެންޓޭޝަނެއް ރާވާ.',
+    slides:'ސްލައިޑުގެ ލިޔުން އެކަނި ދޭ. ސްލައިޑުތަކުގެ ދެމެދު ހުސް ސަފެއް ބާއްވާ. ސުރުޚީގައި 65 އަކުރު، އެއަށްފަހު މަދުވެގެން އެއް ސަފު، ގިނަވެގެން 6 ސަފު ލިޔޭ. ކޮންމެ ސަފެއްގައި ގިނަވެގެން 83 އަކުރު.',
     image:'ތިރީގައިވާ ތަފްސީލަށް ފޮޓޯއެއް އުފެއްދާ. އެދިފައި ނުވާނަމަ އަކުރު ނުލާތި.',
     extract:'އެޓޭޗްކޮށްފައިވާ ލިޔުން އަސްލުގައި ހުރިގޮތަށް ޓައިޕްކުރޭ. ސަފުތައް ބަދަލުނުކުރާތި. ކިޔަން ނޭނގޭ ތަންތަނުގައި [?] ލާ.'
   };

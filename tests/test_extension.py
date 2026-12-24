@@ -784,7 +784,7 @@ class ExtensionIntegration(unittest.TestCase):
     def test_46_recording_suppresses_opt_in_and_masks_profile(self):
         self.update_settings(addReplyInstruction=True)
         self.page.locator('#thaana-tools-root .launcher').click()
-        expect(self.page.locator('.version')).to_have_text("v0.7.2")
+        expect(self.page.locator('.version')).to_have_text("v0.8.0")
         self.page.locator('.demo-switch').click()
         self.page.locator('.close').click()
         self.page.evaluate("""() => {
@@ -872,6 +872,69 @@ class ExtensionIntegration(unittest.TestCase):
         expect(box).to_have_text("ދިވ")
         self.page.keyboard.insert_text("ެ")
         expect(row).to_be_visible()
+
+    def media_page(self):
+        page=self.open_extension_page('studio.html')
+        page.set_viewport_size({"width":340,"height":820})
+        page.locator('#lang').click()
+        page.locator('#mediaTitle').click()
+        return page
+
+    def test_51_srt_to_vtt_and_transcript(self):
+        page=self.media_page()
+        page.locator('#mediaFile').set_input_files({"name":"demo.srt","mimeType":"text/plain",
+            "buffer":"1\n00:00:01,020 --> 00:00:03,000\nA: ދިވެހި".encode()})
+        page.locator('#mediaRun').click()
+        expect(page.locator('#captions')).to_have_value(re.compile('ދިވެހި'))
+        with page.expect_download() as event:
+            page.locator('#vtt').click()
+        self.assertEqual(event.value.path().read_text(),"WEBVTT\n\n00:00:01.020 --> 00:00:03.000\nA: ދިވެހި\n")
+        page.locator('#transcript').click()
+        expect(page.locator('#source')).to_have_value("A: ދިވެހި")
+        self.assertFalse(self.network)
+
+    def test_52_invalid_cues_and_draft_consent(self):
+        page=self.media_page()
+        page.locator('#source').fill('Original')
+        page.locator('#captions').fill('00:04.000 --> 00:01.000\nBad')
+        page.locator('#srt').click()
+        expect(page.locator('#mediaStatus')).to_contain_text('Check cue')
+        page.locator('#captions').fill('00:01.000 --> 00:04.000\nHello')
+        page.once('dialog',lambda dialog:dialog.dismiss())
+        page.locator('#transcript').click()
+        expect(page.locator('#source')).to_have_value('Original')
+        self.assertFalse(self.network)
+
+    def test_53_companion_off_by_default(self):
+        page=self.media_page()
+        for option in ['ocr','speakers','transcribe','video','slides','voice','captions']:
+            page.locator('#mediaTask').select_option(option)
+            self.assertTrue(page.evaluate('document.documentElement.scrollWidth <= innerWidth'),option)
+        page.locator('#mediaTask').select_option('ocr')
+        page.locator('#mediaFile').set_input_files({"name":"a.png","mimeType":"image/png","buffer":b"file"})
+        page.locator('#mediaRun').click()
+        expect(page.locator('#mediaStatus')).to_contain_text('session key')
+        self.assertFalse(self.network)
+
+    def test_54_companion_adapter_explicit_run_and_no_persistence(self):
+        page=self.media_page()
+        page.evaluate("""() => {
+          window.calls=[];
+          chrome.permissions.request=async args=>args.origins[0]==='http://127.0.0.1/*';
+          window.fetch=async (url,options)=>{
+            window.calls.push([url,options.method,options.body.name,options.redirect]);
+            return Response.json({segments:[{start:123,end:2000,text:'A: ދިވެހި'}]});
+          };
+        }""")
+        page.locator('#mediaTask').select_option('speakers')
+        page.locator('#sessionKey').fill('test-session')
+        page.locator('#mediaFile').set_input_files({"name":"clip.wav","mimeType":"audio/wav","buffer":b"fixture"})
+        self.assertEqual(page.evaluate('calls'),[])
+        page.locator('#mediaRun').click()
+        expect(page.locator('#captions')).to_have_value(re.compile('A: ދިވެހި'))
+        self.assertEqual(page.evaluate('calls'),[['http://127.0.0.1:48721/v1/speakers','POST','clip.wav','error']])
+        self.assertNotIn('test-session',page.evaluate('async()=>JSON.stringify(await chrome.storage.local.get(null))'))
+        self.assertEqual(self.page.evaluate("fixture.submits"),0)
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

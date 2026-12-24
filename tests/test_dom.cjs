@@ -14,7 +14,7 @@ const { JSDOM, VirtualConsole } = require('jsdom');
 
 const ROOT = path.resolve(__dirname, '..');
 const fixture = fs.readFileSync(path.join(__dirname, 'chatgpt-fixture.html'), 'utf8');
-const scripts = new Map(['data.js', 'settings.js', 'keyboard.js', 'reply-language.js', 'inline.js', 'content.js', 'popup.js', 'options.js', 'corpus.js','language.js', 'export.js', 'studio.js'].map(name => [name, fs.readFileSync(path.join(ROOT, name), 'utf8')]));
+const scripts = new Map(['data.js', 'settings.js', 'keyboard.js', 'reply-language.js', 'inline.js', 'content.js', 'popup.js', 'options.js', 'corpus.js','language.js', 'export.js', 'media.js', 'studio.js'].map(name => [name, fs.readFileSync(path.join(ROOT, name), 'utf8')]));
 const extensionId = 'thaana-test-extension';
 const THAANA = /[\u0780-\u07bf]/u;
 const delay = milliseconds => new Promise(resolve => setTimeout(resolve, milliseconds));
@@ -538,7 +538,7 @@ test('demo mode is per tab, survives language switch, and placeholder state foll
 
 async function studio(env) {
   const w=env.dom(fs.readFileSync(path.join(ROOT,'studio.html'),'utf8'),
-    'chrome-extension://'+extensionId+'/studio.html',['settings.js','keyboard.js','corpus.js','language.js','export.js','studio.js']);
+    'chrome-extension://'+extensionId+'/studio.html',['settings.js','keyboard.js','corpus.js','language.js','export.js','media.js','studio.js']);
   await delay(10);
   const el=id=>w.document.getElementById(id);
   const input=(id,value)=>{el(id).value=value;el(id).dispatchEvent(new w.Event('input'));};
@@ -805,4 +805,20 @@ test('Mixed questions join known nouns and preserve protected text and personal 
   assert.equal(convert('dhoni akee?', 'mixed',{akee:''}),'ދޯނި akee?');
   assert.equal(convert('dhoniakee?', 'mixed',{dhoniakee:''}),'dhoniakee?');
   assert.equal(convert('dhoni, akee?'),'ދޯނި, akee?');
+});
+
+test('Subtitle round trip preserves speaker names, times and Thaana',async t=>{
+  const {w}=await studio(environment(t));
+  const {parse,format}=w.ThaanaMedia;
+  const source='1\r\n00:00:01,005 --> 00:00:02,999\r\nA: ހެލޯ\r\n\r\n2\r\n00:00:03,000 --> 00:00:04,001\r\nB: Hello';
+  const vtt=format(parse(source),'vtt');
+  assert.ok(vtt.startsWith('WEBVTT\n\n00:00:01.005'));
+  assert.equal(format(parse(vtt),'srt').trim(),source.replaceAll('\r',''));
+});
+test('Invalid subtitles do not silently alter timing',async t=>{
+  const {w}=await studio(environment(t));
+  const {parse,format}=w.ThaanaMedia;
+  for(const bad of ['','00:03.000 --> 00:02.000\nA','00:60.000 --> 02:00.000\nB','No timestamps'])
+    assert.throws(()=>parse(bad));
+  assert.throws(()=>format([{start:25,end:35,text:'a'},{start:1,end:2,text:'b'}],'vtt'));
 });

@@ -1,4 +1,10 @@
-# Thaana for ChatGPT 0.7.2
+# Thaana for ChatGPT 0.8.0 candidate
+
+## New in Writing Studio
+
+Open Media, slides and subtitles. Import plain SRT or WebVTT up to 2 MiB, edit timestamps and speaker labels, export either format or send the transcript to Write for minutes and document exports. Cue styling, positioning, metadata and advanced WebVTT features are outside this editor. Read aloud needs a local Dhivehi voice.
+
+For editable PowerPoint and optional audio, OCR and silent video adapters, see the [local companion setup](https://github.com/Sofwath/thaana-for-chatgpt/blob/candidate/thaana-0.8.0/companion/README.md). Model weights are separate. The panel sends only the selected file or displayed text when you run a task, plus the session key to the local service. Check tools sends the key alone. Keep the panel and terminal out of recordings.
 
 ## ދިވެހިން ލިޔަމާ
 
@@ -10,7 +16,7 @@ Extract the ZIP. For an update, copy the contents of thaana-for-chatgpt into the
 
 For a new installation, open chrome://extensions, enable Developer mode and choose Load unpacked. Select the folder containing manifest.json. Open https://chatgpt.com/ and pin the extension. This extension does not run in the native mobile app.
 
-## Writing assistance in 0.7.2
+## Writing assistance in 0.8.0
 
 The offline model uses up to three preceding words within the current text node. It backs off to shorter histories where needed. Try typing ދިވެހި ރާއްޖޭގެ and a space. Longer contexts can suggest ގައުމީ. Suggestions are optional and never send text.
 
@@ -18,7 +24,7 @@ The offline model uses up to three preceding words within the current text node.
 - Open Writing studio → Latin → ތާނަ → Spelling list. Search by script or approximate Latin key. Wiki marks observed forms. Review loads a candidate into editable fields. Check both fields before saving to the personal dictionary. A conflicting spelling is searchable in Thaana and excluded from automatic corpus suggestions.
 - In Write, try އިއްޔެ ދާނަން to flag a possible time mismatch. Turn on Review formal language for optional pronoun alternatives. Undo restores the last accepted edit. Local rules cover a small set of tense, person, punctuation and register patterns. They may misread indirect speech, dialects and unusual contexts.
 - For a deeper review, choose AI tools → Grammar and meaning and inspect the draft. ChatGPT processes it only when you choose to send it. It may miss ambiguity or suggest changes that alter the meaning.
-- The bundled model uses no chat history or new network permissions. See THIRD_PARTY_NOTICES.md for its license and attribution. The pinned source is downloaded only when retraining the model.
+- Offline predictions use no chat history or network access. See THIRD_PARTY_NOTICES.md for its license and attribution. The pinned source is downloaded only when retraining the model.
 
 ## Inline suggestions
 
@@ -74,6 +80,6 @@ Use Node 24 and Python 3.12. Run npm ci --prefix tests then npm test --prefix te
 
 To reproduce the model, install pyarrow==19.0.1 under Python 3.12 and run python tests/train.py then node tests/benchmark.cjs. The tests require the pinned input checksum and CI checks that the model matches the committed file.
 
-## Recording with 0.7.2
+## Recording with 0.8.0
 
-Open the floating tools, verify v0.7.2 and click Demo OFF to switch it on for this tab. The demo suppresses automatic reply instructions and masks common personal controls. It cannot guarantee that new ChatGPT elements are hidden. Inspect the frame before recording and after navigation. Writing studio is accessible from the tools panel and may replace another side panel. Predictions follow the composer width and stay above it when there is room. Ordinary drafts contain only what you enter. ChatGPT chooses its response language.
+Open the floating tools, verify v0.8.0 and click Demo OFF to switch it on for this tab. The demo suppresses automatic reply instructions and masks common personal controls. It cannot guarantee that new ChatGPT elements are hidden. Inspect the frame before recording and after navigation. Writing studio is accessible from the tools panel and may replace another side panel. Predictions follow the composer width and stay above it when there is room. Ordinary drafts contain only what you enter. ChatGPT chooses its response language.
