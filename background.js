@@ -1,5 +1,5 @@
 'use strict';
-importScripts('settings.js');
+importScripts('settings.js','fili/engine.js','fili/service.js');
 async function updateBadge() {
   const settings = await ThaanaSettings.read();
   await chrome.action.setBadgeText({ text: settings.enabled ? 'DV' : '' });

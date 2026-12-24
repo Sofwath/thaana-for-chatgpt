@@ -7,3 +7,8 @@ html[lang=dv] :is(.eyebrow,.brand-name,.brand-sub,.mode-sub,.pill,.setting-row p
 html[lang=dv] :is(.action,th,.instruction-box){text-align:start}
 html[lang=dv] .version{margin-right:auto;margin-left:0}
 .switch,.glossary-table td:first-child{direction:ltr}
+.fili-mode{display:grid;gap:6px;padding:12px 0;font-size:13px}
+.fili-mode label{font-weight:650}
+.fili-mode select{font:inherit;font-size:15px;color:#174e45;background:#f1f8f4;border:1px solid #bbd4c8;border-radius:10px;padding:8px;width:100%}
+.fili-mode select:disabled{opacity:.67}
+.fili-mode p{margin:0;line-height:1.6}

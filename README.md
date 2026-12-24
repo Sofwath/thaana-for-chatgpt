@@ -1,11 +1,22 @@
 # Thaana for ChatGPT
 
-> **0.9.0 alpha · Desktop Chrome**  
-> The stable release is still 0.8.0. This branch adds local dictation to Writing Studio. The alpha includes its own recognition model, which makes the ZIP substantially larger.
+> **0.9.0 release candidate · Desktop Chrome**  
+> The stable release is still 0.8.0. This branch adds Fili 0.3 and local dictation to Writing Studio. The build includes its own recognition model, which makes the ZIP substantially larger.
+### Try Fili 0.3
+
+Open the extension popup or Options. Enable Dhivehi and Suggestions, then pick a typing mode. Standard keeps the existing keyboard and suggestion behavior.
+
+* **Smart Fili** suggests a missing mark. With the phonetic keyboard on, type `divhi` to get ދިވހި and press Tab when the green suggestion shows ދިވެހި.
+* **Fast Thaana** can fill several missing marks. Type `rwj` for ރއޖ and accept ރާއްޖެ. To use the next word as context, put the caret immediately after ވނ in ވނ އަހަރު or ވނ ޖެހޭނީ.
+
+Click the labeled suggestion, press Tab or use Option/Alt+1. Escape dismisses it. Use the editor’s Undo command to reverse the change. Tab only accepts a visible Fili suggestion. Review names and dialect spellings. The feature can abstain and ordinary suggestions stay available.
+
+Fili uses a local model with 94,916 spellings and 1,153,023 word pairs. Only the current word and up to two neighbors are passed to the extension worker for prediction. Fili stores no drafts and makes no external requests. The installed font is unchanged. See fili/NOTICE.md for corpus credits.
+
 
 ### Try Dhivehi dictation
 
-1. Load the extracted alpha folder in Chrome. Avoid running two versions at once.
+1. Load the extracted extension folder in Chrome. Avoid running two versions at once.
 2. Open **Writing Studio → Write → 🎙 އަޑުން ލިޔޭ / Dictate in Dhivehi**.
 3. Choose **Record**, allow microphone access, speak a short sentence and choose **Stop and transcribe**. Recording stops after 20 seconds. You can also choose a short audio file that Chrome can decode (0.5–20 seconds, up to 5 MB).
 4. Review and edit the Thaana text. Choose **Append to draft** to keep your existing text or **Discard** to clear the preview. Sending to ChatGPT remains a separate action.

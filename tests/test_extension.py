@@ -1328,5 +1328,92 @@ class ExtensionIntegration(unittest.TestCase):
         expect(p.locator('#dictPick')).to_be_visible()
         p.close()
 
+    def test_73_typing_mode_default_and_sync(self):
+        popup=self.open_extension_page('popup.html')
+        expect(popup.locator('#typingMode')).to_have_value('standard')
+        popup.select_option('#typingMode','smart')
+        options=self.open_options()
+        expect(options.locator('#typingMode')).to_have_value('smart')
+        options.select_option('#typingMode','fast')
+        expect(popup.locator('#typingMode')).to_have_value('fast')
+        self.update_settings(suggestionsEnabled=False)
+        expect(popup.locator('#typingMode')).to_be_disabled()
+
+    def test_74_smart_fili_tab_and_undo(self):
+        self.update_settings(typingMode='smart')
+        box=self.page.locator('#prompt-textarea')
+        box.press_sequentially('divhi')
+        expect(box).to_have_text('ދިވހި')
+        expect(self.page.locator('#thaana-inline [data-fili=smart]')).to_contain_text('ދިވެހި')
+        box.press('Tab')
+        expect(box).to_have_text('ދިވެހި')
+        box.press('Control+z')
+        expect(box).to_have_text('ދިވހި')
+        self.assertEqual(self.page.evaluate('fixture.submits'),0)
+
+    def test_75_fast_context(self):
+        self.update_settings(typingMode='fast')
+        box=self.page.locator('#prompt-textarea')
+        for right,word in [('އަހަރު','ވަނަ'),('ޖެހޭނީ','ވާން')]:
+            box.fill('ވނ '+right)
+            box.evaluate("el=>getSelection().collapse(el.firstChild,2)")
+            b=self.page.locator('#thaana-inline [data-fili=fast]')
+            expect(b).to_contain_text(word)
+            b.click()
+            expect(box).to_have_text(word+' '+right)
+
+    def test_76_fili_opt_out_and_escape(self):
+        box=self.page.locator('#prompt-textarea')
+        first=self.page.locator('#thaana-inline [data-fili]')
+        self.update_settings(typingMode='fast')
+        box.fill('ރއޖ')
+        expect(first).to_contain_text('ރާއްޖެ')
+        box.press('Escape')
+        self.page.wait_for_timeout(150)
+        expect(first).to_have_count(0)
+        expect(box).to_have_text('ރއޖ')
+        self.update_settings(typingMode='smart')
+        self.page.wait_for_timeout(180)
+        expect(first).to_have_count(0)
+        self.update_settings(typingMode='fast')
+        expect(first).to_be_visible()
+        self.update_settings(enabled=False)
+        expect(first).to_have_count(0)
+        expect(box).to_have_text('ރއޖ')
+
+    def test_77_fili_preserve_and_reject_stale(self):
+        self.update_settings(typingMode='smart')
+        box=self.page.locator('#prompt-textarea')
+        box.fill('ދިވހި')
+        b=self.page.locator('#thaana-inline [data-fili]')
+        expect(b).to_be_visible()
+        b.evaluate("""el=>{
+          const box=document.querySelector('#prompt-textarea');
+          box.textContent='ދިވެހި';
+          getSelection().collapse(box.firstChild,6);
+          el.click();
+        }""")
+        expect(box).to_have_text('ދިވެހި')
+        expect(b).to_have_count(0)
+        self.assertEqual(self.errors,[])
+
+    def test_78_fili_offline_textarea(self):
+        self.update_settings(typingMode='fast')
+        self.page.evaluate("""()=>{
+          const el=document.createElement('textarea');
+          el.id='prompt-textarea';
+          document.querySelector('#prompt-textarea').replaceWith(el);
+        }""")
+        self.context.set_offline(True)
+        try:
+            box=self.page.locator('#prompt-textarea')
+            box.fill('ދިވެހި ރއޖ')
+            expect(self.page.locator('#thaana-inline [data-fili]')).to_contain_text('ރާއްޖެ')
+            box.press('Alt+1')
+            expect(box).to_have_value('ދިވެހި ރާއްޖެ')
+            self.assertEqual(self.network,[])
+        finally:
+            self.context.set_offline(False)
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

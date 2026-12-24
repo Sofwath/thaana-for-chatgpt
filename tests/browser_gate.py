@@ -8,8 +8,8 @@ from test_extension import ExtensionIntegration
 def main():
     suite = unittest.defaultTestLoader.loadTestsFromTestCase(ExtensionIntegration)
     expected = suite.countTestCases()
-    if expected < 72:
-        sys.exit(f"Expected at least 72 browser cases, discovered {expected}")
+    if expected < 78:
+        sys.exit(f"Expected at least 78 browser cases, discovered {expected}")
     result = unittest.TextTestRunner(verbosity=2).run(suite)
     if (not result.wasSuccessful() or result.testsRun != expected
             or result.skipped or result.expectedFailures):

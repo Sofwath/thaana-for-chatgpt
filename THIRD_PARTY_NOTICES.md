@@ -27,3 +27,5 @@ For personal noncommercial use, install Python 3.12 and run `bash start-mac.sh -
 ## Local Dhivehi dictation
 
 [shahulyn/dhivehi-w2v2-base-ctc-pseudo-v1](https://huggingface.co/shahulyn/dhivehi-w2v2-base-ctc-pseudo-v1/tree/89c4aa2cf1b3cb744c43c12296a152b2a94b22d6) by shahulyn, Apache License 2.0 (see voice/ASR-LICENSE.txt). The extension converts the published safetensors weights to ONNX, dynamically quantizes matrix multiplications and repacks the vocabulary for local CTC decoding. No external speech service is used.
+
+Fili 0.3 uses aggregated news and Dhivehi Wikipedia counts. See fili/NOTICE.md for attribution and terms.

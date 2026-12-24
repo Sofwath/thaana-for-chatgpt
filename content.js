@@ -777,7 +777,7 @@
     },true);
     applySettings(await Settings.read());
     inline=globalThis.ThaanaInline?.attach({
-      getComposer, enabled:()=>options.enabled && options.suggestionsEnabled, personal:activeWords
+      getComposer, enabled:()=>options.enabled && options.suggestionsEnabled, personal:activeWords, mode:()=>options.typingMode
     });
     const resolveTarget=event=>{
       const el=event.composedPath()[0];

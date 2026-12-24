@@ -4,6 +4,10 @@
   const toggles = ['enabled','keyboardEnabled','suggestionsEnabled','addReplyInstruction', 'translateUI', 'styleMessages', 'showToolbar', 'showEnglishHints'];
   let state = ThaanaSettings.normalize({});
   let feedbackTimer;
+  $('typingMode').onchange=async event=>{
+    try { ThaanaSettings.renderMode(await ThaanaSettings.update({typingMode:event.target.value})); }
+    catch { feedback('Unable to save typing mode.',true); }
+  };
   function feedback(message, error = false) {
     clearTimeout(feedbackTimer);
     $('feedback').textContent = message; $('feedback').dataset.error = String(error); $('feedback').hidden = false;
@@ -11,6 +15,7 @@
   }
   function renderPreferences() {
     localizeTools(state.enabled);
+    ThaanaSettings.renderMode(state);
     $('glossary-search').placeholder=state.enabled?'ލަފްޒެއް ހޯދާ…':'Find a word or label…';
     for (const key of toggles) $(key).checked = state[key];
     $('fontScale').value = state.fontScale;

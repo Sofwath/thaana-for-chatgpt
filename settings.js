@@ -4,7 +4,7 @@
   const STORAGE_KEY = 'thaanaSettings';
   // A new opt-in key deliberately ignores the old default-on replyLanguageEnabled.
   const DEFAULTS = Object.freeze({
-    enabled: true, keyboardEnabled: true, suggestionsEnabled: true, addReplyInstruction: false,
+    typingMode: 'standard', enabled: true, keyboardEnabled: true, suggestionsEnabled: true, addReplyInstruction: false,
     translateUI: true, styleMessages: true, showToolbar: true,
     showEnglishHints: true, fontScale: 1.08, dictionaryOverrides: Object.freeze({})
   });
@@ -16,6 +16,7 @@
       if (Object.prototype.hasOwnProperty.call(input, key) && typeof input[key] === 'boolean') value[key] = input[key];
     }
     if (typeof input.fontScale === 'number' && Number.isFinite(input.fontScale)) value.fontScale = Math.max(1, Math.min(1.3, input.fontScale));
+    if (['smart','fast'].includes(input.typingMode)) value.typingMode = input.typingMode;
     const overrides = input.dictionaryOverrides;
     if (overrides && typeof overrides === 'object' && !Array.isArray(overrides)) {
       for (const [key, text] of Object.entries(overrides).slice(0, 400)) {
@@ -48,5 +49,15 @@
     return task;
   }
   function reset() { return update(normalize({})); }
-  globalThis.ThaanaSettings = Object.freeze({ STORAGE_KEY, DEFAULTS, normalize, read, update, reset, available });
+  function renderMode(prefs) {
+    const select=document.getElementById("typingMode");
+    select.value=prefs.typingMode;
+    select.disabled=!prefs.enabled || !prefs.suggestionsEnabled;
+    document.getElementById("filiHelp").textContent=select.disabled ? "Turn on Dhivehi and Suggestions to use Fili." : {
+      standard:"Original suggestions · Fili off",
+      smart:"One missing mark · ދިވހި → ދިވެހި",
+      fast:"Fill multiple marks · ރއޖ → ރާއްޖެ"
+    }[prefs.typingMode];
+  }
+  globalThis.ThaanaSettings = Object.freeze({ STORAGE_KEY, DEFAULTS, renderMode, normalize, read, update, reset, available });
 })();

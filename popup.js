@@ -2,6 +2,10 @@
   'use strict';
   const $ = (id) => document.getElementById(id);
   let currentTab = null;
+  $('typingMode').onchange=async event=>{
+    try { ThaanaSettings.renderMode(await ThaanaSettings.update({typingMode:event.target.value})); }
+    catch { feedback('Unable to save typing mode.',true); }
+  };
   function feedback(message, error = false) {
     $('feedback').textContent = message;
     $('feedback').dataset.error = String(error);
@@ -48,6 +52,7 @@
   };
   function render(prefs){
     localizeTools(prefs.enabled);
+    ThaanaSettings.renderMode(prefs);
     for(const key of ['enabled','keyboardEnabled','suggestionsEnabled','addReplyInstruction']) $(key).checked=prefs[key];
     $('suggestionsEnabled').disabled=!prefs.enabled;
     $('keyboardEnabled').disabled=!prefs.enabled;

@@ -1,7 +1,7 @@
 // Keep suggestions out of the host editor. Recheck the caret before any edit.
 (() => {
   'use strict';
-  function attach({getComposer,enabled,personal}) {
+  function attach({getComposer,enabled,personal,mode=()=>"standard"}) {
     const host=document.createElement('div');
     host.id='thaana-inline';
     host.setAttribute('data-thaana-root','inline');
@@ -49,9 +49,9 @@
       if(/[a-zA-Zހ-ޱ0-9_]/.test(content[offset]||'') || (left.match(/`/g)||[]).length%2)return null;
       const prefix=left.match(/(?:^|[\s(،,؟])([a-zA-Z]+|[ހ-ޱ]+)$/)?.[1]||'';
       if(!prefix && !/\s$/.test(left))return null;
-      return {box,node,offset,prefix,left,content};
+      return {box,node,offset,prefix,left,content,mode:mode()};
     }
-    const same=(a,b)=>a && b && a.node===b.node && a.offset===b.offset && a.content===b.content;
+    const same=(a,b)=>a && b && a.mode===b.mode && a.node===b.node && a.offset===b.offset && a.content===b.content;
     // Track the outer composer, including its send controls, even during layout shifts.
     // Anchor one edge on each axis. Changing candidates must never stretch the host.
     function position(){
@@ -95,12 +95,29 @@
       }
       dismissed=read();
     }
-    function refresh(){
+    async function lookup(state) {
+      const raw=state.prefix;
+      if(state.mode==='standard' || !/^[ހ-ޱ]{2,36}$/u.test(raw))return null;
+      const before=state.left.slice(0,-raw.length);
+      const left=before.match(/(?:^|[^ހ-ޱ])([ހ-ޱ]{1,36})[ \t]+$/u)?.[1]||'';
+      const right=state.content.slice(state.offset).match(/^[ \t]+([ހ-ޱ]{1,36})(?![ހ-ޱ])/u)?.[1]||'';
+      try {
+        const result=await chrome.runtime.sendMessage({type:'FILI_PREDICT',mode:state.mode,raw,left,right});
+        return result?.pick || null;
+      } catch { return null; }
+    }
+    let request=0;
+    async function refresh(){
+      const token=++request;
       const state=read();
       if(!state || same(dismissed,state)){close();return;}
       dismissed=null;
       if(same(active,state))return;
-      const list=StudioLanguage.suggest(state.prefix,state.left.slice(0,state.offset-state.prefix.length),personal());
+      if(active)close();
+      const pick=state.mode==='standard'?null:await lookup(state);
+      if(token!==request || !same(state,read()) || same(dismissed,state))return;
+      let list=StudioLanguage.suggest(state.prefix,state.left.slice(0,state.offset-state.prefix.length),personal());
+      if(pick)list=[pick,...list.filter(w=>w!==pick)].slice(0,3);
       const warning=StudioLanguage.grammar(state.left.slice(-180).trimEnd()).find(issue=>
         issue.end===state.left.slice(-180).trimEnd().length && ['tense','person'].includes(issue.kind));
       if(!list.length && !warning){close();return;}
@@ -118,6 +135,17 @@
             button.style.textDecoration='underline dotted';
             button.title='ރަނގަޅުކުރޭ · Suggested correction · '+shortcut;
           }
+        }
+        if(pick && word===pick){
+          button.dataset.fili=state.mode;
+          const label=state.mode==='smart'?'Smart Fili':'Fast Thaana';
+          button.title=label+' · Tab · Alt+1';
+          button.setAttribute('aria-keyshortcuts','Tab Alt+1');
+          button.style.cssText='background:#145c4b;color:white';
+          const tag=document.createElement('small');
+          tag.textContent=label;
+          tag.style.cssText='font:600 11px system-ui;margin-inline-start:8px;color:#b3f7da';
+          button.append(tag);
         }
         button.onmousedown=e=>e.preventDefault();
         if(word==='×') button.setAttribute('aria-label','Dismiss');
@@ -149,13 +177,18 @@
         return;
       }
       if(!active)return;
+      const first=row.firstElementChild;
+      if(e.key==='Tab' && !e.shiftKey && !e.altKey && !e.metaKey && !e.ctrlKey &&
+          first?.dataset.fili && host.style.visibility==='visible' && same(active,read())){
+        e.preventDefault();e.stopImmediatePropagation();first.click();return;
+      }
       if(host.style.visibility==='visible' && e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && /^Digit[123]$/.test(e.code) && same(active,read())){
         const b=row.children[Number(e.code.at(-1))-1];
         if(b?.hasAttribute('aria-keyshortcuts')){e.preventDefault();e.stopImmediatePropagation();b.click();}
       }
     },true);
 
-    return {reset(){dismissed=null;close();schedule();}};
+    return {reset(){request++;dismissed=null;close();schedule();}};
   }
   globalThis.ThaanaInline={attach};
 })();
