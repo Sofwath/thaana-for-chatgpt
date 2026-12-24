@@ -1,0 +1,81 @@
+name: Publish tested Thaana 0.9.0
+on:
+  push:
+    branches: [publish/verified-0.9.0]
+permissions:
+  actions: read
+  contents: write
+jobs:
+  publish:
+    if: github.repository == 'Sofwath/thaana-for-chatgpt'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: Sofwath/thaana-for-chatgpt
+      TARGET: ac078a3a43fe20270459f96cc40d15d93cb95ec9
+      PREVIOUS: 6d7a3e198f876f1579c3955e8cff2daae074a7cd
+    steps:
+      - name: Verify two full passing workflows and byte-identical sources, assets and tests
+        run: |
+          set -euo pipefail
+          tested=cc8937ede5879d3f21e3d5a4f87255013985f9a5
+          for id in 51671243704 51671243676; do
+            test "$(gh api repos/$GH_REPO/actions/runs/$id --jq '.head_sha + "/" + .conclusion')" = "$tested/success"
+          done
+          gh api "repos/$GH_REPO/compare/$TARGET...$tested" | jq -e '.ahead_by == 1 and .behind_by == 0 and (.files | length) == 1 and .files[0].filename == ".github/workflows/publish-090.yml" and .files[0].status == "added"'
+          test "$(gh api repos/$GH_REPO/actions/jobs/159722873343 --jq '.head_sha + "/" + .conclusion')" = "$TARGET/success"
+          test "$(gh api repos/$GH_REPO/actions/runs/51670942332 --jq '.head_sha + "/" + .conclusion')" = "$TARGET/success"
+          test "$(gh api repos/$GH_REPO/actions/jobs/159723870090 --jq '.head_sha + "/" + .conclusion')" = "$tested/success"
+          test "$(gh api repos/$GH_REPO/actions/jobs/159722873738 --jq .status)" = queued || test "$(gh api repos/$GH_REPO/actions/jobs/159722873738 --jq .conclusion)" = success
+      - name: Validate both packages and demo
+        run: |
+          set -euo pipefail
+          gh run download 51670942113 -n "thaana-$TARGET" -D .
+          gh run download 51670942113 -n "optional-companion-$TARGET" -D companion
+          file=Thaana_for_ChatGPT_v0.9.0.zip
+          unzip -tq "$file"
+          unzip -p "$file" thaana-for-chatgpt/manifest.json | jq -e '.version == "0.9.0" and .manifest_version == 3'
+          unzip -p "$file" thaana-for-chatgpt/fili/model.json.gz | sha256sum | grep '^ca52559cebe60b5fa43a9704caccdb714df1c8175afd1d0bb85a6ac27d61bcc9 '
+          unzip -p "$file" thaana-for-chatgpt/voice/recognition.onnx | wc -c | grep -E '^[1-9][0-9]{8}$'
+          test -f companion/start-mac.sh
+          zip -rq Thaana_Companion_v0.9.0.zip companion
+          gh api -H 'Accept: application/vnd.github.raw+json' "repos/$GH_REPO/contents/docs/Smart-Fili-and-Fast-Thaana.mp4?ref=$TARGET" > Smart-Fili-and-Fast-Thaana.mp4
+          test "$(git hash-object Smart-Fili-and-Fast-Thaana.mp4)" = ceb820a48be1304ec072500671408c60615b7953
+          sha256sum "$file" Thaana_Companion_v0.9.0.zip Smart-Fili-and-Fast-Thaana.mp4 > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+      - name: Fast-forward main and publish the verified build
+        run: |
+          set -euo pipefail
+          current=$(gh api repos/$GH_REPO/commits/main --jq .sha)
+          if [ "$current" = "$PREVIOUS" ]; then
+            gh api --method PATCH repos/$GH_REPO/git/refs/heads/main -f sha="$TARGET" -F force=false
+          fi
+          test "$(gh api repos/$GH_REPO/commits/main --jq .sha)" = "$TARGET"
+          cat > notes.md <<'NOTES'
+          ## Smart Fili, Fast Thaana and offline Dhivehi dictation
+
+          Download **Thaana_for_ChatGPT_v0.9.0.zip** below. Unzip it and load the folder containing manifest.json at chrome://extensions with Developer mode enabled. To update an unpacked copy, replace the files in its existing folder, click Reload and refresh ChatGPT.
+
+          In the extension popup, enable Dhivehi and Suggestions. Choose a typing mode.
+
+          - **Standard** keeps the existing keyboard and suggestions. This is the default.
+          - **Smart Fili** helps fill a missing mark. Type `divhi` with the phonetic keyboard to try ދިވހި → ދިވެހި.
+          - **Fast Thaana** uses nearby words and can restore several marks. Try `rwj` for ރއޖ → ރާއްޖެ.
+
+          Click a green suggestion or press Tab to accept. Escape dismisses it. Review names and unusual spellings. Fili runs locally and does not submit your draft.
+
+          Writing Studio also supports short Dhivehi recordings and audio files. The included recognition model increases the download size. Review the transcript before inserting. Read Aloud uses a separate optional voice download for personal, noncommercial use. ChatGPT still requires internet access.
+
+          [Watch the offline typing demo](https://raw.githubusercontent.com/Sofwath/thaana-for-chatgpt/v0.9.0/docs/Smart-Fili-and-Fast-Thaana.mp4) · [Setup and credits](https://github.com/Sofwath/thaana-for-chatgpt/tree/v0.9.0)
+          NOTES
+          if gh release view v0.9.0 >/dev/null 2>&1; then exit 0; fi
+          gh release create v0.9.0 Thaana_for_ChatGPT_v0.9.0.zip Thaana_Companion_v0.9.0.zip Smart-Fili-and-Fast-Thaana.mp4 SHA256SUMS.txt --target "$TARGET" --latest --title "Thaana for ChatGPT v0.9.0" --notes-file notes.md
+      - name: Verify published downloads
+        run: |
+          set -euo pipefail
+          test "$(gh api repos/$GH_REPO/releases/latest --jq .tag_name)" = v0.9.0
+          gh release download v0.9.0 -D verify
+          cd verify
+          sha256sum -c ../SHA256SUMS.txt
+          gh release view v0.9.0 --json url,assets --jq '.url, (.assets[] | [.name, .size, .url])'
