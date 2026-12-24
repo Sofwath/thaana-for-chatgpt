@@ -7,8 +7,7 @@ from huggingface_hub import hf_hub_download
 from onnxruntime.quantization import quantize_dynamic, QuantType
 
 repo = 'shahulyn/dhivehi-w2v2-base-ctc-pseudo-v1'
-from huggingface_hub import model_info
-revision = model_info(repo).sha
+revision = '89c4aa2cf1b3cb744c43c12296a152b2a94b22d6'
 print('REVISION',revision,flush=True)
 for name in ('vocab.json', 'config.json', 'model.safetensors'):
     folder = Path(hf_hub_download(repo, filename=name, revision=revision)).parent

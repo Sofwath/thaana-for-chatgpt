@@ -6,15 +6,15 @@ import zipfile
 
 root = Path(__file__).resolve().parents[1]
 manifest = json.loads((root / 'manifest.json').read_text())
-if manifest['version'] != '0.8.0':
-    sys.exit('Expected version 0.8.0')
+if manifest['version'] != '0.9.0':
+    sys.exit('Expected version 0.9.0')
 paths = """background.js content.css content.js corpus.js data.js export.js guide.html inline.js keyboard.js
 language.js media.js manifest.json options.html options.js popup.html popup.js reply-language.js
 settings.js studio.css studio.html studio.js ui.css fonts/LICENSE.txt
 fonts/NotoSansThaana-Regular.ttf README.md THIRD_PARTY_NOTICES.md""".split()
-paths.extend("voice/"+name for name in "engine.js player.js speech.js replies.js vocab.json LICENSE.txt ort.wasm.min.js ort-wasm-simd-threaded.mjs ort-wasm-simd-threaded.wasm".split())
+paths.extend("voice/"+name for name in "engine.js dictation.js recognize.js recognition.json recognition.onnx ASR-LICENSE.txt player.js speech.js replies.js vocab.json LICENSE.txt ort.wasm.min.js ort-wasm-simd-threaded.mjs ort-wasm-simd-threaded.wasm".split())
 paths.extend(manifest['icons'].values())
-output = Path('Thaana_for_ChatGPT_v0.8.0.zip')
+output = Path('Thaana_for_ChatGPT_v0.9.0.zip')
 with zipfile.ZipFile(output, 'w', zipfile.ZIP_DEFLATED) as archive:
     for name in sorted(set(paths)):
         archive.write(root / name, 'thaana-for-chatgpt/' + name)

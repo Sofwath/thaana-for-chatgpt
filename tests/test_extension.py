@@ -785,7 +785,7 @@ class ExtensionIntegration(unittest.TestCase):
     def test_46_recording_suppresses_opt_in_and_masks_profile(self):
         self.update_settings(addReplyInstruction=True)
         self.page.locator('#thaana-tools-root .launcher').click()
-        expect(self.page.locator('.version')).to_have_text("v0.8.0")
+        expect(self.page.locator('.version')).to_have_text("v0.9.0")
         self.page.locator('.demo-switch').click()
         self.page.locator('.close').click()
         self.page.evaluate("""() => {
@@ -1281,6 +1281,51 @@ class ExtensionIntegration(unittest.TestCase):
             self.assertEqual(self.page.evaluate('nativeCalls'),2)
         finally:
             self.worker.evaluate('()=>{chrome.sidePanel.open=originalOpen;return chrome.storage.session.clear();}')
+
+    def test_70_dictation_cancel_pending_permission(self):
+        p = self.open_extension_page('studio.html')
+        p.click('#dictation summary')
+        p.fill('#source','ދިވެހި')
+        p.evaluate("""() => {
+          window.released=false;
+          navigator.mediaDevices.getUserMedia=()=>new Promise(resolve=>{
+            window.grant=()=>resolve({getTracks:()=>[{stop(){window.released=true}}]});
+          });
+        }""")
+        p.click('#dictRecord')
+        p.click('#dictCancel')
+        p.evaluate('grant()')
+        p.wait_for_function('released')
+        expect(p.locator('#source')).to_have_value('ދިވެހި')
+        p.close()
+
+    def test_71_dictation_cancel_live_and_invalid_audio(self):
+        p = self.open_extension_page('studio.html')
+        p.click('#dictation summary')
+        p.evaluate("""() => {
+          const context = new AudioContext();
+          window.track=context.createMediaStreamDestination().stream.getAudioTracks()[0];
+          navigator.mediaDevices.getUserMedia=async()=>new MediaStream([track]);
+        }""")
+        p.click('#dictRecord')
+        expect(p.locator('#dictRecord')).to_have_attribute('aria-pressed','true')
+        p.click('#dictation summary')
+        p.wait_for_function("track.readyState==='ended'")
+        p.click('#dictation summary')
+        p.set_input_files('#dictFile',{'name':'invalid.wav','mimeType':'audio/wav','buffer':b'bad'})
+        expect(p.locator('#dictStatus')).to_contain_text('0.5')
+        expect(p.locator('#dictRecord')).to_be_visible()
+        p.close()
+
+    def test_72_dictation_denied(self):
+        p = self.open_extension_page('studio.html')
+        p.click('#lang')
+        p.click('#dictation summary')
+        p.evaluate("navigator.mediaDevices.getUserMedia=async()=>{throw new Error('denied')}")
+        p.click('#dictRecord')
+        expect(p.locator('#dictStatus')).to_contain_text('Microphone unavailable')
+        expect(p.locator('#dictPick')).to_be_visible()
+        p.close()
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

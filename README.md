@@ -1,5 +1,17 @@
 # Thaana for ChatGPT
 
+> **0.9.0 alpha · Desktop Chrome**  
+> The stable release is still 0.8.0. This branch adds local dictation to Writing Studio. The alpha includes its own recognition model, which makes the ZIP substantially larger.
+
+### Try Dhivehi dictation
+
+1. Load the extracted alpha folder in Chrome. Avoid running two versions at once.
+2. Open **Writing Studio → Write → 🎙 އަޑުން ލިޔޭ / Dictate in Dhivehi**.
+3. Choose **Record**, allow microphone access, speak a short sentence and choose **Stop and transcribe**. Recording stops after 20 seconds. You can also choose a short audio file that Chrome can decode (0.5–20 seconds, up to 5 MB).
+4. Review and edit the Thaana text. Choose **Append to draft** to keep your existing text or **Discard** to clear the preview. Sending to ChatGPT remains a separate action.
+
+The extension processes the recording on your device. No Companion, session key or external transcription service is required. Cancel or close the dictation section to stop capture. The model can miss words, especially names, English terms and regional pronunciation. Use short phrases and check the text. This alpha does not identify speakers or transcribe meetings.
+
 **ދިވެހިން ލިޔަމާ · Write and listen in Dhivehi on desktop Chrome.**
 
 [Download v0.8.0 for Chrome](https://github.com/Sofwath/thaana-for-chatgpt/releases/download/v0.8.0/Thaana_for_ChatGPT_v0.8.0.zip) · [Release notes](https://github.com/Sofwath/thaana-for-chatgpt/releases/tag/v0.8.0) · [Optional Companion](companion/README.md)
@@ -117,6 +129,8 @@ Pin the extension. Open ChatGPT and use Writing studio (ލިޔުމުގެ މަރ�
 - Permissions added for the side panel and selection context menu. ChatGPT origin access is unchanged. Text sent to the website via the draft button is subject to the site's data handling.
 
 ## Development
+ 
+For 0.9.0 source builds, prepare the ONNX runtime and run `python tests/asr_export.py` with the pinned Python dependencies in `.github/workflows/ci.yml`. The recognition weights are built locally and packaged by CI.
 
 Run `python tests/voice_assets.py` before loading from source to prepare the bundled browser runtime. The release ZIP already includes it.
 

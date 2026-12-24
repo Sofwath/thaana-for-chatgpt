@@ -5,6 +5,7 @@
   let dv = true, mode = 'write', phonetic = false, edited = false;
   const t = (en,dh) => dv ? dh : en;
   let renderMedia;
+  const renderDictation = ThaanaDictation.attach(t);
   const labels = {
     mediaTitle:['Media, slides and subtitles','މީޑިއާ، ސްލައިޑު އަދި ސަބްޓައިޓަލް'],
     cueLabel:['Timed text','ގަޑިއާއެކު ލިޔުން'],
@@ -180,6 +181,7 @@
   }
   function render() {
     renderMedia?.();
+    renderDictation(mode);
     document.documentElement.lang = dv?'dv':'en';
     document.documentElement.dir = dv?'rtl':'ltr';
     $('lang').textContent = dv?'English':'ދިވެހި';

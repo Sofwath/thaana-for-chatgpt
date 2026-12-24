@@ -10,6 +10,7 @@
 <script defer src="language.js"></script>
 <script defer src="export.js"></script>
 <script defer src="media.js"></script>
+<script defer src="voice/dictation.js"></script>
 <script defer src="studio.js"></script>
 <script defer src="voice/speech.js"></script>
 <script defer src="voice/player.js"></script>
@@ -35,6 +36,21 @@
 <progress id="voiceProgress" max="100" value="0" hidden></progress>
 <p id="voicePreview" lang="dv" dir="rtl" hidden></p>
 <div class="row"><button id="voiceCancel" hidden>Cancel · ހުއްޓާ</button><button id="voiceRemove" hidden></button></div>
+</details>
+<details id="dictation">
+<summary><strong id="dictTitle"></strong></summary>
+<p id="dictHelp"></p>
+<div class="row">
+<button class="primary" id="dictRecord"></button>
+<button id="dictPick"></button>
+<input id="dictFile" type="file" accept="audio/*" hidden>
+<button id="dictCancel" hidden></button>
+</div>
+<p role="status" id="dictStatus"></p>
+<div hidden id="dictReview">
+<textarea id="dictText" lang="dv" dir="rtl" rows="3" maxlength="14500" spellcheck="false"></textarea>
+<div class="row"><button class="primary" id="dictAdd"></button><button id="dictDiscard"></button></div>
+</div>
 </details>
 <nav><button id="write"></button><button id="convert"></button><button id="assist"></button></nav>
 <section id="tools">
