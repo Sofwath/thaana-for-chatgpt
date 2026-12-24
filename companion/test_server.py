@@ -59,3 +59,67 @@ class Companion(unittest.TestCase):
     def test_models_disabled(self):
         with patch.dict('os.environ',{},clear=True):
             self.assertEqual(self.client.post('/v1/ocr',content=b'file').status_code,503)
+
+    def test_pdf_layer_and_scan_fallback(self):
+        import pypdfium2 as pdf
+        from companion.server import pdf_text
+        doc=pdf.PdfDocument.new()
+        doc.new_page(320,240)
+        b=io.BytesIO()
+        doc.save(b)
+        doc.close()
+        with patch.dict('os.environ',{'THAANA_VISION':'local'}), patch.object(server,'ocr',return_value={'text':'ދިވެހި'}) as read:
+            self.assertEqual(pdf_text(b.getvalue()),{'text':'ދިވެހި'})
+            self.assertTrue(read.call_args.args[0].startswith(b'\x89PNG'))
+        with patch.dict('os.environ',{},clear=True):
+            with self.assertRaises(server.HTTPException) as error:
+                pdf_text(b.getvalue())
+            self.assertEqual(error.exception.status_code,424)
+
+    def test_pdf_embedded_text(self):
+        from companion.server import pdf_text
+        # Minimal PDF with a real embedded text layer and a standard font.
+        objects=['<< /Type /Catalog /Pages 2 0 R >>','<< /Type /Pages /Count 1 /Kids [3 0 R] >>',
+                 '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>',
+                 '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>']
+        stream='BT /F1 18 Tf 50 200 Td (Test 42) Tj ET'
+        objects.append(f'<< /Length {len(stream)} >>\nstream\n{stream}\nendstream')
+        data='%PDF-1.4\n'
+        offsets=[]
+        for i,obj in enumerate(objects,1):
+            offsets.append(len(data))
+            data+=f'{i} 0 obj\n{obj}\nendobj\n'
+        xref=len(data)
+        data+='xref\n0 6\n0000000000 65535 f \n'+''.join(f'{x:010} 00000 n \n' for x in offsets)
+        data+=f'trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF'
+        self.assertEqual(pdf_text(data.encode()),{'text':'Test 42'})
+
+    def test_loopback_api(self):
+        """Exercise actual HTTP on CI, with no model or third-party service."""
+        import socket
+        import threading
+        import time
+        import httpx
+        import uvicorn
+        with socket.socket() as sock:
+            sock.bind(('127.0.0.1',0))
+            host,port=sock.getsockname()
+            srv=uvicorn.Server(uvicorn.Config(server.app,log_level='error',access_log=False))
+            thread=threading.Thread(target=srv.run,kwargs={'sockets':[sock]},daemon=True)
+            thread.start()
+            try:
+                for _ in range(100):
+                    if srv.started:
+                        break
+                    time.sleep(.02)
+                self.assertTrue(srv.started)
+                with httpx.Client(base_url=f'http://{host}:{port}/v1/',trust_env=False) as client:
+                    self.assertEqual(client.get('status').status_code,401)
+                    client.headers['Authorization']='Bearer '+self.key
+                    self.assertTrue(client.get('status').json()['tools']['slides'])
+                    response=client.post('slides',content='ދިވެހި\nރާއްޖެ')
+                    self.assertEqual(response.status_code,200)
+                    self.assertEqual(Presentation(io.BytesIO(response.content)).slides[0].shapes[1].text,'ރާއްޖެ')
+            finally:
+                srv.should_exit=True
+                thread.join(4)

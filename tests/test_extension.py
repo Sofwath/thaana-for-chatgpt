@@ -936,5 +936,39 @@ class ExtensionIntegration(unittest.TestCase):
         self.assertNotIn('test-session',page.evaluate('async()=>JSON.stringify(await chrome.storage.local.get(null))'))
         self.assertEqual(self.page.evaluate("fixture.submits"),0)
 
+    def test_55_thaana_poster_offline(self):
+        from PIL import Image
+        import io
+        page=self.media_page()
+        page.locator('#mediaTask').select_option('poster')
+        page.locator('#source').fill('ދިވެހި ރާއްޖެ\nBeach cleanup • Friday')
+        b=io.BytesIO()
+        Image.new('RGB',(320,200),(28,93,101)).save(b,format='PNG')
+        page.locator('#mediaFile').set_input_files({"name":"cover.png","mimeType":"image/png","buffer":b.getvalue()})
+        page.locator('#mediaRun').click()
+        expect(page.locator('#posterPreview')).to_be_visible()
+        with page.expect_download() as event:
+            page.locator('#png').click()
+        with Image.open(event.value.path()) as im:
+            self.assertEqual(im.size,(1080,1350))
+            self.assertEqual(im.format,'PNG')
+            self.assertGreater(im.crop((50,1000,1030,1300)).convert('L').getextrema()[1],245)
+        self.assertFalse(self.network)
+
+    def test_56_scan_missing_model_preserves_draft(self):
+        page=self.media_page()
+        page.evaluate("""()=>{
+          chrome.permissions.request=async()=>true;
+          window.fetch=async()=>new Response('',{status:424});
+        }""")
+        page.locator('#source').fill('My draft')
+        page.locator('#mediaTask').select_option('pdf')
+        page.locator('#mediaFile').set_input_files({"name":"scan.pdf","mimeType":"application/pdf","buffer":b'%PDF'})
+        page.locator('#sessionKey').fill('temporary')
+        page.locator('#mediaRun').click()
+        expect(page.locator('#mediaStatus')).to_contain_text('vision model')
+        expect(page.locator('#source')).to_have_value('My draft')
+        self.assertEqual(self.page.evaluate('fixture.submits'),0)
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

@@ -11,6 +11,8 @@ import threading
 from collections import Counter
 from pathlib import Path
 
+os.environ.setdefault('PYANNOTE_METRICS_ENABLED','0')
+os.environ.setdefault('HF_HUB_OFFLINE','1')
 import httpx
 from fastapi import FastAPI, HTTPException, Request, Response
 from starlette.concurrency import run_in_threadpool
@@ -19,7 +21,7 @@ app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 LIMIT = 32 * 1024 * 1024
 lock = threading.Lock()
 usage = Counter()
-operations = {'slides','ocr','transcribe','speakers','video'}
+operations = {'slides','pdf','ocr','transcribe','speakers','video'}
 # For a shared machine supply a JSON map of unique random keys and allowed tasks.
 members = json.loads(os.environ.get('THAANA_MEMBERS', '{}'))
 if not members:
@@ -29,7 +31,7 @@ if len(set(keys)) != len(keys) or any(len(k)<32 or not k.isascii() for k in keys
     raise ValueError('Use unique ASCII keys of at least 32 characters')
 
 def capabilities():
-    return {'slides':True, 'ocr':bool(os.getenv('THAANA_VISION')),
+    return {'slides':True, 'pdf':True, 'ocr':bool(os.getenv('THAANA_VISION')),
             'transcribe':bool(os.getenv('THAANA_WHISPER')),
             'speakers':bool(os.getenv('THAANA_WHISPER') and os.getenv('THAANA_SPEAKERS')),
             'video':bool(os.getenv('THAANA_VIDEO'))}
@@ -69,6 +71,32 @@ def presentation(text):
     out=io.BytesIO()
     deck.save(out)
     return Response(out.getvalue(),media_type='application/vnd.openxmlformats-officedocument.presentationml.presentation')
+
+def pdf_text(data):
+    import pypdfium2 as pdf
+    pages=[]
+    with pdf.PdfDocument(data) as doc:
+        if not 1<=len(doc)<=20:
+            raise ValueError()
+        for i in range(len(doc)):
+            page=doc[i]
+            textpage=page.get_textpage()
+            text=textpage.get_text_bounded().strip()
+            textpage.close()
+            if not text:
+                if not os.getenv('THAANA_VISION'):
+                    raise HTTPException(424,'Scan needs a local vision model')
+                longest=max(page.get_size())
+                if not 0<longest<30000:
+                    raise ValueError()
+                bitmap=page.render(scale=min(3,2200/longest))
+                image=io.BytesIO()
+                bitmap.to_pil().save(image,format='PNG')
+                bitmap.close()
+                text=ocr(image.getvalue())['text']
+            pages.append(text)
+            page.close()
+    return {'text':'\n\n'.join(pages)}
 
 def ocr(data):
     from PIL import Image,ImageOps
@@ -125,7 +153,12 @@ def video(text):
     from diffusers import CogVideoXPipeline
     from diffusers.utils import export_to_video
     pipe=CogVideoXPipeline.from_pretrained(os.environ['THAANA_VIDEO'],local_files_only=True,torch_dtype=torch.float16)
-    pipe.enable_model_cpu_offload()
+    if torch.cuda.is_available():
+        pipe.enable_model_cpu_offload()
+    elif torch.backends.mps.is_available():
+        pipe.to('mps')
+    else:
+        raise ValueError('Video needs CUDA or MPS')
     pipe.vae.enable_tiling()
     frames=pipe(prompt=text,num_frames=49,num_inference_steps=50).frames[0]
     with tempfile.TemporaryDirectory() as folder:
@@ -136,6 +169,8 @@ def video(text):
 def process(task,data):
     if task=='slides':
         return presentation(data.decode('utf-8'))
+    if task=='pdf':
+        return pdf_text(data)
     if task=='ocr':
         return ocr(data)
     if task=='video':
@@ -165,6 +200,8 @@ async def api(task:str,request:Request):
         result=await run_in_threadpool(process,task,data)
         usage[user,task]+=1
         return result
+    except HTTPException:
+        raise
     except (ValueError,subprocess.CalledProcessError):
         raise HTTPException(422,'Check file or slide length') from None
     except Exception:
@@ -174,6 +211,6 @@ async def api(task:str,request:Request):
 
 if __name__=='__main__':
     import uvicorn
-    if not os.getenv('THAANA_MEMBERS') and 'local' in members:
+    if list(members)==['local'] and not json.loads(os.getenv('THAANA_MEMBERS','{}')):
         print('Session key (keep private):',members['local']['key'],flush=True)
     uvicorn.run(app,host='127.0.0.1',port=48721,access_log=False)

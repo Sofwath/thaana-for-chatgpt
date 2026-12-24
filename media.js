@@ -40,10 +40,56 @@
     link.click();
     setTimeout(()=>URL.revokeObjectURL(link.href),30000);
   }
+  async function poster(file,source){
+    const canvas=$('posterPreview');
+    canvas.hidden=true;
+    if(!source.trim()||source.length>350)throw Error();
+    const bitmap=await createImageBitmap(file);
+    try{
+      const W=1080,H=1350;
+      canvas.width=W;canvas.height=H;
+      const ctx=canvas.getContext('2d');
+      const scale=Math.max(W/bitmap.width,H/bitmap.height);
+      const w=bitmap.width*scale,h=bitmap.height*scale;
+      ctx.fillStyle='#102c29';ctx.fillRect(0,0,W,H);
+      ctx.drawImage(bitmap,(W-w)/2,(H-h)/2,w,h);
+      await document.fonts.load('60px Thaana','ދިވެހި');
+      const lines=[];
+      for(const [i,line] of source.trim().split(/\r?\n/).entries()){
+        const size=i===0?66:43, font=size+'px Thaana,system-ui';
+        ctx.font=font;
+        let row='';
+        const rtl=/^[^a-zA-Zހ-ޱ]*[ހ-ޱ]/.test(line);
+        const push=()=>lines.push({row,font,rtl,height:size*1.95});
+        for(const word of line.trim().split(/\s+/)){
+          if(ctx.measureText(word).width>930)throw Error();
+          const next=row?row+' '+word:word;
+          if(ctx.measureText(next).width>930){push();row=word;}else row=next;
+        }
+        push();
+      }
+      let top=H-80-lines.reduce((sum,l)=>sum+l.height,0);
+      if(top<150)throw Error();
+      const grad=ctx.createLinearGradient(0,top-150,0,H);
+      grad.addColorStop(0,'rgba(0,20,27,0)');grad.addColorStop(150/(H-top+150),'rgba(0,20,27,.76)');
+      grad.addColorStop(1,'rgba(0,20,27,.94)');
+      ctx.fillStyle=grad;ctx.fillRect(0,0,W,H);
+      ctx.fillStyle='#80ebcd';ctx.fillRect(75,top-15,930,5);
+      ctx.fillStyle='white';ctx.textBaseline='middle';
+      for(const l of lines){
+        ctx.font=l.font;ctx.direction=l.rtl?'rtl':'ltr';ctx.textAlign=l.rtl?'right':'left';
+        ctx.fillText(l.row,l.rtl?1005:75,top+l.height/2);
+        top+=l.height;
+      }
+      canvas.hidden=false;
+    }finally{bitmap.close();}
+  }
   function attach({read,write,t}){
     const menu=$('mediaTask'),file=$('mediaFile'),editor=$('captions'),notice=$('mediaStatus');
     const label=(en,dv)=>notice.textContent=t(en,dv);
     const tasks={
+      poster:['Photo + Thaana → poster','ފޮޓޯއާއި ތާނައިން ޕޯސްޓަރު'],
+      pdf:['PDF → text','ޕީޑީއެފް ލިޔުމަށް'],
       captions:['Edit subtitles','ސަބްޓައިޓަލް'],
       transcribe:['Audio → Thaana','އަޑުން ލިޔުމަށް'],
       speakers:['Transcribe by speaker','ވާހަކަދައްކާ ފަރާތްތައް ވަކިކުރޭ'],
@@ -53,30 +99,37 @@
       voice:['Read aloud on device','އަޑުއަހާ']
     };
     const hints={
+      poster:['Choose a photo. Use the first line above as the title. Up to 350 characters. Preview a 1080 × 1350 center crop on this device.','ފޮޓޯއެއް ހޮވާ. ފުރަތަމަ ސަފަކީ ސުރުޚީ. 350 އަކުރަށް.'],
+      pdf:['Choose up to 20 pages. Scanned pages need a local vision model.','20 ސަފުހާއަށް. ސްކޭންކުރި ސަފުހާތަކަށް ވިޝަން މޮޑެލެއް ބޭނުންވޭ.'],
       captions:['Open a plain SRT or WebVTT file, or enter timed cues. Blank line between cues.','SRT ނުވަތަ WebVTT ފައިލެއް ހުޅުވާ.'],
       slides:['Use the text above. Separate slides with a blank line. Title up to 65 characters, then up to six short lines of 83 characters each.','މަތީ ލިޔުމުން ސްލައިޑު ހަދާ. ސްލައިޑުތަކުގެ ދެމެދު ހުސް ސަފެއް ބާއްވާ.'],
-      video:['Use a short visual description above. Local CogVideoX requires CUDA. Keep this panel open.','މަތީ ބައިގައި މަންޒަރު ބަޔާންކުރޭ. CUDA ބޭނުންވޭ.'],
+      video:['Use a short visual description above. Local CogVideoX needs CUDA or experimental Apple GPU support. Keep this panel open.','މަތީ ބައިގައި މަންޒަރު ބަޔާންކުރޭ. CUDA / MPS ބޭނުންވޭ.'],
       ocr:['Choose a PNG, JPEG or WebP scan up to 32 MB. Check the result against the original.','PNG، JPEG ނުވަތަ WebP ފައިލެއް ހޮވާ. 32 MB އަށް.'],
       voice:['Uses only an installed local Dhivehi voice.','ޑިވައިސްގައި ހުރި ދިވެހި އަޑެއް ބޭނުންކުރޭ.'],
       transcribe:['Choose audio up to 30 minutes and 32 MB. Check timestamps and speaker labels.','30 މިނިޓާއި 32 MB އަށް އޯޑިއޯ ހޮވާ.']
     };
     for(const key of Object.keys(tasks))menu.add(new Option('',key));
+    menu.value="captions";
     let busy=false,controller;
     function render(){
       const k=menu.value;
       for(const o of menu.options)o.textContent=t(...tasks[o.value]);
       const audio=['speakers','transcribe'].includes(k);
       $('mediaHint').textContent=t(...(hints[k]||hints.transcribe));
-      $('pairing').hidden=['captions','voice'].includes(k);
+      $('pairing').hidden=['captions','voice','poster'].includes(k);
       $('cueTools').hidden=!audio&&k!=='captions';
-      file.hidden=!audio&&!['captions','ocr'].includes(k);
-      file.accept=audio?'audio/*':k==='ocr'?'image/png,image/jpeg,image/webp':'.srt,.vtt';
-      $('mediaRun').textContent=k==='captions'?t('Open file','ހުޅުވާ'):k==='voice'?t('Play','އަޑުއަހާ'):t('Run locally','ފަށާ');
-      $('mediaCancel').hidden=!busy&&k!=='voice';
+      file.hidden=!audio&&!['captions','ocr','pdf','poster'].includes(k);
+      file.accept=audio?'audio/*':k==='pdf'?'application/pdf':['ocr','poster'].includes(k)?'image/png,image/jpeg,image/webp':'.srt,.vtt';
+      $('posterTools').hidden=k!=='poster';
+      $('mediaRun').textContent=k==='poster'?t('Preview poster','ޕޯސްޓަރު ބަލާ'):k==='captions'?t('Open file','ހުޅުވާ'):k==='voice'?t('Play','އަޑުއަހާ'):t('Run locally','ފަށާ');
+      $('mediaCancel').hidden=!controller&&k!=='voice';
       menu.disabled=file.disabled=$('mediaRun').disabled=$('probe').disabled=busy;
       editor.readOnly=busy;
     }
-    menu.onchange=()=>{file.value='';notice.textContent='';render();};
+    const clearPoster=()=>{$('posterPreview').hidden=true;$('png').hidden=true;$('posterPreview').width=1;};
+    $('png').onclick=()=>$('posterPreview').toBlob(blob=>{if(blob)download(blob,'png');});
+    file.onchange=clearPoster;
+    menu.onchange=()=>{clearPoster();file.value='';notice.textContent='';render();};
     function replaceCues(value){
       if(!editor.value.trim()||confirm(t('Replace the current subtitles?','ސަބްޓައިޓަލް ބަދަލުކުރަންވީތަ؟')))editor.value=value;
     }
@@ -108,8 +161,17 @@
       }
       if(!probe&&!file.hidden&&(!selected||!selected.size||selected.size>(k==='captions'?2:32)*1024*1024))
         return label('Choose a file within the limit (2 MB for subtitles).','ފައިލެއް ހޮވާ. SRT / VTT 2 MB އަށް.');
+      if(k==='poster'){
+        busy=true;render();
+        try{await poster(selected,original);$('png').hidden=false;}
+        catch{clearPoster();label('Check image or shorten text.','ފޮޓޯ ބަލާ ނުވަތަ ލިޔުން ކުރުކުރޭ.');}
+        finally{busy=false;render();}
+        return;
+      }
       if(k==='captions'){
+        busy=true;render();
         try{replaceCues(format(parse(await selected.text()),'srt'));}catch{invalid();}
+        finally{busy=false;render();}
         return;
       }
       if(!probe&&file.hidden&&!original.trim())return label('Enter text above.','މަތީގައި ލިޔޭ.');
@@ -118,12 +180,13 @@
       busy=true;controller=new AbortController();render();
       label('Working locally…','މަސައްކަތް ކުރަނީ…');
       try{
-        if(!await chrome.permissions.request({origins:[endpoint.replace(':48721','')+'/*']}))throw Error();
+        if(!await chrome.permissions.request({origins:['http://127.0.0.1/*']}))throw Error();
         const r=await fetch(endpoint+'/v1/'+k,{method:probe?'GET':'POST',credentials:'omit',cache:'no-store',
           redirect:'error',signal:controller.signal,headers:{Authorization:'Bearer '+key},
           body:probe?undefined:file.hidden?original:selected});
         if(r.status===401)return label('Check your session key.','ކީ ބަލާ.');
         if(r.status===409)return label('Busy. Try again shortly.','ފަހުން އަލުން ބަލާ.');
+        if(r.status===424)return label('Scanned page needs a local vision model.','ވިޝަން މޮޑެލެއް ބޭނުންވޭ.');
         if(r.status===422)return label('Check file format or slide length.','ފައިލާއި ސްލައިޑުގެ ދިގުމިން ބަލާ.');
         if(!r.ok)throw Error();
         if(probe){
@@ -135,7 +198,7 @@
           const blob=await r.blob();
           if(!blob.size||!blob.type.startsWith(k==='slides'?'application/vnd.openxmlformats-officedocument.presentationml.presentation':'video/mp4'))throw Error();
           download(blob,k==='slides'?'pptx':'mp4');
-        }else if(k==='ocr'){
+        }else if(k==='ocr'||k==='pdf'){
           const {text}=await r.json();
           if(!text?.trim())throw Error();
           if(!write(text))return label('Text unchanged. Check length or retry.','ލިޔުން ބަދަލުނުވޭ.');

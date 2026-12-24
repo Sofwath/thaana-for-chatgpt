@@ -1,6 +1,6 @@
 # Optional local companion • v0.8.0 preview
 
-Use Python 3.12 from the repository root. The extension ZIP runs on its own for typing, chat, SRT and WebVTT. Install this separate service for editable PowerPoint and local model adapters.
+Use Python 3.12 from the repository root. If using the separate Actions artifact, extract it to a folder named companion and run these commands from its parent. The extension ZIP runs on its own for typing, chat, SRT and WebVTT. Install this separate service for editable PowerPoint and local model adapters.
 
 ```sh
 python3.12 -m venv .venv
@@ -19,13 +19,14 @@ The default install includes no model weights. Configure only the adapters you w
 
 - Audio on Apple Silicon requires ffmpeg on PATH and pip install mlx-whisper. Set THAANA_WHISPER to a downloaded MLX Whisper directory, for example the local copy of mohamedrayyan/whisper-small-dv-mlx. The server processes up to 32 MiB or 30 minutes. It rejects longer input. Model segments supply timestamps.
 - Optional speaker labels require pip install pyannote.audio with the Community-1 compatible 4.x interface, and THAANA_SPEAKERS pointing to a downloaded pyannote/speaker-diarization-community-1 directory after accepting its conditions. Set PYANNOTE_METRICS_ENABLED=0 for offline use. Each segment gets the speaker with the greatest time overlap. Speaker labels are estimates and do not identify real people.
+- PDF extraction uses PDFium for up to 20 pages. Pages with no embedded text use the image adapter. Check bidirectional text and embedded fonts. Files with both scans and embedded headers may need manual review.
 - Image transcription uses a locally installed vision model in Ollama at 127.0.0.1:11434. Set THAANA_VISION to the installed local model name. Disable cloud features in Ollama. Use PNG, JPEG or WebP, up to 24 MP and 32 MiB. Compare results with the scan. This is a general vision adapter without a Dhivehi accuracy guarantee.
-- Silent video requires a separate CUDA installation with torch, diffusers, transformers, sentencepiece, accelerate, imageio and imageio-ffmpeg, plus THAANA_VIDEO pointing to a local CogVideoX-2b Diffusers directory. It requests 49 frames at 8 fps. Short English prompts are preferable. This adapter cannot run on a Mac GPU. No music or audio track is generated.
+- Silent video requires a compatible GPU installation with torch, diffusers, transformers, sentencepiece, accelerate, imageio and imageio-ffmpeg, plus THAANA_VIDEO pointing to a local CogVideoX-2b Diffusers directory. It requests 49 frames at 8 fps. Short English prompts are preferable. CUDA is preferred. The MPS path is experimental, unverified and may fail on unsupported operations or insufficient memory. No music or audio track is generated.
 - Read aloud checks for a local browser voice labelled dv or div. If none is installed, it stops. No external speech service is called.
 
 ## Local API
 
-Send a Bearer session key in Authorization. GET /v1/status returns configured tools and completed counts for that key. POST raw UTF-8 text to /v1/slides or /v1/video for PPTX or silent MP4. POST raw file bytes to /v1/ocr for JSON text or /v1/transcribe and /v1/speakers for JSON segments with start and end in milliseconds and text. Counts reset on restart. No document history is stored by the service. Local model programs can have separate logging policies.
+Send a Bearer session key in Authorization. GET /v1/status returns configured tools and completed counts for that key. POST raw UTF-8 text to /v1/slides or /v1/video for PPTX or silent MP4. POST raw file bytes to /v1/pdf or /v1/ocr for JSON text or /v1/transcribe and /v1/speakers for JSON segments with start and end in milliseconds and text. Counts reset on restart. No document history is stored by the service. Local model programs can have separate logging policies.
 
 For separate local user keys, inject THAANA_MEMBERS as a private JSON object through a local secret manager. Each property is a username with a key field containing a unique random ASCII secret of at least 32 characters and an allow array of task names. Never commit keys. This configuration replaces the single generated session. It does not provide hosted workspaces or billing.
 
