@@ -21,8 +21,8 @@ jobs:
       - run: npm ci --prefix tests --ignore-scripts
       - run: npm test --prefix tests
       - run: python tests/check_package.py
-      - run: python -m pip install -r companion/requirements.txt
-      - run: python -m unittest companion.test_server
+      - run: python -m pip install -r companion/requirements.txt pymupdf==1.26.6
+      - run: python -m unittest companion.test_server companion.test_pdf
       - run: python -m pip install playwright
       - run: python -m playwright install --with-deps chromium
       - name: Require every Chromium test to pass
@@ -42,3 +42,39 @@ jobs:
             companion/requirements.txt
             companion/start-mac.sh
           if-no-files-found: error
+  mac-companion:
+    runs-on: macos-15
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Verify Mac launcher and loopback API
+        run: |
+          python - <<'PY'
+          import json, os, secrets, subprocess, time, urllib.request
+          key=secrets.token_urlsafe(32)
+          members={'ci':{'key':key,'allow':['slides','pdf']}}
+          p=subprocess.Popen(['bash','start-mac.sh'],cwd='companion',env={**os.environ,'THAANA_MEMBERS':json.dumps(members)})
+          try:
+              req=urllib.request.Request('http://127.0.0.1:48721/v1/status',headers={'Authorization':'Bearer '+key})
+              for _ in range(240):
+                  if p.poll() is not None:
+                      raise SystemExit('Launcher exited')
+                  try:
+                      with urllib.request.urlopen(req,timeout=3) as r:
+                          assert json.load(r)['states']=={'pdf':'available','slides':'available'}
+                      break
+                  except OSError:
+                      time.sleep(1)
+              else:
+                  raise SystemExit('Launcher did not become ready')
+          finally:
+              p.terminate()
+              p.wait(timeout=10)
+          PY
+      - run: companion/.venv/bin/python -m pip install pymupdf==1.26.6
+      - run: companion/.venv/bin/python -m unittest companion.test_server companion.test_pdf

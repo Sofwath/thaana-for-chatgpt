@@ -201,12 +201,22 @@
           body:probe?undefined:file.hidden?original:selected});
         if(r.status===401)return label('Check your session key.','ކީ ބަލާ.');
         if(r.status===409)return label('Busy. Try again shortly.','ފަހުން އަލުން ބަލާ.');
-        if(r.status===424)return label('Scanned page needs a local vision model.','ވިޝަން މޮޑެލެއް ބޭނުންވޭ.');
+        if(r.status===424)return label('Scanned or damaged text needs a local vision model. Draft unchanged.','ވިޝަން މޮޑެލެއް ބޭނުންވޭ.');
+        if(r.status===422&&['pdf','ocr'].includes(k))return label('Could not reliably read this document. Draft unchanged.','ލިޔުން ރަނގަޅަށް ކިޔާލެވޭކަށް ނުވޭ.');
         if(r.status===422)return label('Check file format or slide length.','ފައިލާއި ސްލައިޑުގެ ދިގުމިން ބަލާ.');
         if(!r.ok)throw Error();
         if(probe){
-          const {tools,completed}=await r.json();
-          notice.textContent=Object.keys(tasks).filter(id=>tools[id]).map(id=>t(...tasks[id])+' ('+completed[id]+')').join(' · ')||t('No tools configured','ޓޫލެއް ނެތް');
+          const {tools,states={},completed}=await r.json();
+          const stateLabels={
+            off:t('Not configured','ސެޓްނުކުރެވޭ'),
+            configured:t('Configured · check setup','ސެޓިންގްސް ބަލާ'),
+            available:t('Available · untested','ލިބެން ހުރި · ތަޖުރިބާ ނުކުރާ'),
+            succeeded:t('Ran successfully','ކާމިޔާބުވެއްޖެ')
+          };
+          notice.textContent=Object.keys(tasks).filter(id=>Object.hasOwn(tools,id)).map(id=>{
+            const state=states[id]||(tools[id]?'configured':'off');
+            return t(...tasks[id])+' — '+stateLabels[state]+' ('+completed[id]+')';
+          }).join('\n')||t('No tools configured','ޓޫލެއް ނެތް');
           return;
         }
         if(k==='slides'||k==='video'){
@@ -214,13 +224,19 @@
           if(!blob.size||!blob.type.startsWith(k==='slides'?'application/vnd.openxmlformats-officedocument.presentationml.presentation':'video/mp4'))throw Error();
           download(blob,k==='slides'?'pptx':'mp4');
         }else if(k==='ocr'||k==='pdf'){
-          const {text}=await r.json();
-          if(!text?.trim())throw Error();
+          const {text,ocrPages=[]}=await r.json();
+          if(!text?.trim()||/[\ufffd\ue000-\uf8ff]|[()]cid:\d+[()]|(?<![ހ-ޥޱ])[ަ-ް]/u.test(text)){
+            return label('Unreliable text. Draft unchanged. Check the scan or update the companion.','ލިޔުން ރަނގަޅަށް ކިޔާލެވޭކަށް ނުވޭ.');
+          }
           if(text.length>14500){
             download(new Blob([text],{type:'text/plain;charset=utf-8'}),'txt');
             return label('Long document saved as TXT. The draft is unchanged.','ދިގު ލިޔުން TXT އަށް ސޭވްކޮށްފި.');
           }
           if(!write(text))return label('Text unchanged. Check length or retry.','ލިޔުން ބަދަލުނުވޭ.');
+          if(ocrPages.length){
+            notice.textContent=t('Check OCR on pages ','މި ސަފުހާތައް ބަލާ ')+ocrPages.join(', ');
+            return;
+          }
         }else replaceCues(format((await r.json()).segments,'srt'));
         label('Ready for review.','ބަލާލަން ތައްޔާރު.');
       }catch{

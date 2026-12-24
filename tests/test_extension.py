@@ -9,6 +9,7 @@ Set CHROMIUM_PATH if your executable is not /usr/bin/chromium.
 from __future__ import annotations
 
 import json
+import sys
 import os
 from pathlib import Path
 import re
@@ -996,6 +997,73 @@ class ExtensionIntegration(unittest.TestCase):
         expect(page.locator('#voiceChoice option')).to_have_count(1)
         expect(page.locator('#voiceChoice option')).to_have_text('Dhivehi')
         self.assertFalse(self.network)
+
+    def test_59_chrome_print_and_companion_roundtrip(self):
+        # Print the actual Studio page, pass its bytes to the real companion
+        # endpoint, then check the draft using an isolated transport fixture.
+        sys.path.insert(0,str(ROOT))
+        from companion import server
+        from companion.test_pdf import SAMPLES
+        from fastapi.testclient import TestClient
+        import secrets
+        from unittest.mock import patch
+        page=self.media_page()
+        page.locator('#mediaTask').select_option('pdf')
+        page.locator('#sessionKey').fill('fixture')
+        page.evaluate("""()=>{
+            chrome.permissions.request=async()=>true;
+            window.fetch=async()=>Response.json(window.fixtureResponse);
+        }""")
+        key=secrets.token_urlsafe(32)
+        with patch.object(server,'members',{'test':{'key':key,'allow':['pdf']}}):
+            client=TestClient(server.app)
+            for text in (*SAMPLES,'ދިވެހި Test 42','ހެލޯ 123\nދިވެހި'):
+                with self.subTest(text=text):
+                    page.emulate_media(media='print')
+                    page.evaluate("""async t=>{
+                      document.querySelector('#paper').textContent=t;
+                      await document.fonts.load('13pt Thaana',t);
+                    }""",text)
+                    data=page.pdf()
+                    page.emulate_media(media='screen')
+                    response=client.post('/v1/pdf',content=data,headers={'Authorization':'Bearer '+key})
+                    self.assertEqual(response.status_code,200,response.text)
+                    self.assertEqual(response.json()['text'].replace('\r\n','\n'),text)
+                    page.evaluate('r=>{window.fixtureResponse=r}',response.json())
+                    page.locator('#source').fill('')
+                    page.locator('#mediaFile').set_input_files({'name':'studio.pdf','mimeType':'application/pdf','buffer':data})
+                    page.locator('#mediaRun').click()
+                    expect(page.locator('#source')).to_have_value(text)
+        self.assertFalse(self.network)
+
+    def test_60_damaged_text_from_older_companion_cannot_replace_draft(self):
+        page=self.media_page()
+        page.evaluate("""()=>{
+          chrome.permissions.request=async()=>true;
+          window.fetch=async()=>Response.json({text:'ހިވ\\nެ\\nދި'});
+          window.confirm=()=>true;
+        }""")
+        page.locator('#source').fill('Keep this')
+        page.locator('#mediaTask').select_option('pdf')
+        page.locator('#mediaFile').set_input_files({'name':'old.pdf','mimeType':'application/pdf','buffer':b'%PDF'})
+        page.locator('#sessionKey').fill('fixture')
+        page.locator('#mediaRun').click()
+        expect(page.locator('#mediaStatus')).to_contain_text('Unreliable text')
+        expect(page.locator('#source')).to_have_value('Keep this')
+
+    def test_61_tool_status_distinguishes_setup_from_success(self):
+        page=self.media_page()
+        page.evaluate("""()=>{
+          chrome.permissions.request=async()=>true;
+          window.fetch=async()=>Response.json({tools:{pdf:true,slides:true,video:true,ocr:false},
+            states:{pdf:'succeeded',slides:'available',video:'configured',ocr:'off'},
+            completed:{pdf:1,slides:0,video:0,ocr:0}});
+        }""")
+        page.locator('#mediaTask').select_option('pdf')
+        page.locator('#sessionKey').fill('fixture')
+        page.locator('#probe').click()
+        for label in ['Ran successfully','Available · untested','Configured · check setup','Not configured']:
+            expect(page.locator('#mediaStatus')).to_contain_text(label)
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

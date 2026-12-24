@@ -69,7 +69,7 @@ class Companion(unittest.TestCase):
         doc.save(b)
         doc.close()
         with patch.dict('os.environ',{'THAANA_VISION':'local'}), patch.object(server,'ocr',return_value={'text':'ދިވެހި'}) as read:
-            self.assertEqual(pdf_text(b.getvalue()),{'text':'ދިވެހި'})
+            self.assertEqual(pdf_text(b.getvalue()),{'text':'ދިވެހި','ocrPages':[1]})
             self.assertTrue(read.call_args.args[0].startswith(b'\x89PNG'))
         with patch.dict('os.environ',{},clear=True):
             with self.assertRaises(server.HTTPException) as error:
@@ -123,3 +123,14 @@ class Companion(unittest.TestCase):
             finally:
                 srv.should_exit=True
                 thread.join(4)
+
+    def test_status_identifies_real_success_and_missing_dependencies(self):
+        with patch.dict('os.environ',{'THAANA_VISION':'fixture'}), patch.object(server.httpx,'get',side_effect=OSError()):
+            states=self.client.get('/v1/status').json()['states']
+            self.assertEqual(states,{'slides':'available','ocr':'configured'})
+            self.client.post('/v1/slides',content='ހެލޯ')
+            self.assertEqual(self.client.get('/v1/status').json()['states']['slides'],'succeeded')
+
+    def test_empty_transcript_is_not_success(self):
+        with self.assertRaises(server.HTTPException):
+            server.label_segments([],[])
