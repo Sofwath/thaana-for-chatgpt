@@ -40,7 +40,7 @@ jobs:
           unzip -p "$file" thaana-for-chatgpt/voice/recognition.onnx | wc -c | grep -E '^[1-9][0-9]{8}$'
           test -f companion/start-mac.sh
           zip -rq Thaana_Companion_v0.9.0.zip companion
-          gh api -H 'Accept: application/vnd.github.raw+json' "repos/$GH_REPO/contents/docs/Smart-Fili-and-Fast-Thaana.mp4?ref=$TARGET" > Smart-Fili-and-Fast-Thaana.mp4
+          gh api repos/$GH_REPO/git/blobs/ceb820a48be1304ec072500671408c60615b7953 --jq .content | base64 --decode > Smart-Fili-and-Fast-Thaana.mp4
           test "$(git hash-object Smart-Fili-and-Fast-Thaana.mp4)" = ceb820a48be1304ec072500671408c60615b7953
           sha256sum "$file" Thaana_Companion_v0.9.0.zip Smart-Fili-and-Fast-Thaana.mp4 > SHA256SUMS.txt
           cat SHA256SUMS.txt
