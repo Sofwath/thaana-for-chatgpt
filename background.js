@@ -1,5 +1,5 @@
 'use strict';
-importScripts('settings.js','fili/engine.js','fili/service.js');
+importScripts('settings.js','core/thaana.js','fili/engine.js','fili/service.js');
 async function updateBadge() {
   const settings = await ThaanaSettings.read();
   await chrome.action.setBadgeText({ text: settings.enabled ? 'DV' : '' });
@@ -18,6 +18,7 @@ chrome.storage.onChanged.addListener((changes, area) => {
 // The selection stays on the page until the user imports it.
 chrome.runtime.onInstalled.addListener(() => {
   chrome.contextMenus.removeAll(() => {
+    chrome.contextMenus.create({id:'lens',title:'Thaana Lens · ތާނަ',contexts:['selection'],documentUrlPatterns:['https://*/*','http://*/*']});
     for(const [id,title] of [['studio','ތާނަ · Writing studio'],['listen','Read in Dhivehi · އަޑުއަހާ']]){
       chrome.contextMenus.create({id,title,contexts:['selection'],
         documentUrlPatterns:chrome.runtime.getManifest().host_permissions});
@@ -25,6 +26,7 @@ chrome.runtime.onInstalled.addListener(() => {
   });
 });
 chrome.contextMenus.onClicked.addListener((info,tab) => {
+  if(info.menuItemId==='lens')openLens({text:(info.selectionText||'').slice(0,30000)}).catch(()=>{});
   if(info.menuItemId==='studio')chrome.sidePanel.open({windowId:tab.windowId});
   if(info.menuItemId==='listen')listen(tab,info.selectionText).catch(()=>{});
 });
@@ -102,4 +104,28 @@ chrome.runtime.onMessage.addListener((m,sender,respond)=>{
     await chrome.storage.local.set({latinChoices:key===null?{}:Object.fromEntries(Object.entries(latinChoices).slice(-200))});
   }).then(()=>respond(true),()=>respond(false));
   return true;
+});
+
+// One-use handoff. No text or screenshot in URLs, logs or persistent storage.
+const lensPending=new Map();
+async function openLens(payload){
+  const token=crypto.randomUUID();
+  lensPending.set(token,payload);
+  setTimeout(()=>lensPending.delete(token),30000);
+  await chrome.tabs.create({url:chrome.runtime.getURL('lens.html#'+token)});
+}
+chrome.runtime.onMessage.addListener((m,sender,respond)=>{
+  if(sender.id!==chrome.runtime.id)return false;
+  if(m?.type==='OPEN_LENS' && sender.url===chrome.runtime.getURL('popup.html')){
+    openLens({image:m.image||'',text:m.text||''}).then(()=>respond(true),()=>respond(false));return true;
+  }
+  if(sender.url?.split('#')[0]!==chrome.runtime.getURL('lens.html'))return false;
+  if(m?.type==='TAKE_LENS'){
+    const data=lensPending.get(m.token);
+    lensPending.delete(m.token);respond(data||{});return false;
+  }
+  if(m?.type==='LENS_READ' && sender.tab && typeof m.text==='string' && m.text.length<=30000){
+    listen(sender.tab,m.text).then(()=>respond(true),()=>respond(false));return true;
+  }
+  return false;
 });

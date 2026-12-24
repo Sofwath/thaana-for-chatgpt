@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Thaana for ChatGPT",
-  "version": "0.10.0",
+  "version": "0.11.0",
   "description": "Switch ChatGPT between Dhivehi and English, with Thaana typing, localized labels, and visible reply-language requests.",
   "minimum_chrome_version": "116",
   "permissions": ["storage", "activeTab", "sidePanel", "contextMenus"],
@@ -18,7 +18,7 @@
   "options_page": "options.html",
   "content_scripts": [{
     "matches": ["https://chatgpt.com/*", "https://chat.openai.com/*"],
-    "js": ["data.js", "settings.js", "keyboard.js", "corpus.js", "language.js", "voice/speech.js", "smart/index.js", "smart/latin.js", "reply-language.js", "inline.js", "content.js", "voice/replies.js"],
+    "js": ["data.js", "settings.js", "keyboard.js", "corpus.js", "language.js", "voice/speech.js", "smart/index.js", "smart/latin.js", "reply-language.js", "fili/ghost.js", "inline.js", "content.js", "voice/replies.js"],
     "css": ["content.css"],
     "run_at": "document_idle",
     "all_frames": false

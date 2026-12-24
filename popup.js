@@ -107,3 +107,21 @@
     } catch { feedback('Could not load preferences. Reopen this popup to try again.', true); }
   })();
 })();
+(()=>{
+  const error=message=>{
+    const el=document.getElementById('feedback');
+    el.hidden=false;el.textContent=message;el.dataset.error='true';
+  };
+  document.getElementById('lensOpen').onclick=()=>chrome.tabs.create({url:chrome.runtime.getURL('lens.html')});
+  document.getElementById('lensCapture').onclick=async()=>{
+    try{
+      const active=async()=>(await chrome.tabs.query({currentWindow:true,active:true}))[0];
+      const tab=await active();
+      if(!/^https?:\/\//.test(tab?.url||''))throw Error();
+      const image=await chrome.tabs.captureVisibleTab(tab.windowId,{format:'png'});
+      const check=await active();
+      if(check?.id!==tab.id || check.url!==tab.url || image.length>25000000)throw Error();
+      if(!await chrome.runtime.sendMessage({type:'OPEN_LENS',image}))throw Error();
+    }catch{error('Capture unavailable. Open Lens and choose an image or paste text.');}
+  };
+})();

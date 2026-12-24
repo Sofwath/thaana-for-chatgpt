@@ -45,3 +45,7 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 The English collision filter uses an intersection with the [CMU Pronouncing Dictionary](https://github.com/cmusphinx/cmudict). See smart/CMU-LICENSE.txt.
+
+### Lens OCR
+
+The extension package includes [Tesseract.js 6.0.1](https://github.com/naptha/tesseract.js), [Tesseract.js-core 6.0.0](https://github.com/naptha/tesseract.js-core) and English and Dhivehi tessdata via @tesseract.js-data/eng and /div 1.0.0 (4.0.0_best_int). See the Apache 2.0 license in lens/ocr/LICENSE and the pinned archive hashes in tests/ocr_assets.py.

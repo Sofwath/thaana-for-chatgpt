@@ -1,6 +1,16 @@
-# Thaana for ChatGPT 0.10.0
+# Thaana for ChatGPT 0.11.0 preview
 
-[**Download v0.10.0 for Chrome**](https://github.com/Sofwath/thaana-for-chatgpt/releases/download/v0.10.0/Thaana_for_ChatGPT_v0.10.0.zip) · [Watch the Smart Latin demo (52 seconds)](https://raw.githubusercontent.com/Sofwath/thaana-for-chatgpt/v0.10.0/docs/Smart-Latin-v0.10.0.mp4) · [Release notes](https://github.com/Sofwath/thaana-for-chatgpt/releases/tag/v0.10.0)
+[**Download stable v0.10.0 for Chrome**](https://github.com/Sofwath/thaana-for-chatgpt/releases/download/v0.10.0/Thaana_for_ChatGPT_v0.10.0.zip) · [Watch the Smart Latin demo (52 seconds)](https://raw.githubusercontent.com/Sofwath/thaana-for-chatgpt/v0.10.0/docs/Smart-Latin-v0.10.0.mp4) · [Release notes](https://github.com/Sofwath/thaana-for-chatgpt/releases/tag/v0.10.0)
+
+### Fili Ghost and Thaana Lens
+
+In the preview build, select **Fili Ghost** as your typing mode. Enable suggestions and type `ދވހ ރއޖ` in ChatGPT. The rich text editor previews predicted marks in teal. Tab accepts the phrase, Space accepts the last suggested word and Escape dismisses. Immediately after Space, Backspace restores the original word. Plain text fields only show the suggestion bar. Existing marks stay in place. The model can skip uncertain words.
+
+Select text on an ordinary webpage and right-click **Thaana Lens**. Or open the extension and click **Capture visible tab**. This takes one screenshot of the visible website, including anything private on screen. Lens also opens PNG, JPEG and WebP files. Choose English, Dhivehi or mixed OCR. For a cropped heading try **Single line**. Check every line, especially fili. Draw a box manually if needed. Compare the preview with the slider and save a PNG. Images scale down to a maximum side of 3000 pixels. The overlay samples a solid colour and works best with plain backgrounds.
+
+OCR runs locally. Offline translation covers exact glossary lines only. Latin spelling is approximate. For other translations, open an empty ChatGPT tab in the same window and choose **Prepare draft** in Lens. This shares the original text with the ChatGPT page, which may sync it. Review and send manually, then return to Lens and click **Import reply**. The screenshot stays local. Read aloud uses the existing Writing Studio voice setup.
+
+Developers can use `core/thaana.js` without Chrome. It exports `latin`, `glossary`, `added` and `ghost` via CommonJS and `globalThis.ThaanaCore`. Ghost needs the Fili engine and model. See `tests/test_core.cjs` for examples.
 
 **Type Latin Dhivehi and English together.** Try `maadhama 10 gai Zoom meeting eh onnaane` and press Tab to accept the suggested spelling.
 
@@ -45,7 +55,7 @@ The extension processes the recording on your device. No Companion, session key 
 
 **ދިވެހިން ލިޔަމާ · Write and listen in Dhivehi on desktop Chrome.**
 
-[Download v0.10.0 for Chrome](https://github.com/Sofwath/thaana-for-chatgpt/releases/download/v0.10.0/Thaana_for_ChatGPT_v0.10.0.zip) · [Release notes](https://github.com/Sofwath/thaana-for-chatgpt/releases/tag/v0.10.0) · [Optional Companion](companion/README.md)
+[Download stable v0.10.0 for Chrome](https://github.com/Sofwath/thaana-for-chatgpt/releases/download/v0.10.0/Thaana_for_ChatGPT_v0.10.0.zip) · [Release notes](https://github.com/Sofwath/thaana-for-chatgpt/releases/tag/v0.10.0) · [Optional Companion](companion/README.md)
 
 Type `divehi` and see **ދިވެހި** appear in ChatGPT. Pick the next word, check a spelling, then listen to the answer with the new **Dhivehi browser voice**.
 
@@ -163,7 +173,7 @@ Pin the extension. Open ChatGPT and use Writing studio (ލިޔުމުގެ މަރ�
  
 For 0.10.0 source builds, prepare the ONNX runtime and run `python tests/asr_export.py` with the pinned Python dependencies in `.github/workflows/ci.yml`. The recognition weights are built locally and packaged by CI.
 
-Run `python tests/voice_assets.py` before loading from source to prepare the bundled browser runtime. The release ZIP already includes it.
+Run `python tests/ocr_assets.py` and `python tests/voice_assets.py` before loading from source to prepare the bundled browser runtime. The release ZIP already includes it.
 
 Use Node 24 and Python 3.12. Run npm ci --prefix tests then npm test --prefix tests and python tests/check_package.py. Install Playwright with python -m pip install playwright and python -m playwright install chromium. Run python tests/test_extension.py for an isolated ChatGPT-shaped fixture. Test a real signed-in session separately before release.
 

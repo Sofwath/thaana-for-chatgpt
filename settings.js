@@ -16,7 +16,7 @@
       if (Object.prototype.hasOwnProperty.call(input, key) && typeof input[key] === 'boolean') value[key] = input[key];
     }
     if (typeof input.fontScale === 'number' && Number.isFinite(input.fontScale)) value.fontScale = Math.max(1, Math.min(1.3, input.fontScale));
-    if (['smart','fast','latin'].includes(input.typingMode)) value.typingMode = input.typingMode;
+    if (['smart','fast','latin','ghost'].includes(input.typingMode)) value.typingMode = input.typingMode;
     const overrides = input.dictionaryOverrides;
     if (overrides && typeof overrides === 'object' && !Array.isArray(overrides)) {
       for (const [key, text] of Object.entries(overrides).slice(0, 400)) {
@@ -58,6 +58,7 @@
     document.getElementById('latinOptions').hidden=prefs.typingMode!=='latin';
     select.disabled=!prefs.enabled || !prefs.suggestionsEnabled;
     document.getElementById("filiHelp").textContent=select.disabled ? "Turn on Dhivehi and Suggestions to use Fili." : {
+      ghost:"Type dvh rwj. Tab fills all suggested marks. Space accepts one word. Escape hides them.",
       latin:"Type Latin and English together. Tab accepts the preview. Try miadhu varah reethi or MVR 500.",
       standard:"Original suggestions · Fili off",
       smart:"One missing mark · ދިވހި → ދިވެހި",

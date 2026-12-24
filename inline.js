@@ -24,10 +24,11 @@
     row.setAttribute('aria-label','ބަސްތައް · Thaana suggestions');
     shadow.append(style,row);
     let composing=false,timer,active=null,dismissed=null;
-    let frame=0,undo=null;
+    let frame=0,undo=null,ink=null,accepted=0;
     function close(){
       cancelAnimationFrame(frame);
       frame=0;
+      ink?.remove();ink=null;
       host.remove();
       active=null;
     }
@@ -61,6 +62,7 @@
       if(!active)return;
       const box=active.box;
       if(!box.isConnected || document.activeElement!==box){close();return;}
+      ink?.position();
       const field=box.getBoundingClientRect();
       const form=box.closest('form,[data-testid="composer"]')?.getBoundingClientRect();
       const r=form && form.height>=field.height && form.height<=field.height+180 ? form : field;
@@ -98,11 +100,13 @@
         return false;
       }
       dismissed=read();
+      if(state.ghost && !automatic && word===state.ghost.value)accepted+=state.ghost.marks.length;
       if(!automatic && state.mode==='latin' && /^[a-z]{2,32}$/.test(prefix) && /^[ހ-ޱ]{2,36}$/u.test(word))
         remember(prefix,word);
       return true;
     }
     async function lookup(state) {
+      if(state.mode==='ghost')return FiliGhost.lookup(state);
       const raw=state.prefix;
       if(state.mode==='standard' || !/^[ހ-ޱ]{2,36}$/u.test(raw))return null;
       const before=state.left.slice(0,-raw.length);
@@ -135,6 +139,7 @@
         issue.end===state.left.slice(-180).trimEnd().length && ['tense','person'].includes(issue.kind));
       if(!list.length && !warning){close();return;}
       active=state;
+      if(state.ghost)ink=FiliGhost.draw(state);
       row.replaceChildren();
       for(const word of [...list,'×']){
         const button=document.createElement('button');
@@ -151,8 +156,8 @@
         }
         if(pick && word===pick){
           button.dataset.fili=state.mode;
-          const label=state.preview?.label || (state.mode==='smart'?'Smart Fili':'Fast Thaana');
-          button.title=label+' · Tab · Alt+1';
+          const label=state.ghost?'Fili Ghost · +'+state.ghost.marks.length:state.preview?.label || (state.mode==='smart'?'Smart Fili':'Fast Thaana');
+          button.title=state.ghost?'Tab fills all · Space fills last word · '+accepted+' marks accepted this session':label+' · Tab · Alt+1';
           button.setAttribute('aria-keyshortcuts','Tab Alt+1');
           button.style.cssText='background:#145c4b;color:white';
           const tag=document.createElement('small');
@@ -180,7 +185,7 @@
     document.addEventListener('focusout',()=>{undo=null;},true);
     document.addEventListener('input',()=>{undo=null;},true);
     document.addEventListener('selectionchange',()=>{if(undo && !same(undo.state,read()))undo=null;},true);
-    function schedule(){clearTimeout(timer);timer=setTimeout(refresh,40);}
+    function schedule(){if(active?.ghost && !same(active,read()))close();clearTimeout(timer);timer=setTimeout(refresh,40);}
     for(const name of ['input','selectionchange','focusin','focusout'])document.addEventListener(name,schedule,true);
     document.addEventListener('compositionstart',()=>{undo=null;composing=true;close();},true);
     document.addEventListener('compositionend',()=>{composing=false;schedule();},true);
@@ -193,6 +198,24 @@
         return;
       }
       const plain=!e.metaKey && !e.ctrlKey && !e.altKey && !e.shiftKey;
+      if(plain && mode()==='ghost' && e.cancelable && !e.defaultPrevented){
+        const last=undo;
+        undo=null;
+        if(e.key==='Backspace' && last && same(last.state,read()) && last.state.left.endsWith(last.value)){
+          if(accept({...last.state,prefix:last.value},last.raw,true)){
+            e.preventDefault();e.stopImmediatePropagation();return;
+          }
+        }
+        if(e.key===' ' && !e.repeat && active?.ghost?.current && host.style.visibility==='visible' && same(active,read())){
+          const raw=active.prefix.split(' ').at(-1), value=active.ghost.current;
+          if(accept({...active,prefix:raw},value+' ',true)){
+            accepted+=value.length-raw.length;
+            const after=read();
+            if(after && after.left.slice(-value.length-1,-1)===value)undo={state:after,raw,value:after.left.slice(-value.length-1)};
+            e.preventDefault();e.stopImmediatePropagation();return;
+          }
+        }
+      }
       if(plain && mode()==='latin' && auto() && !e.defaultPrevented && e.cancelable){
         const last=undo;
         undo=null;

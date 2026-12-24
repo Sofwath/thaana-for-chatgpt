@@ -785,7 +785,7 @@ class ExtensionIntegration(unittest.TestCase):
     def test_46_recording_suppresses_opt_in_and_masks_profile(self):
         self.update_settings(addReplyInstruction=True)
         self.page.locator('#thaana-tools-root .launcher').click()
-        expect(self.page.locator('.version')).to_have_text("v0.10.0")
+        expect(self.page.locator('.version')).to_have_text("v0.11.0")
         self.page.locator('.demo-switch').click()
         self.page.locator('.close').click()
         self.page.evaluate("""() => {
@@ -1512,6 +1512,101 @@ class ExtensionIntegration(unittest.TestCase):
         expect(box).to_have_text('ދިވެހި ރާއްޖެ')
         box.press('Control+z')
         expect(box).to_have_text('ދވހ ރއޖ')
+
+    def ghost(self,raw):
+        self.update_settings(typingMode='ghost')
+        self.page.wait_for_timeout(120)
+        box=self.page.locator('#prompt-textarea')
+        box.fill(raw)
+        expect(self.page.locator('#thaana-inline [data-fili=ghost]')).to_be_visible()
+        return box
+
+    def test_87_ghost_overlay(self):
+        box=self.ghost('ދވހ ރއޖ')
+        expect(box).to_have_text('ދވހ ރއޖ')
+        expect(self.page.locator('#thaana-ghost canvas')).to_have_count(6)
+        box.press('Tab')
+        expect(box).to_have_text('ދިވެހި ރާއްޖެ')
+        expect(self.page.locator('#thaana-ghost')).to_have_count(0)
+        box.press('Control+z')
+        expect(box).to_have_text('ދވހ ރއޖ')
+
+    def test_88_ghost_cancel(self):
+        box=self.ghost('ރއޖ')
+        box.press('Escape')
+        expect(self.page.locator('#thaana-ghost')).to_have_count(0)
+        expect(box).to_have_text('ރއޖ')
+
+    def test_89_ghost_space_undo(self):
+        box=self.ghost('ދވހ ރއޖ')
+        box.press('Space')
+        expect(box).to_have_text('ދވހ ރާއްޖެ')
+        box.press('Backspace')
+        expect(box).to_have_text('ދވހ ރއޖ')
+
+    def test_90_lens_text(self):
+        p=self.open_extension_page('lens.html')
+        p.click('#example')
+        expect(p.locator('#output')).to_have_value(re.compile('ސަރުކާރު'))
+        p.fill('#source','ދިވެހި 2026')
+        p.click('#latin')
+        expect(p.locator('#output')).to_have_value('dhivehi 2026')
+        p.click('#reset')
+        expect(p.locator('#output')).to_have_value('ދިވެހި 2026')
+
+    def lens_scan(self,lang,s):
+        import base64
+        p=self.open_extension_page('lens.html')
+        encoded=p.evaluate("""async s=>{
+          await document.fonts.load('48px Thaana');
+          const c=document.createElement('canvas');c.width=900;c.height=180;
+          const ctx=c.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,900,180);
+          ctx.font='48px Thaana, sans-serif';ctx.fillStyle='#000';ctx.textAlign='center';
+          ctx.direction='rtl';ctx.fillText(s,450,110);return c.toDataURL().split(',')[1]
+        }""",s)
+        p.set_input_files('#file',dict(name='notice.png',mimeType='image/png',buffer=base64.b64decode(encoded)))
+        p.select_option('#lang',lang)
+        p.check('#oneLine')
+        p.click('#scan')
+        expect(p.locator('#status')).to_contain_text('detected',timeout=30000)
+        return p
+
+    def test_91_lens_scan_export(self):
+        p=self.lens_scan('eng','Important announcement')
+        expect(p.locator('#source')).to_have_value('Important announcement')
+        p.click('#dv')
+        expect(p.locator('#output')).to_have_value('މުހިންމު އިޢުލާނެއް')
+        self.assertTrue(p.evaluate("document.querySelector('#original').toDataURL()!==document.querySelector('#edited').toDataURL()"))
+        with p.expect_download() as download:
+            p.click('#save')
+        self.assertEqual(download.value.suggested_filename,'Thaana-Lens.png')
+
+    def test_92_lens_dhivehi(self):
+        p=self.lens_scan('div','ދިވެހި ރާއްޖެ')
+        expect(p.locator('#source')).to_have_value(re.compile('ދިވެހި'))
+
+    def test_93_lens_draft(self):
+        p=self.open_extension_page('lens.html')
+        p.fill('#source','Welcome')
+        p.click('summary')
+        p.click('#draft')
+        expect(self.page.locator('#prompt-textarea')).to_contain_text('Welcome')
+        p.bring_to_front()
+        p.click('#pull')
+        expect(p.locator('#status')).to_contain_text('No matching')
+        self.page.locator('#assistant-message').evaluate('(e)=>e.textContent=JSON.stringify(["މަރުޙަބާ"])')
+        p.click('#pull')
+        expect(p.locator('#output')).to_have_value('މަރުޙަބާ')
+
+    def test_94_lens_preserves_existing_draft(self):
+        box=self.page.locator('#prompt-textarea')
+        box.fill('Keep this')
+        p=self.open_extension_page('lens.html')
+        p.fill('#source','Welcome')
+        p.click('summary')
+        p.click('#draft')
+        expect(p.locator('#status')).to_contain_text('No draft was overwritten')
+        expect(box).to_have_text('Keep this')
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

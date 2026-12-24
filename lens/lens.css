@@ -1,0 +1,15 @@
+@font-face{font-family:Thaana;src:url(../fonts/NotoSansThaana-Regular.ttf)}
+*{box-sizing:border-box}body{margin:0;background:#eef4f0;color:#173b33;font:15px/1.6 system-ui,sans-serif}
+main{margin:0 auto;width:min(1140px,96%);padding:26px 14px 64px}
+header,.tools,label{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+header{margin-bottom:28px}header strong{font-size:25px;letter-spacing:-1px}header img{width:36px}header small{margin-left:auto}
+[lang=dv]{font:23px Thaana;color:#13775c}button,.pick,select{font:600 14px system-ui;padding:11px 15px;color:inherit;border:1px solid #bcd4c8;border-radius:10px;background:white;cursor:pointer}
+button:hover,.pick:hover{border-color:#165b4b}.pick,#dv,#save,#draft{background:#155649;color:white}
+button:disabled{opacity:.5;cursor:default}.pick input{width:1px;position:absolute;opacity:0}.pick:focus-within{outline:3px solid #ac681e}
+#status{min-height:28px;font-weight:550}section,details{border-radius:20px;background:white;padding:20px;border:1px solid #d6e3db}
+.panes{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}h2{font-size:17px;display:flex;justify-content:space-between;margin:0 0 14px}
+textarea{font:19px/2 system-ui,Thaana;resize:vertical;width:100%;height:228px;border:1px solid #c8dcd2;border-radius:12px;padding:14px;margin-bottom:10px;unicode-bidi:plaintext}
+p{color:#43635c}summary{font-weight:650;cursor:pointer}#stage{position:relative;margin:auto auto 20px;cursor:crosshair;touch-action:none}canvas{width:100%;display:block}#edited{position:absolute;inset:0}
+input[type=range]{accent-color:#136652;width:200px}
+#draw[aria-pressed=true]{background:#15604e;color:white}
+@media(max-width:760px){.panes{grid-template-columns:1fr}main{padding:16px 6px}section{padding:12px}}

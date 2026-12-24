@@ -12,6 +12,12 @@
     if (message?.type !== 'FILI_PREDICT' || sender.id !== chrome.runtime.id ||
         !sender.tab || !/^https:\/\/(?:chatgpt\.com|chat\.openai\.com)\//.test(sender.url)) return false;
     const {mode, left, raw, right} = message;
+    if(mode==='ghost'){
+      if(typeof raw!=='string'||raw.length>295||typeof right!=='string'||right.length>36)return false;
+      pending ??= load().catch(error=>{pending=null;throw error;});
+      pending.then(engine=>reply(ThaanaCore.ghost(engine,raw,right))).catch(()=>reply(null));
+      return true;
+    }
     if (!['smart','fast'].includes(mode) || !raw ||
         ![left,raw,right].every(w => typeof w === 'string' && /^[ހ-ޱ]{0,36}$/u.test(w))) return false;
     pending ??= load().catch(error => { pending = null; throw error; });

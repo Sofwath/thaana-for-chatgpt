@@ -18,3 +18,6 @@ html[lang=dv] .version{margin-right:auto;margin-left:0}
 #latinOptions small{margin-inline-start:24px;color:#537167}
 #latinOptions button{margin:6px;padding:5px 10px;border-radius:8px;border:1px solid #bdd4c9;cursor:pointer}
 #learnedList{max-height:180px;overflow:auto}
+.lens-row{display:flex;gap:8px}
+.lens-row button{padding:9px 12px;color:#154e43;background:#edf6f1;border:1px solid #bed8cf;border-radius:11px;cursor:pointer;font:600 12px system-ui}
+.lens-row button:first-child{background:#154e43;color:white}

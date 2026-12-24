@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Thaana Lens</title><link rel="stylesheet" href="lens/lens.css">
+<script defer src="data.js"></script><script defer src="core/thaana.js"></script>
+<script defer src="lens/ocr/tesseract.min.js"></script><script defer src="lens/lens.js"></script></head>
+<body><main>
+<header><img src="icons/icon48.png" alt=""><strong>Thaana Lens</strong><span lang="dv">ތާނަ</span><small>0.11.0 · Local workspace</small></header>
+<div class="tools"><label class="pick">Open image<input type="file" id="file" accept="image/png,image/webp,image/jpeg"></label>
+<select id="lang" aria-label="Scan language"><option value="eng">English OCR</option><option value="div">Dhivehi OCR</option><option value="eng+div">Mixed OCR</option></select>
+<label><input id="oneLine" type="checkbox"> Single line</label><button id="scan" disabled>Scan image</button><button id="clear">Clear</button><button id="example">Try example</button></div>
+<p id="status" role="status">Paste text, choose an image, or select text on a webpage and right-click → Thaana Lens.</p>
+<section id="picture" hidden>
+<div id="stage"><canvas id="original"></canvas><canvas id="edited"></canvas></div>
+<div class="tools"><label>Original <input id="mix" aria-label="Reveal edited image" type="range" min="0" max="100" value="100"> Edited</label>
+<button id="draw">Draw a text box</button><button id="save">Save PNG</button></div>
+<p>Click a line to edit it. Replacement text uses a sampled background colour. Check photos and complex backgrounds before saving.</p>
+</section>
+<div class="panes">
+<section><h2>Original <span lang="dv">އަޞްލު</span></h2>
+<textarea id="source" dir="auto" spellcheck="false" maxlength="30000" placeholder="Type or paste text here"></textarea>
+<div class="tools"><button id="dv">Dhivehi</button><button id="en">English</button><button id="latin">Latin Dhivehi</button></div></section>
+<section><h2>Preview <span lang="dv">ލިޔުން</span></h2>
+<textarea id="output" dir="auto" spellcheck="false" maxlength="30000" placeholder="Edit the result here"></textarea>
+<div class="tools"><button id="copy">Copy</button><button id="read">Read in Dhivehi</button><button id="reset">Restore original</button></div></section>
+</div>
+<p>Latin Dhivehi changes the script. Dhivehi and English use exact glossary matches offline. Unmatched lines stay unchanged. Use one line per image box.</p>
+<details><summary>Translate more with ChatGPT</summary>
+<p>Review the original first. Only the text will be placed in an empty ChatGPT draft, which may sync with ChatGPT. You decide whether to send. Keep this Lens tab open.</p>
+<div class="tools"><select id="target" aria-label="Translation language"><option>Dhivehi in Thaana</option><option>English</option></select><button id="draft">Prepare draft</button><button id="pull">Import reply</button></div>
+<p>Open a blank ChatGPT chat in this window before preparing a draft. Import reads only the linked chat's latest answer. Check the translations before exporting.</p>
+</details></main></body></html>

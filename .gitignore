@@ -17,3 +17,4 @@ voice/recognition.onnx
 voice/recognition.json
 /full.onnx
 /.latin-cache/
+/lens/ocr/

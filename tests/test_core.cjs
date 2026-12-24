@@ -1,0 +1,31 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict');
+const fs=require('node:fs'),zlib=require('node:zlib');
+require('../fili/engine');
+const data=JSON.parse(zlib.gunzipSync(fs.readFileSync(__dirname+'/../fili/model.json.gz')));
+const engine=createFili(data);
+const {ghost,added,latin,glossary}=require('../core/thaana');
+test('short phrases produce marks at the original offsets',()=>{
+  const raw='ދވހ ރއޖ';
+  const result=ghost(engine,raw);
+  assert.equal(result.value,'ދިވެހި ރާއްޖެ');
+  assert.deepEqual(result.marks.map(m=>m.index),[0,1,2,4,5,6]);
+  assert.equal(ghost(engine,'މއދ ވރށ ރތ ދވހއ').value,'މިއަދު ވަރަށް ރީތި ދުވަހެއް');
+});
+test('manual marks and consonants survive predictions',()=>{
+  assert.equal(added('ދިވހ','ދިވެހި').length,2);
+  for(const s of ['ދަވެހި','ދިވެމި','ދިވެެހި','ދވހ'])assert.equal(added('ދިވހ',s),null);
+  assert.equal(ghost(engine,'ދިވެހި'),null);
+});
+test('no mixed identifiers, punctuation or overlong contexts',()=>{
+  for(const s of ['ރއޖ@gmail.com','42','ރއޖ\nރއޖ','ރއޖ '.repeat(8)+'ރއޖ'])assert.equal(ghost(engine,s),null);
+});
+test('Latin rendering retains surrounding text and numbers',()=>{
+  assert.equal(latin('ދިވެހި ރާއްޖެ 2026 / Zoom'),'dhivehi raajje 2026 / Zoom');
+});
+test('offline glossary only replaces complete known lines',()=>{
+  const t=glossary();
+  assert.equal(t('welcome','dv'),'މަރުޙަބާ');
+  assert.equal(t('މަރުޙަބާ','en'),'Welcome');
+  assert.equal(t('welcome back','dv'),'welcome back');
+});
