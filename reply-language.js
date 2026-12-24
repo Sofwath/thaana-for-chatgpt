@@ -160,6 +160,37 @@
     const listeners = [['focusin', focus], ['keydown', keydown], ['input', input], ['paste', paste], ['compositionstart', compositionStart], ['compositionend', compositionEnd]];
     for (const [name, listener] of listeners) (name==='keydown'?view:document).addEventListener(name, listener, true);
     return Object.freeze({
+      isRequestOnly(el) {
+        const r = inspect(el);
+        return r?.owned && value(el).trim() === r.text;
+      },
+      keepAsWritten(el) {
+        records.set(el,{snapshot:value(el),owned:false,suppressed:true});
+      },
+      clear() {
+        const el = config.getComposer();
+        if (!usable(el)) return;
+        const record = inspect(el);
+        if (!record?.owned) return;
+        const before = value(el);
+        let {start,end} = record;
+        const gap = field(el) ? '\n\n' : '\u00a0';
+        if (!start && before.startsWith(gap,end)) end += gap.length;
+        else if (end === before.length && before.slice(0,start).endsWith(gap)) start -= gap.length;
+        editing = true;
+        try {
+          if (field(el)) {
+            el.setRangeText('',start,end,'preserve');
+            el.dispatchEvent(new view.Event('input',{bubbles:true}));
+          } else {
+            el.focus();
+            select(el,start,end);
+            if (!document.execCommand('delete',false)) return warn(el);
+          }
+          records.delete(el);
+        } catch { warn(el); }
+        finally { editing = false; }
+      },
       sync(allowEmpty=true) {
         const element=config.getComposer();
         if(!allowEmpty && (!usable(element)||!value(element).trim()))return false;

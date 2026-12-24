@@ -8,6 +8,27 @@
   'use strict';
 
   const UI = Object.freeze({
+    "Good morning":"ބާއްޖަވެރި ހެނދުނެއް",
+    "Good afternoon":"ބާއްޖަވެރި މެންދުރެއް",
+    "Good evening":"ބާއްޖަވެރި ހަވީރެއް",
+    "Ready when you are.":"ތައްޔާރު.",
+    "What can I help you with today?":"މިއަދު ކޮން އެހީއެއް ބޭނުންވަނީ؟",
+    "Image library":"ފޮޓޯ ފޮތްޚާނާ",
+    "Add reference image":"ނަމޫނާ ފޮޓޯއެއް އިތުރުކުރޭ",
+    "Aspect ratio":"ދިގުމިނާއި ފުޅާމިނުގެ ނިސްބަތް",
+    "Create presentation":"ޕްރެޒެންޓޭޝަނެއް ހަދާ",
+    "Create document":"ލިޔުމެއް ހަދާ",
+    "View sources":"މަސްދަރުތައް ބަލާ",
+    "Search files":"ފައިލް ހޯދާ",
+    "Attach from library":"ފޮތްޚާނާއިން އިތުރުކުރޭ",
+    "Upload complete":"އަޕްލޯޑު ނިމިއްޖެ",
+    "Upload failed":"އަޕްލޯޑު ނުވޭ",
+    "File too large":"ފައިލް މާ ބޮޑު",
+    "Try again later":"ފަހުން އަލުން މަސައްކަތްކުރޭ",
+    "Stop reading":"ކިޔުން ހުއްޓާ",
+    "Start recording":"ރެކޯޑުކުރަން ފަށާ",
+    "Show more options":"އިތުރު އޮޕްޝަންތައް ދައްކާ",
+
     "What's on the agenda today?":"މިއަދު ކުރަން ރާވާފައިވަނީ ކޮންކަމެއްތަ؟",
     "What’s on the agenda today?":"މިއަދު ކުރަން ރާވާފައިވަނީ ކޮންކަމެއްތަ؟",
     "Dot":"ޑޮޓް",
@@ -303,7 +324,7 @@
 
   const INSTRUCTIONS = 'އެހެން ބަހަކުން ޖަވާބަށް ނޭދޭހާ ހިނދަކު، ފަސޭހަ ދިވެހިން ތާނައަކުރުން ޖަވާބުދީ. ނަންތައް، ކޯޑު، އަދަދުތަކާއި ލިންކްތައް ބަދަލުނުކުރާތި.';
 
-  globalThis.ThaanaData = Object.freeze({ VERSION: '0.3.1', UI, PROMPTS, INSTRUCTIONS });
+  globalThis.ThaanaData = Object.freeze({ VERSION: '0.5.0', UI, PROMPTS, INSTRUCTIONS });
 })();
 
 globalThis.localizeTools = enabled => {
@@ -321,7 +342,7 @@ globalThis.localizeTools = enabled => {
   "Open ChatGPT ↗": "ChatGPT ހުޅުވާ",
   "Your language. Your words.": "ތިބާގެ ބަސް",
   "Choose how ChatGPT looks, set your reply preference, and make the wording feel familiar.": "ފެންނާނެ ގޮތާއި ޖަވާބު ބޭނުންވާ ބަސް ހޮވާ.",
-  "v0.3.1 · Desktop extension": "ކޮމްޕިއުޓަރަށް · 0.3.1",
+  "v0.5.0 · Desktop extension": "ކޮމްޕިއުޓަރަށް · 0.5.0",
   "Changes save automatically and apply to open ChatGPT tabs.": "ބަދަލުތައް އޮޓޯއިން ރައްކާވެ، ހުޅުވާފައިވާ ޓެބްތަކަށް ހިނގާނެ.",
   "Switch off for English.": "އިނގިރޭސިއަށް ބަދަލުވުމަށް އޮފްކުރޭ.",
   "Use Dhivehi for recognized menus and controls.": "މެނޫތަކާއި ބަޓަންތައް ދިވެހިން ދައްކާ.",
@@ -349,7 +370,7 @@ globalThis.localizeTools = enabled => {
   "Made for ChatGPT web. Interface coverage depends on the page’s current design. This independent extension is not affiliated with or endorsed by OpenAI.": "މިއީ މިނިވަން އެކްސްޓެންޝަނެކެވެ. OpenAI އާ ގުޅުމެއް ނެތެވެ. ސައިޓަށް ގެންނަ ބަދަލުތަކުން ބައެއް ލަފްޒުތައް ތަރުޖަމާ ނުވެދާނެ.",
   "Privacy & permissions": "ސިއްރުކަމާއި ހުއްދަތައް"
 },
-    'Open Dhivehi tools':'ދިވެހި އެހީތައް ހުޅުވާ','Ask for Dhivehi replies':'ދިވެހިން ޖަވާބު އެދޭ',
+    'Writing studio':'ލިޔުމުގެ މަރުކަޒު','Convert, translate, write and export':'ތާނައަށް ބަދަލުކުރޭ، ތަރުޖަމާކުރޭ، އަދި ލިޔުން ނެރޭ', 'Open Dhivehi tools':'ދިވެހި އެހީތައް ހުޅުވާ','Ask for Dhivehi replies':'ދިވެހިން ޖަވާބު އެދޭ',
     'Translate the last reply':'ފަހު ޖަވާބު ތަރުޖަމާކުރޭ','Translate interface labels':'ބަޓަންތައް ދިވެހިކުރޭ',
     'Thaana typography':'ތާނަ އަކުރު','Dhivehi tools in your chat':'ދިވެހި އެހީތައް ދައްކާ','English hints':'އިނގިރޭސި ލަފްޒުތައް ދައްކާ',
     'Dhivehi text size':'އަކުރުގެ ސައިޒު','Export preferences':'ސެޓިންގްސް ނެރޭ','Import preferences':'ސެޓިންގްސް ގެނޭ',

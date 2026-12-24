@@ -1,4 +1,4 @@
-# Thaana for ChatGPT 0.3.1
+# Thaana for ChatGPT 0.5.0
 
 ## ދިވެހިން ލިޔަމާ
 
@@ -14,11 +14,11 @@ For a new installation, open chrome://extensions, enable Developer mode and choo
 
 The floating English or ދިވެހި button names the language you can switch to. The choice applies across tabs. Use the adjacent tools button for eight prompts, a writing pad with clickable keys, and reply tools. On the keyboard, hold Shift for the lower character. Type divehi for ދިވެހި and waharenq for އަހަރެން. The mapping follows https://learn.microsoft.com/en-us/globalization/keyboards/kbddiv1.html key by key. Pasting preserves the original script.
 
-Switch off Keyboard in the popup to write English prompts while requesting Thaana replies. Replies adds a visible language request when you start typing in the rich editor or focus a plain text field. Review it before sending. It becomes part of the chat when sent. English mode restores original site labels and typing and asks for English. Disable Replies and remove any existing request from your draft for standard ChatGPT behavior. Account preferences are optional and can conflict with switching.
+Switch off Keyboard in the popup to write English prompts while requesting Thaana replies. Replies adds a visible language request when you start typing in the rich editor or focus a plain text field. Review it before sending. It becomes part of the chat when sent. English mode restores original site labels and typing without adding a language instruction. Disable Replies and remove any existing request from your draft for standard ChatGPT behavior. Account preferences are optional and can conflict with switching.
 
 ## Coverage and privacy
 
-230 editable English labels are matched in recognized interface areas. Some setup text, errors, unknown labels and new site features may remain English. Existing conversations stay in their original language. To translate a previous answer use the translation action and send the prepared request. The model determines the wording and may not always follow the instruction.
+250 editable English labels are matched in recognized interface areas. Some setup text, errors, unknown labels and new site features may remain English. Existing conversations stay in their original language. To translate a previous answer use the translation action and send the prepared request. The model determines the wording and may not always follow the instruction.
 
 The extension processes visible page content and keyboard events locally on chatgpt.com and chat.openai.com. Only preferences and glossary overrides go to extension storage. No added API key, external translator or automatic submission. If input fails try the Write pad, copy your text and paste it into ChatGPT. Disable the extension and refresh to remove all tools. This is an independent project.
 
@@ -28,3 +28,18 @@ The extension processes visible page content and keyboard events locally on chat
 Open a new chat and collapse the sidebar. In the extension popup turn on Demo mode for this tab. It masks the left 60 CSS pixels and hides recognized profile, sidebar and starter elements. Some other home controls can also disappear. Turn off Demo mode or refresh to restore. Verify the recording preview in both languages. This is a visual aid, not a guarantee of privacy. Stop if the site opens a sidebar, suggestions, account details, or private files. Do not capture the full desktop.
 
 Test typing and clearing a draft before recording. The rich editor waits until typing starts, then inserts a visible reply request with a nonbreaking space. The ordinary textarea fallback uses line breaks. To omit requests entirely, disable Replies and clear the draft before filming.
+
+## Writing studio · Chrome 116 or later
+
+Pin the extension. Open ChatGPT and use Writing studio (ލިޔުމުގެ މަރުކަޒު) in the popup. Selecting a passage in ChatGPT and right-clicking it also opens the studio. Press Use selection to bring the selected text into the panel.
+
+- Write uses the ABC/Thaana button to toggle phonetic typing. This panel has its own temporary keyboard and language choices.
+- Latin → ތާނަ suggests spelling locally with a small word list and rules. Try dhivehi raajje. Review unfamiliar words and mixed English carefully. Edit the output directly.
+- AI tools prepares an editable prompt. Choose a task, enter your content, then add the preview to an empty ChatGPT draft and review it. Press Send yourself. Attach any image or scan in ChatGPT. Generation and recognition depend on the host model and account.
+- Copy, DOCX, PDF and TXT use the visible output, including the prompt in AI tools. To export an answer, select it and import it into Write. PDF uses the print dialog. Choose Save as PDF and disable browser headers and footers. DOCX requests Noto Sans Thaana, so install the included font if Word lacks it.
+- The studio keeps text in memory while open. Closing the panel can discard it. Save your work first. A window-wide side panel can remain visible when changing tabs. Check the active chat before inserting.
+- Permissions added for the side panel and selection context menu. ChatGPT origin access is unchanged. Text sent to the website via the draft button is subject to the site's data handling.
+
+## Development
+
+Use Node 24 and Python 3.12. Run npm ci --prefix tests then npm test --prefix tests and python tests/check_package.py. Install Playwright with python -m pip install playwright and python -m playwright install chromium. Run python tests/test_extension.py for an isolated ChatGPT-shaped fixture. Test a real signed-in session separately before release.

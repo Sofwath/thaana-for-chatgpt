@@ -64,6 +64,14 @@
       await checkTab();
     } catch { feedback('Could not save the setting. Please try again.', true); }
   });
+  $('open-studio').onclick = async () => {
+    try {
+      await chrome.sidePanel.open({windowId: currentTab.windowId});
+      window.close();
+    } catch {
+      feedback('Open ChatGPT in Chrome 116+ and try again.', true);
+    }
+  };
   $('open-tools').addEventListener('click', async () => {
     try {
       const current = await ThaanaSettings.read();

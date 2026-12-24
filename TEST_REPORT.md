@@ -1,29 +1,14 @@
-# Thaana for ChatGPT v0.3.1 | Test report
+# Thaana for ChatGPT 0.5.0 beta
 
-69 passed. 24 browser tests remain unrun. No live ChatGPT session was used.
+## Run results
 
-The new simulated test exercises beforeinput typing and manual conversion on the writing pad. Live desktop Chrome behavior remains unconfirmed.
+- 69 JavaScript tests passed under Node 24 with jsdom. Includes 29 DOM integration checks and 40 settings, keyboard and reply checks. The studio tests cover all 11 bilingual prompts, keeping edits, protecting existing drafts, switching languages, copying and preparing downloads.
+- 5 Python package checks passed. These check the manifest and permissions, local assets, page wiring, font and icon presence, and JavaScript syntax.
+- A separately generated DOCX passed ZIP integrity validation and reopened with python-docx with its two lines of mixed-script text unchanged. Visual Word rendering remains unverified.
+- The standalone preview passed a separate jsdom conversion smoke test. The packaged files were checked for common secret patterns and workspace paths.
 
-Added a settings direction, connection status, image menu translation and English restoration test.
+## Outstanding
 
-Rich-editor spacing after clearing, empty language switches, heading translation, placeholder state and tab demo flag covered. CSS layout, live placeholders, profile masking and actual response language need visual checks.
+The local browser launcher was missing its target binary. Chrome for Testing 159 was also tried and exited before startup because the environment denied a process singleton socket. No browser test passed or failed at the assertion level. Local browser execution is unavailable. Check the GitHub Actions run for this exact commit for the browser results. The release gate requires every browser case to pass. Tests use a fixture, never an authenticated ChatGPT account.
 
-## Automated coverage
-
-- 11 settings tests cover defaults, persistence, malformed imports, queued changes and recovery.
-- 24 simulated page tests cover label restoration, protected content, glossary edits, popup and options, toolbar, draft insertion, keyboard scope and switching both ways while preserving a question.
-- 14 keyboard tests cover phonetic keys, Shift, punctuation, shortcuts, selections, native script, composition and insertion failures.
-- 15 reply tests cover visible instructions, selection preservation, user edits, repeated drafts, rich text simulation, failure handling and no automatic submission.
-- 5 package checks cover the manifest, local assets, HTML wiring, permissions and JavaScript syntax.
-
-The first run hit a missing glossary object while waiting for asynchronous fixture storage. The test now waits for the object and both edits. All assertions passed on rerun.
-
-## Remaining checks
-
-Chrome for Testing failed to create a process socket in the workspace. Native editing, undo, live composer compatibility, rendering and clipboard access remain unverified. The simulated tests use jsdom and mocked browser APIs. No native linguistic review or model quality evaluation was performed.
-
-After loading, try typing divehi in a new chat. Confirm ދިވެހި appears with one visible language request. Switch to English and confirm only the request changes. Switch back, send a question and check the answer. Test again after clearing the draft and with a link or code block.
-
-## Reproduce
-
-From tests run npm ci then npm test. Run python3 tests/check_package.py from the extension directory. The archive includes tests/RESULTS.txt and tests/test_extension.py for browser testing.
+Before release, check a clean Chrome profile and an upgrade from 0.3.1. Verify panel opening, selection import, keyboard shortcuts, contenteditable draft switching, Print to PDF, real downloads, narrow layouts, both themes and demo privacy. Test real ChatGPT replies, image prompts and scans separately. Have native speakers review interface wording, transliteration suggestions and generated answers. No model accuracy claims are made.

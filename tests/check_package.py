@@ -55,7 +55,7 @@ class PackageChecks(unittest.TestCase):
 
     def test_permissions_and_remote_code_boundary(self):
         manifest = json.loads((ROOT / 'manifest.json').read_text())
-        self.assertEqual(set(manifest['permissions']), {'storage', 'activeTab'})
+        self.assertEqual(set(manifest['permissions']), {'storage', 'activeTab', 'sidePanel', 'contextMenus'})
         hosts = {'https://chatgpt.com/*', 'https://chat.openai.com/*'}
         self.assertEqual(set(manifest['host_permissions']), hosts)
         self.assertNotIn('externally_connectable', manifest)

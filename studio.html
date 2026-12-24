@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="dv" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Thaana · Writing studio</title>
+<link rel="stylesheet" href="studio.css">
+<script defer src="settings.js"></script>
+<script defer src="keyboard.js"></script>
+<script defer src="language.js"></script>
+<script defer src="export.js"></script>
+<script defer src="studio.js"></script>
+</head>
+<body>
+<header><img src="icons/icon48.png" width="34" alt=""><b>THAANA</b><button id="lang">English</button></header>
+<main>
+<h1 id="heading"></h1>
+<nav><button id="write"></button><button id="convert"></button><button id="assist"></button></nav>
+<section id="tools">
+<select id="task"></select>
+<div id="letter" hidden>
+<input id="to" dir="auto"><input id="from" dir="auto"><input id="subject" dir="auto">
+</div>
+<div id="visual" hidden>
+<select id="ratio"><option>1:1</option><option>16:9</option><option>9:16</option><option>4:5</option></select>
+<select id="style"></select>
+</div>
+</section>
+<p id="hint"></p>
+<div class="row"><label for="source" id="label"></label><button id="keyboard" aria-pressed="false"></button></div>
+<textarea dir="auto" id="source" rows="5" maxlength="14500"></textarea>
+<div class="row"><button id="selection"></button><button id="reset"></button></div>
+<details id="dictionary" hidden><summary id="vocab"></summary><input id="search" type="search" dir="auto"><div id="matches"></div></details>
+<div id="review">
+<label for="output" id="result"></label>
+<textarea dir="auto" id="output" rows="5" maxlength="16000"></textarea>
+<button id="refresh" hidden>އަލުން ހަދާ · Refresh</button>
+</div>
+<p id="notice" role="status"></p>
+<div class="row"><button class="primary" id="insert"></button><button id="copy"></button></div>
+<footer><button id="docx">DOCX</button><button id="pdf">PDF</button><button id="txt">TXT</button></footer>
+<p id="privacy"></p>
+</main>
+<article dir="auto" id="paper"></article>
+</body></html>

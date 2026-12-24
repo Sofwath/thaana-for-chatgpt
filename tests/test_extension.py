@@ -117,7 +117,7 @@ class ExtensionIntegration(unittest.TestCase):
 
     def open_options(self):
         page = self.open_extension_page("options.html")
-        expect(page.locator("#glossary-count")).to_contain_text("interface labels")
+        expect(page.locator("#glossary-count")).to_contain_text(re.compile("ލަފްޒުތައް|interface labels"))
         return page
 
     def test_01_translation_preserves_messages_code_and_chat_titles(self):
@@ -206,7 +206,9 @@ class ExtensionIntegration(unittest.TestCase):
         expect(self.page.locator("#settings-button span")).to_have_text(custom)
         self.assertEqual(self.page.locator("#english-answer").inner_text(), "Settings")
         self.update_settings(dictionaryOverrides={"Settings": '<img src=x onerror="window.injected=true">ތަޖުރިބާ'})
-        self.page.wait_for_timeout(200)
+        expect(self.page.locator("#settings-button span")).to_have_text(
+            '<img src=x onerror="window.injected=true">ތަޖުރިބާ'
+        )
         self.assertEqual(self.page.locator("#settings-button img").count(), 0)
         self.assertFalse(self.page.evaluate("Boolean(window.injected)"))
         self.update_settings(dictionaryOverrides={})
@@ -235,7 +237,7 @@ class ExtensionIntegration(unittest.TestCase):
     def test_10_minimal_permissions_and_no_external_requests(self):
         manifest = json.loads((ROOT / "manifest.json").read_text(encoding="utf-8"))
         self.assertEqual(manifest["manifest_version"], 3)
-        self.assertLessEqual(set(manifest.get("permissions", [])), {"storage", "activeTab", "clipboardWrite"})
+        self.assertLessEqual(set(manifest.get("permissions", [])), {"storage", "activeTab", "sidePanel", "contextMenus"})
         expected_hosts = {"https://chatgpt.com/*", "https://chat.openai.com/*"}
         self.assertLessEqual(set(manifest.get("host_permissions", [])), expected_hosts)
         for registration in manifest["content_scripts"]:
@@ -341,12 +343,12 @@ class ExtensionIntegration(unittest.TestCase):
     def test_17_popup_language_controls_append_drafts_without_sending(self):
         self.page.locator("#prompt-textarea").fill("Original draft stays.")
         popup = self.open_extension_page("popup.html", background=True)
-        expect(popup.locator("#status-text")).to_contain_text("Connected to ChatGPT")
+        expect(popup.locator("#connection-status")).to_have_attribute("data-connected","true")
         popup.locator("#add-instruction").click()
         expect(popup.locator("#feedback")).to_contain_text("Added to your ChatGPT draft")
         first = self.page.locator("#prompt-textarea").inner_text()
         self.assertTrue(first.startswith("Original draft stays."))
-        self.assertIn("Dhivehi", first)
+        self.assertIn("ދިވެހިން", first)
         popup.locator("#translate-reply").click()
         expect(self.page.locator("#prompt-textarea")).to_contain_text("Translate your last reply")
         self.assertEqual(self.page.evaluate("fixture.submits"), 0)
@@ -381,7 +383,7 @@ class ExtensionIntegration(unittest.TestCase):
         draft = "Unchanged draft before prompt."
         self.page.locator("#prompt-textarea").fill(draft)
         panel.locator(".prompt").first.click()
-        expect(panel.locator(".notice")).to_contain_text("Added to your draft")
+        expect(panel.locator(".notice")).to_contain_text("ސުވާލަށް އިތުރުކޮށްފި")
         contents = self.page.locator("#prompt-textarea").inner_text()
         self.assertTrue(contents.startswith(draft), contents)
         self.assertRegex(contents, THAANA)
@@ -411,7 +413,7 @@ class ExtensionIntegration(unittest.TestCase):
             const selection = window.getSelection();
             selection.removeAllRanges(); selection.addRange(range);
         }""")
-        composer.press_sequentially("di")
+        self.page.keyboard.type("di")
         expect(composer).to_have_text("before ދި after")
         expect(composer.locator("strong")).to_have_text("before ")
         expect(composer.locator("em")).to_have_text(" after")
@@ -419,7 +421,10 @@ class ExtensionIntegration(unittest.TestCase):
 
     def test_22_keyboard_toggle_and_english_mode_restore_english_input(self):
         self.message({"type": "THAANA_TOGGLE_PANEL"})
-        toggle = self.page.locator("#thaana-tools-root .keyboard-toggle").first
+        panel = self.page.locator("#thaana-tools-root .panel")
+        panel.get_by_role("tab").nth(1).click()
+        toggle = panel.locator(".keyboard-toggle")
+        expect(toggle).to_be_visible()
         expect(toggle).to_have_attribute("aria-pressed", "true")
         toggle.click()
         expect(toggle).to_have_attribute("aria-pressed", "false")
@@ -478,6 +483,20 @@ class ExtensionIntegration(unittest.TestCase):
         self.assertEqual(self.page.evaluate("fixture.submits"), 0)
         self.assertEqual(self.errors, [])
 
+
+    def test_25_studio_preview_and_docx(self):
+        page = self.open_extension_page("studio.html")
+        page.set_viewport_size({"width": 340, "height": 800})
+        page.locator("#convert").click()
+        page.locator("#source").fill("dhivehi raajje")
+        expect(page.locator("#output")).to_have_value("ދިވެހި ރާއްޖެ")
+        self.assertTrue(page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
+        with page.expect_download() as event:
+            page.locator("#docx").click()
+        import zipfile
+        with zipfile.ZipFile(event.value.path()) as archive:
+            self.assertIsNone(archive.testzip())
+            self.assertIn("ދިވެހި", archive.read("word/document.xml").decode())
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

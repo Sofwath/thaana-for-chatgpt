@@ -14,7 +14,7 @@ const { JSDOM, VirtualConsole } = require('jsdom');
 
 const ROOT = path.resolve(__dirname, '..');
 const fixture = fs.readFileSync(path.join(__dirname, 'chatgpt-fixture.html'), 'utf8');
-const scripts = new Map(['data.js', 'settings.js', 'keyboard.js', 'reply-language.js', 'content.js', 'popup.js', 'options.js'].map(name => [name, fs.readFileSync(path.join(ROOT, name), 'utf8')]));
+const scripts = new Map(['data.js', 'settings.js', 'keyboard.js', 'reply-language.js', 'content.js', 'popup.js', 'options.js', 'language.js', 'export.js', 'studio.js'].map(name => [name, fs.readFileSync(path.join(ROOT, name), 'utf8')]));
 const extensionId = 'thaana-test-extension';
 const THAANA = /[\u0780-\u07bf]/u;
 const delay = milliseconds => new Promise(resolve => setTimeout(resolve, milliseconds));
@@ -87,6 +87,7 @@ function environment(t) {
     };
     Object.defineProperty(window.navigator, 'clipboard', { configurable: true, value: { writeText: async value => { env.copyRequests.push(value); } } });
     window.Blob = globalThis.Blob;
+    window.TextEncoder = globalThis.TextEncoder;
     window.URL.createObjectURL = blob => {
       const value = `blob:thaana-${env.objectUrls.size}`;
       env.objectUrls.set(value, blob);
@@ -481,10 +482,10 @@ test('switch both ways with a real draft and one visible reply request',async t=
   for(const key of 'divehi')keydown(w,box,key);
   assert.equal(box.value,w.ThaanaReplies.TEXT.dv+'\n\nދިވެހި');
   shadow.querySelector('.language-toggle').click();
-  await until(()=>box.value===w.ThaanaReplies.TEXT.en+'\n\nދިވެހި','English request');
+  await until(()=>box.value==='ދިވެހި','Clean English mode');
   assert.equal(keydown(w,box,'d').defaultPrevented,false);
   shadow.querySelector('.language-toggle').click();
-  await until(()=>box.value===w.ThaanaReplies.TEXT.dv+'\n\nދިވެހި','Thaana request');
+  await until(()=>box.value==='ދިވެހި\n\n'+w.ThaanaReplies.TEXT.dv,'Thaana request');
   assert.equal(w.fixture.submits,0);
 });
 
@@ -532,4 +533,83 @@ test('demo mode is per tab, survives language switch, and placeholder state foll
  assert.ok(d.documentElement.hasAttribute('data-thaana-demo'));
  assert.equal((await env.send({type:'THAANA_DEMO',enabled:false})).demo,false);
  assert.equal(hint.textContent,'Ask ChatGPT');
+});
+
+async function studio(env) {
+  const w=env.dom(fs.readFileSync(path.join(ROOT,'studio.html'),'utf8'),
+    'chrome-extension://'+extensionId+'/studio.html',['settings.js','keyboard.js','language.js','export.js','studio.js']);
+  await delay(10);
+  const el=id=>w.document.getElementById(id);
+  const input=(id,value)=>{el(id).value=value;el(id).dispatchEvent(new w.Event('input'));};
+  return {w,el,input};
+}
+
+test('Studio converts Latin words locally, protects identifiers and leaves the source untouched',async t=>{
+  const env=environment(t), {el,input}=await studio(env);
+  el('convert').click();
+  const original='dhivehi raajje kihineh shukuriyyaa maruhabaa https://example.com/test a@b.com ID_22 ChatGPT';
+  input('source',original);
+  assert.equal(el('output').value,'ދިވެހި ރާއްޖެ ކިހިނެއް ޝުކުރިއްޔާ މަރުޙަބާ https://example.com/test a@b.com ID_22 ChatGPT');
+  assert.equal(el('source').value,original);
+  input('search','maruhabaa');
+  assert.equal(el('matches').children.length,1);
+  assert.deepEqual(env.errors,[]);
+});
+
+test('Studio English translation remains unmodified on refocus and cannot overwrite drafts',async t=>{
+  const env=environment(t);
+  env.storage.thaanaSettings.replyLanguageEnabled=true;
+  const chat=await env.chat(), box=textareaComposer(chat);
+  box.focus();
+  const {el,input}=await studio(env);
+  el('lang').click(); el('assist').click(); input('task','en'); input('source','ދިވެހި');
+  await el('insert').onclick();
+  box.blur(); box.focus();
+  assert.equal(box.value,el('output').value);
+  assert.match(box.value,/Translate into English/);
+  input('source','Another request');
+  await el('insert').onclick();
+  assert.doesNotMatch(box.value,/Another request/);
+  assert.equal(chat.fixture.submits,0);
+  assert.deepEqual(env.errors,[]);
+});
+
+test('Studio letter preview, editing, language switching, local downloads and copying',async t=>{
+  const env=environment(t),{el,input}=await studio(env);
+  el('assist').click(); input('task','letter');input('to','Council');input('source','Bid');
+  assert.match(el('output').value,/ލިބޭ ފަރާތް — Council/);
+  input('output','ތާނަ & <test>');input('source','Edited');
+  el('lang').click();
+  assert.equal(el('write').textContent,'Write');
+  await el('copy').onclick();await el('txt').onclick();await el('docx').onclick();
+  assert.deepEqual(env.copyRequests,['ތާނަ & <test>']);
+  assert.equal(await env.downloads[0].blob.text(),'ތާނަ & <test>');
+  assert.match(await env.downloads[1].blob.text(),/ތާނަ.*&amp; &lt;test&gt;/);
+  assert.ok(!JSON.stringify(env.storage).includes('Council'));
+  assert.deepEqual(env.errors,[]);
+});
+
+test('Counts translate dynamically only on interface labels',async t=>{
+  const env=environment(t),w=await env.chat(), el=w.document.createElement('button');
+  w.document.body.append(el);el.textContent='3 files attached';
+  await until(()=>THAANA.test(el.textContent),'count translation');
+  el.textContent='12 sources';
+  await until(()=>THAANA.test(el.textContent) && el.textContent.includes('12'),'new count');
+  await env.set({enabled:false});
+  await until(()=>el.textContent==='12 sources','restore latest count');
+});
+
+test('Every task prepares a local Thaana or English prompt and preserves source',async t=>{
+  const env=environment(t),{el,input,w}=await studio(env);
+  el('assist').click();
+  input('source','ID 132 <x>');
+  for (const key of Object.keys(w.StudioLanguage.tasks)) {
+    input('task',key);
+    assert.match(el('output').value,THAANA);
+    el('lang').click();
+    assert.match(el('output').value,/^[A-Z]/);
+    assert.ok(el('output').value.endsWith('ID 132 <x>'));
+    el('lang').click();
+  }
+  assert.deepEqual(env.errors,[]);
 });

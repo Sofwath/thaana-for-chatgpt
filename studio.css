@@ -1,0 +1,32 @@
+@font-face{font-family:Thaana;src:url(fonts/NotoSansThaana-Regular.ttf)}
+*{box-sizing:border-box}
+body{--ink:#143e35;--accent:#116654;--line:#cbded5;--bg:#f5f8f5;--surface:white;--muted:#4c6b60;background:var(--bg);color:var(--ink);font:14px/1.65 system-ui,Thaana,sans-serif;margin:0}
+:lang(dv){line-height:1.95}
+header,nav,.row,footer,#visual{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+header{padding:14px 5%;background:var(--surface);border-bottom:1px solid var(--line);letter-spacing:2px;direction:ltr}
+header button{margin-left:auto}
+main{max-width:700px;margin:auto;padding:14px 5%}
+h1{font-size:23px;letter-spacing:-.3px;margin:0 0 12px}
+button,input,textarea,select{font:inherit;color:inherit;border-radius:10px;border:1px solid var(--line);background:var(--surface);padding:7px 10px;min-width:0}
+button,summary,select{cursor:pointer}
+button{font-size:13px;min-height:36px}
+button:hover,summary:hover{border-color:var(--accent);color:var(--accent)}
+:focus-visible{outline:2px solid #39ab8b;outline-offset:2px}
+nav{border-radius:14px;background:var(--line);padding:4px;margin-bottom:14px}
+nav button{background:none;border:none;flex:1;padding:6px 2px}
+nav [aria-pressed=true]{background:var(--surface);box-shadow:0 1px 4px #0001}
+input,textarea,select{width:100%;display:block;margin:6px 0}
+textarea{resize:vertical;font-size:16px;line-height:1.85;padding:12px}
+.row{justify-content:space-between}
+.primary,.primary:hover,#keyboard[aria-pressed=true]{background:#106652;color:white;border-color:transparent}
+.primary{flex:1;font-weight:600}
+p,details{font-size:13px;color:var(--muted);margin:10px 0}
+#review,footer{margin-top:16px}
+footer button,#visual select{flex:1}
+#matches{max-height:155px;overflow:auto}
+#matches div{display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding:4px}
+#notice{color:var(--accent);font-weight:bold;white-space:pre-wrap}
+#paper,[hidden]{display:none!important}
+@media(prefers-color-scheme:dark){body{--ink:#e5faf1;--line:#344d47;--surface:#20322e;--bg:#14231f;--muted:#bbd1c8;--accent:#87dfc2;color-scheme:dark}}
+@page{size:A4;margin:22mm}
+@media print{header,main{display:none}body{background:white;color:black}#paper{display:block!important;white-space:pre-wrap;overflow-wrap:anywhere;unicode-bidi:plaintext;font:13pt/2 Thaana,Arial,sans-serif}}

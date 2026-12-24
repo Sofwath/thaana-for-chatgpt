@@ -116,6 +116,18 @@
     }
   }
 
+  function lookup(key) {
+    const exact = dictionary.get(key) || dictionary.get(key.replaceAll('’', "'").replace(/…$/, '...'));
+    if (exact) return exact;
+    const count = key.match(/^(\d+) (files? attached|sources?|results?|images?)$/i);
+    if (count) {
+      const unit = count[2].toLowerCase().split(' ')[0].replace(/s$/, '');
+      return {file:'އެޓޭޗްކުރެވިފައިވާ ފައިލް',source:'މަސްދަރު',result:'ނަތީޖާ',image:'ފޮޓޯ'}[unit] + ' ' + count[1];
+    }
+    const time = key.match(/^Thought for (\d+) (seconds?|minutes?)$/);
+    if (time) return (time[2].startsWith('s')?'ސިކުންތު':'މިނެޓު') + ' ' + time[1] + ' ވަންދެން ވިސްނި';
+  }
+
   function translateText(node) {
     const el = node.parentElement;
     const previous = textChanges.get(node);
@@ -129,7 +141,7 @@
     if (previous) textChanges.delete(node);
     const source = node.data;
     const key = labelKey(source);
-    const translated = dictionary.get(key);
+    const translated = lookup(key);
     if (!translated || translated === key) { if (previous) releaseLabel(el); return; }
     const leading = source.match(/^\s*/u)?.[0] || "";
     const trailing = source.match(/\s*$/u)?.[0] || "";
@@ -151,7 +163,7 @@
       const current = el.getAttribute(name);
       if (previous && current === previous.written) continue;
       if (previous) records.delete(name);
-      const translated = dictionary.get(labelKey(current));
+      const translated = lookup(labelKey(current));
       if (!translated || translated === current) continue;
       const written = name === "title" && options.showEnglishHints ? `${translated} · ${current}` : translated;
       let changes = attrChanges.get(el);
@@ -347,6 +359,7 @@
   const draftText = (el) => el instanceof HTMLTextAreaElement || el instanceof HTMLInputElement ? el.value : el.innerText;
   const comparable = (text) => String(text).replace(/\s+/gu, " ").trim();
 
+  let studioDraft = false;
   async function insertDraft(text) {
     if (typeof text !== "string" || !text.trim() || text.length > 16000) return { ok: false, error: "Choose a message between 1 and 16,000 characters." };
     const composer = getComposer();
@@ -360,7 +373,7 @@
     try {
       if (composer instanceof HTMLTextAreaElement || composer instanceof HTMLInputElement) {
         composer.setSelectionRange(composer.value.length, composer.value.length);
-        edited = document.execCommand("insertText", false, addition);
+        edited = document.execCommand?.("insertText", false, addition);
         if (!edited && composer.value === before) {
           const prototype = composer instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
           Object.getOwnPropertyDescriptor(prototype, "value").set.call(composer, before + addition);
@@ -374,7 +387,7 @@
         range.collapse(false);
         selection.removeAllRanges();
         selection.addRange(range);
-        edited = document.execCommand("insertText", false, addition);
+        edited = document.execCommand?.("insertText", false, addition);
       }
     } catch (_) { return { ok: false, error: "The message box could not accept text. Copy this draft and paste it yourself." }; }
     // A timer also completes for background tabs, where animation frames pause.
@@ -630,7 +643,8 @@
     const previous=options;
     options = Settings.normalize(next);
     if(options.showToolbar){createPanel();renderMode();}else removePanel();
-    if(previous && options.replyLanguageEnabled && (previous.enabled!==options.enabled || !previous.replyLanguageEnabled)) replies?.sync(false);
+    if(!options.enabled || !options.replyLanguageEnabled) replies?.clear();
+    else if(previous && options.replyLanguageEnabled && (previous.enabled!==options.enabled || !previous.replyLanguageEnabled)) replies?.sync(false);
     dictionary = new Map(Object.entries({ ...Data.UI, ...options.dictionaryOverrides }).map(([key, value]) => [labelKey(key), value]));
     if (options.enabled) {
       document.documentElement.style.setProperty("--thaana-font-scale", String(options.fontScale));
@@ -679,7 +693,7 @@
     const onFailure=message=>{
       if(panel){panel.hidden=false;panelIsOpen=true;status(message,true);}
     };
-    replies=ThaanaReplies.attach(document,{resolveTarget,getComposer,onFailure,getMode:()=>options.enabled?"dv":"en",isEnabled:()=>options.replyLanguageEnabled});
+    replies=ThaanaReplies.attach(document,{resolveTarget,getComposer,onFailure,getMode:()=>options.enabled?"dv":"en",isEnabled:()=>!studioDraft && options.enabled && options.replyLanguageEnabled});
     ThaanaKeyboard.attach(window,{onFailure,isEnabled:()=>options.enabled&&options.keyboardEnabled,
       resolveTarget:event=>event.composedPath()[0]===rootHost?.shadowRoot.querySelector(".scratch")?event.composedPath()[0]:resolveTarget(event)});
     chrome.storage.onChanged.addListener((changes, area) => {
@@ -699,6 +713,22 @@
           applySettings(latest);
           respond({ok:panelToggle()});
         }).catch(() => respond({ ok: false, error: "Could not load preferences. Please try again." }));
+        return true;
+      }
+      if (message.type === "THAANA_SELECTION") {
+        respond({text:window.getSelection()?.toString() || ''});
+        return false;
+      }
+      if (message.type === "STUDIO_DRAFT") {
+        const box = getComposer();
+        if (box && replies?.isRequestOnly(box)) replies.clear();
+        if (studioDraft || !box || draftText(box).trim()) { respond({ok:false}); return false; }
+        studioDraft = true;
+        insertDraft(message.text).then(result => {
+          if (result.ok) replies?.keepAsWritten(box);
+          respond(result);
+        }).catch(() => respond({ok:false}))
+          .finally(() => { studioDraft = false; });
         return true;
       }
       if (message.type === "THAANA_INSERT_TEXT") {
