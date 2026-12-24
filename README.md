@@ -8,7 +8,7 @@ Enable Dhivehi and Suggestions in the popup. Under Typing mode, choose **Smart L
 
 * Try `miyadhu varahh reethi dhuvaheh` or `maadhama 10 gai Zoom meeting eh onnaane`. The green preview covers up to nine words on the same line. Click it or press Tab to apply. Escape dismisses it. Option/Alt + 1–3 accepts visible numbered choices. Your usual Undo shortcut reverses an accepted edit.
 * Try `MVR 500.25`, `USD 10.05`, `1,000` or `10%`. Review before using. These are suggested readings for unsigned values up to 999,999.99. Long IDs, leading zeroes, dates and invalid grouping are excluded.
-* Try `ރއޖ` or `ދިވެެހި` with a Thaana keyboard. Fast Thaana can still suggest missing marks and repeated marks on known spellings.
+* Try `ދވހ ރއޖ` for a two-word preview, `ރއޖ` or `ދިވެެހި` with a Thaana keyboard. Fast Thaana can still suggest missing marks and repeated marks on known spellings.
 * **Correct common words on Space** is optional. Only a small set of common spellings such as `miadhu` and `dhivehi` qualify. Immediately press Backspace to restore the Latin spelling. Escape before Space prevents a correction.
 * **Remember accepted words locally** is optional. It stores up to 200 explicitly accepted single-word mappings in this Chrome profile. Review or remove them in Options → Smart Latin → Saved choices. Disabling learning pauses use and saving. It does not erase entries. Demo Mode hides personal choices and suspends learning and Space corrections. Manual spelling-list choices take priority.
 

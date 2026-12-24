@@ -68,12 +68,12 @@ globalThis.SmartLatin=(()=>{
     }
     // Only edit a contiguous suffix. Never include punctuation, addresses or markup.
     const punctuation=left.match(/[?!.،,؟]$/u)?.[0]||'';
-    const tail=left.slice(0,left.length-punctuation.length).split(/[\r\n]/).at(-1).replaceAll('\u00a0',' ').split(' ').slice(-9);
+    const tail=left.slice(0,left.length-punctuation.length).split(/[\r\n]/).at(-1).split(/[ \u00a0]/u).slice(-9);
     let i=tail.length;
     while(i>0 && /^[a-zA-Zހ-ޱ0-9]{1,36}$/u.test(tail[i-1]))i--;
     const raw=tail.slice(i).join(' ');
     if(!raw || !/[a-z]$/u.test(raw))return null;
-    let value=convert(raw,personal);
+    const value=convert(raw,personal);
     if(value===raw)return null;
     const ending=punctuation==='?' && /[ހ-ޱ]$/.test(value)?'؟':punctuation;
     return {raw:left.slice(-raw.length-punctuation.length),value:value+ending,label:'Smart Latin',

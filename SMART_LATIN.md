@@ -17,3 +17,11 @@ This measures the two converters on a subset of news titles. It does not estimat
 ## Reproduce
 
 Run `python tests/train_latin.py` from the project root with Python 3.12 and PyArrow, then `node tests/eval_latin.cjs`. Downloads are checksum checked. Run `npm ci --prefix tests --ignore-scripts`, `npm test --prefix tests` and `python tests/browser_gate.py` with Playwright Chromium installed. [MDN documents beforeinput limitations](https://developer.mozilla.org/en-US/docs/Web/API/Element/beforeinput_event) and [native editing command compatibility](https://developer.mozilla.org/en-US/docs/Web/API/Document/execCommand). The extension skips composition, rechecks the caret and uses the host editing path for Undo.
+
+## Additional probes
+
+The [English word list](https://github.com/first20hours/google-10000-english/blob/master/google-10000-english-no-swears.txt) used only for evaluation contained 9,894 isolated entries. The old converter changed three. Smart Latin changed two (aa and foto). This is a collision probe, not a sentence-level English score.
+
+For a pair diagnostic, we removed all marks from words two and three in each of the 9,081 previously evaluated Fili 0.3 news spans. The paired preview offered 4,957 replacements and 4,554 matched both words exactly. This reuses an existing test set. We require a resolved second word and avoid general iterative prediction, which can compound errors. Each pair is a single optional edit.
+
+For number previews, the implementation reuses the existing speech module’s sub-hundred readings and applies currency labels to integer major and minor units. Decimals are read as strings. The marks, word boundaries and number readings still require native editorial review.

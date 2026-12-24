@@ -22,3 +22,9 @@ test('Fili works with partial marks and neighbors',()=>{
   assert.equal(engine.predict('ވނ','','ޖެހޭނީ',true).pick,'ވާން');
   assert.equal(engine.predict('ވނ','','',true).pick,'');
 });
+test('Smart Latin pair previews require two resolved spellings',()=>{
+  assert.equal(engine.pair('ދވހ','ރއޖ'),'ދިވެހި ރާއްޖެ');
+  assert.equal(engine.pair('މހރ','ވނ'),'މިހާރު ވަނީ');
+  assert.equal(engine.pair('ދިވެހި','ރއޖ'),'');
+  assert.equal(engine.pair('ދވހ','ކކކކކކކކކ'),'');
+});

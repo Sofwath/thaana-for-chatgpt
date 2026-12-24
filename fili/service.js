@@ -21,6 +21,10 @@
         reply({pick:deduped});
         return;
       }
+      if(message.pair===true && mode==='fast' && !right){
+        const both=engine.pair(left,raw);
+        if(both){reply({both});return;}
+      }
       const result = engine.predict(raw,left,right,mode === 'fast');
       const pick = result?.pick;
       const allowed = pick && (mode === 'fast' || pick.length === raw.length + 1);

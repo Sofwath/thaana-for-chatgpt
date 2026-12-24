@@ -109,7 +109,12 @@
       const left=before.match(/(?:^|[^ހ-ޱ])([ހ-ޱ]{1,36})[ \t]+$/u)?.[1]||'';
       const right=state.content.slice(state.offset).match(/^[ \t]+([ހ-ޱ]{1,36})(?![ހ-ޱ])/u)?.[1]||'';
       try {
-        const result=await chrome.runtime.sendMessage({type:'FILI_PREDICT',mode:state.mode==='latin'?'fast':state.mode,raw,left,right});
+        const pair=state.mode==='latin' && !right && left.length>1 && before.endsWith(left+' ');
+        const result=await chrome.runtime.sendMessage({type:'FILI_PREDICT',pair,mode:state.mode==='latin'?'fast':state.mode,raw,left,right});
+        if(pair && result?.both){
+          state.prefix=left+' '+raw;
+          return result.both;
+        }
         return result?.pick || null;
       } catch { return null; }
     }
@@ -124,7 +129,7 @@
       const pick=state.preview?.value || (state.mode==='standard'?null:await lookup(state));
       if(token!==request || !same(state,read()) || same(dismissed,state))return;
       const latin=state.mode==='latin' && /[a-z0-9٠-٩۰-۹%]/i.test(state.prefix);
-      let list=latin && (!pick || state.prefix.includes(' ') || !/^[a-z]+$/.test(state.prefix)) ? [] : StudioLanguage.suggest(state.prefix,state.left.slice(0,state.offset-state.prefix.length),personal());
+      let list=state.prefix.includes(' ') || latin && (!pick || !/^[a-z]+$/.test(state.prefix)) ? [] : StudioLanguage.suggest(state.prefix,state.left.slice(0,state.offset-state.prefix.length),personal());
       if(pick)list=[pick,...list.filter(w=>w!==pick)].slice(0,3);
       const warning=StudioLanguage.grammar(state.left.slice(-180).trimEnd()).find(issue=>
         issue.end===state.left.slice(-180).trimEnd().length && ['tense','person'].includes(issue.kind));

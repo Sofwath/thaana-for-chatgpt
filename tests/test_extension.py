@@ -1504,5 +1504,14 @@ class ExtensionIntegration(unittest.TestCase):
             box.press('Tab')
             expect(box).to_have_text(w)
 
+    def test_86_latin_pairs(self):
+        box,b=self.latin()
+        box.fill('ދވހ ރއޖ')
+        expect(b).to_contain_text('ދިވެހި ރާއްޖެ')
+        box.press('Tab')
+        expect(box).to_have_text('ދިވެހި ރާއްޖެ')
+        box.press('Control+z')
+        expect(box).to_have_text('ދވހ ރއޖ')
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

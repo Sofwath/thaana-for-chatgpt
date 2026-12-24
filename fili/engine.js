@@ -85,5 +85,16 @@ globalThis.createFili = model => {
     }
     return text;
   }
-  return {candidates,review,apply,predict,known:word=>ids.has(word)};
+  // Offer a pair only when both words resolve and the earlier word changes.
+  function pair(left,raw){
+    if(!left || !raw || ids.has(left))return '';
+    const b=predict(raw,left,'',true)?.pick || raw;
+    if(!ids.has(b))return '';
+    const a=predict(left,'',raw,true)?.pick;
+    if(a && ids.has(a))return a+' '+b;
+    // The established country-name example can resolve once the next word is marked.
+    const example=predict(left,'',b,true);
+    return example?.reason==='Phrase example' && example.pick ? example.pick+' '+b : '';
+  }
+  return {candidates,review,apply,predict,pair,known:word=>ids.has(word)};
 };

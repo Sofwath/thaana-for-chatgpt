@@ -64,7 +64,7 @@ jobs:
             companion/start-mac.sh
           if-no-files-found: error
   mac-companion:
-    runs-on: macos-latest
+    runs-on: macos-15
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
