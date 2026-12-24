@@ -1,4 +1,4 @@
-# Thaana for ChatGPT 0.7.1 candidate
+# Thaana for ChatGPT 0.7.2 candidate
 
 See the Extension checks run for the exact commit and results. The browser gate fails on skipped tests and incomplete runs.
 
@@ -14,6 +14,8 @@ Hold out articles whose numeric ID is divisible by ten. Remove identical trainin
 
 The fixed corpus has 5,260 held-out sequences and 33,874 positions. One previous word gave 5,176 top-three hits. Up to three previous words gave 5,447 hits. See HELDOUT in the workflow logs for the separately measured inline suggestions after phrase rules and spelling filters. The inline grammar tests cover warning visibility and dismissal. Studio tests cover review, formal alternatives, undo, and semantic prompt preparation. No live model answers are scored.
 
-## 0.7.1 layout checks
+## 0.7.2 layout checks
 
 Chromium checks cover typing in the 1255 × 788 layout, a moving bottom composer, a 390 px viewport, in-page demo mode and plain form placeholder restoration. Verify the live page separately before recording.
+
+0.7.2 adds upgrade and opt-in tests, checks studio prompts, and measures the prediction strip against the composer during typing and page transforms. Live site appearance still requires an on-device check.

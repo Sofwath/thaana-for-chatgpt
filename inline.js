@@ -8,10 +8,10 @@
     const shadow=host.attachShadow({mode:'open'});
     const style=document.createElement('style');
     style.textContent=`
-       :host{all:initial;display:block;position:fixed;inset:auto;width:max-content;height:auto;
+       :host{all:initial;display:block;position:fixed!important;inset:auto;margin:0!important;padding:0!important;border:0!important;height:50px!important;transform:none!important;
         z-index:2147483646;color-scheme:light dark;direction:rtl;transition:none}
-      section{box-sizing:border-box;max-width:inherit;scrollbar-width:thin}
-      button,span{flex:none}
+      section{box-sizing:border-box;width:100%;height:50px;scrollbar-width:none;overflow-y:hidden!important}
+      button,span{flex:none} button:last-child{margin-inline-start:auto;position:sticky;left:0;background:Canvas!important}
       section{display:flex;align-items:center;gap:4px;border-radius:15px;background:light-dark(#fff,#202a27);
         padding:5px;box-shadow:0 3px 18px #061a1826;border:1px solid #73998b66;overflow:auto}
       button{font:16px/1.8 "Thaana Local",sans-serif;cursor:pointer;white-space:nowrap;border:0;
@@ -61,19 +61,21 @@
       const field=box.getBoundingClientRect();
       const form=box.closest('form,[data-testid="composer"]')?.getBoundingClientRect();
       const r=form && form.height>=field.height && form.height<=field.height+180 ? form : field;
-      const edge=8, gap=8, width=document.documentElement.clientWidth;
-      const left=Math.max(edge,r.left),right=Math.min(width-edge,r.right);
-      const maxWidth=Math.floor(Math.min(440,right-left));
-      if(maxWidth<90 || r.bottom<0 || r.top>innerHeight){close();return;}
-      const set=(key,value)=>{if(host.style[key]!==value)host.style[key]=value;};
-      set('maxWidth',maxWidth+'px');
-      set('right',Math.round(width-right)+'px');
-      const height=host.offsetHeight;
-      const below=Math.ceil(r.bottom)+gap;
-      const above=Math.floor(r.top)-gap-height;
-      const y=below+height<=innerHeight-edge ? below : above;
-      set('visibility',y<edge?'hidden':'visible');
-      set('top',Math.max(edge,y)+'px');
+      const width=document.documentElement.clientWidth;
+      const left=Math.max(8,Math.round(r.left)),right=Math.min(width-8,Math.round(r.right));
+      const above=Math.floor(r.top)-58,below=Math.ceil(r.bottom)+8;
+      const y=above>=8 ? above : below;
+      const visible=right-left>=90 && r.bottom>0 && r.top<innerHeight && y>=8 && y+50<=innerHeight-8;
+      // Only the composer determines geometry. No measurement of the bar or its text.
+      const set=(key,value)=>{
+        if(host.style.getPropertyValue(key)!==value)host.style.setProperty(key,value,'important');
+      };
+      set('width',Math.max(0,right-left)+'px');
+      set('left',left+'px');
+      set('top',y+'px');
+      set('right','auto');
+      set('bottom','auto');
+      set('visibility',visible?'visible':'hidden');
       if(!frame)frame=requestAnimationFrame(()=>{frame=0;position();});
     }
     function accept(state,word){
@@ -130,7 +132,7 @@
         note.style.cssText='white-space:nowrap;padding:4px 8px;font:14px/1.8 "Thaana Local",sans-serif;color:CanvasText';
         row.insertBefore(note,row.lastChild);
       }
-      if(!host.isConnected)document.body.append(host);
+      if(!host.isConnected)document.documentElement.append(host);
       row.scrollLeft=0;
       position();
     }
@@ -141,7 +143,7 @@
     window.addEventListener('keydown',e=>{
       if(!active || composing || e.isComposing)return;
       if(e.key==='Escape'){dismissed=active;close();return;}
-      if(e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && /^Digit[123]$/.test(e.code) && same(active,read())){
+      if(host.style.visibility==='visible' && e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && /^Digit[123]$/.test(e.code) && same(active,read())){
         const b=row.children[Number(e.code.at(-1))-1];
         if(b?.hasAttribute('aria-keyshortcuts')){e.preventDefault();e.stopImmediatePropagation();b.click();}
       }

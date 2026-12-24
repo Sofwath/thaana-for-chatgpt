@@ -1,7 +1,7 @@
 (() => {
   'use strict';
   const $ = (id) => document.getElementById(id);
-  const toggles = ['enabled','keyboardEnabled','suggestionsEnabled','replyLanguageEnabled', 'translateUI', 'styleMessages', 'showToolbar', 'showEnglishHints'];
+  const toggles = ['enabled','keyboardEnabled','suggestionsEnabled','addReplyInstruction', 'translateUI', 'styleMessages', 'showToolbar', 'showEnglishHints'];
   let state = ThaanaSettings.normalize({});
   let feedbackTimer;
   function feedback(message, error = false) {

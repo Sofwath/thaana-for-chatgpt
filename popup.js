@@ -48,13 +48,13 @@
   };
   function render(prefs){
     localizeTools(prefs.enabled);
-    for(const key of ['enabled','keyboardEnabled','suggestionsEnabled','replyLanguageEnabled']) $(key).checked=prefs[key];
+    for(const key of ['enabled','keyboardEnabled','suggestionsEnabled','addReplyInstruction']) $(key).checked=prefs[key];
     $('suggestionsEnabled').disabled=!prefs.enabled;
     $('keyboardEnabled').disabled=!prefs.enabled;
     $('keyboardEnabled').checked=prefs.enabled && prefs.keyboardEnabled;
     $('mode-description').textContent=prefs.enabled?'އިނގިރޭސިއަށް ބަދަލުވުމަށް އޮފްކުރޭ.':'English · Switch on for Dhivehi';
   }
-  for(const key of ['keyboardEnabled','suggestionsEnabled','replyLanguageEnabled']) $(key).onchange=()=>ThaanaSettings.update({[key]:$(key).checked}).catch(()=>feedback('Unable to save.',true));
+  for(const key of ['keyboardEnabled','suggestionsEnabled','addReplyInstruction']) $(key).onchange=()=>ThaanaSettings.update({[key]:$(key).checked}).catch(()=>feedback('Unable to save.',true));
   globalThis.chrome?.storage?.onChanged.addListener((changes,area)=>{
     if(area==='local'&&changes[ThaanaSettings.STORAGE_KEY]){render(ThaanaSettings.normalize(changes[ThaanaSettings.STORAGE_KEY].newValue));setTimeout(checkTab,100);}
   });

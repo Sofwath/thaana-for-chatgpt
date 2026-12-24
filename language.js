@@ -629,7 +629,7 @@ nanbaru ނަންބަރު
   };
   function prompt(task,text,fields=[],dv=false) {
     const parts = [dv ? requests[task] : tasks[task][2]];
-    if (!['image','extract','en'].includes(task)) parts.push(dv ? 'ދިވެހިން ތާނަ އަކުރުން ލިޔޭ. ނަންތަކާއި ތާރީޚުތަކާއި އަދަދުތަކާއި ލިންކްތަކާއި ކޯޑު ބަދަލުނުކުރާތި.' : 'Write in Dhivehi using Thaana. Preserve names, dates, numbers, links and code.');
+    if (!['image','extract','en'].includes(task)) parts.push(dv ? 'ނަންތަކާއި ތާރީޚުތަކާއި އަދަދުތަކާއި ލިންކްތަކާއި ކޯޑު ބަދަލުނުކުރާތި.' : 'Preserve names, dates, numbers, links and code.');
     return [...parts,...fields,text].filter(Boolean).join('\n\n');
   }
   globalThis.StudioLanguage = {tasks,prompt,transliterate,words,review,suggest,grammar,predict,entries,latinKey};

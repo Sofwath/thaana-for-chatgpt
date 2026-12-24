@@ -26,7 +26,7 @@ DEFAULTS = {
     "enabled": True,
     "keyboardEnabled": True,
     "suggestionsEnabled": True,
-    "replyLanguageEnabled": False,
+    "addReplyInstruction": False,
     "translateUI": True,
     "styleMessages": True,
     "showToolbar": True,
@@ -612,7 +612,7 @@ class ExtensionIntegration(unittest.TestCase):
         expect(box).to_have_text("https://example.org/dhi")
 
     def test_34_reply_preference_survives_acceptance(self):
-        self.update_settings(keyboardEnabled=False, replyLanguageEnabled=True)
+        self.update_settings(keyboardEnabled=False, addReplyInstruction=True)
         self.page.reload()
         expect(self.page.locator("#settings-button span")).to_have_text(THAANA)
         box = self.page.locator("#prompt-textarea")
@@ -695,9 +695,9 @@ class ExtensionIntegration(unittest.TestCase):
             self.page.wait_for_timeout(110)
             expect(bar).to_be_visible()
             rect = bar.bounding_box()
-            self.assertLessEqual(rect["width"],440)
+            self.assertAlmostEqual(rect["width"],form["width"],delta=1)
             self.assertLess(rect["height"],80)
-            self.assertAlmostEqual(rect["y"],form["y"]+form["height"]+8,delta=1)
+            self.assertAlmostEqual(rect["y"]+rect["height"],form["y"]-8,delta=1)
             self.assertAlmostEqual(rect["x"]+rect["width"],940,delta=1)
         expect(box).to_have_text("ދިވެހ")
 
@@ -713,8 +713,8 @@ class ExtensionIntegration(unittest.TestCase):
         self.page.wait_for_function("""() => Math.abs(document.querySelector('#thaana-inline').getBoundingClientRect().bottom
           - document.querySelector('#composer').getBoundingClientRect().top + 8)<2""", timeout=3000)
         self.page.locator('#composer').evaluate("el=>el.style.bottom='390px'")
-        self.page.wait_for_function("""() => Math.abs(document.querySelector('#thaana-inline').getBoundingClientRect().top
-          - document.querySelector('#composer').getBoundingClientRect().bottom - 8)<2""", timeout=3000)
+        self.page.wait_for_function("""() => Math.abs(document.querySelector('#thaana-inline').getBoundingClientRect().bottom
+          - document.querySelector('#composer').getBoundingClientRect().top + 8)<2""", timeout=3000)
         bar.locator("button").first.click()
         expect(box).to_have_text("ދިވެހި")
 
@@ -766,6 +766,64 @@ class ExtensionIntegration(unittest.TestCase):
         expect(hint).to_have_text("ސުވާލެއް އަހާ")
         self.update_settings(enabled=False)
         expect(hint).to_have_text("Ask ChatGPT")
+
+    def test_45_plain_draft_after_upgrade(self):
+        self.worker.evaluate("() => chrome.storage.local.set({thaanaSettings:{enabled:true,replyLanguageEnabled:true}})")
+        self.page.reload()
+        expect(self.page.locator("#settings-button span")).to_have_text(THAANA)
+        box = self.page.locator('#prompt-textarea')
+        box.focus()
+        for char in "masqhuniwakI kobA?":
+            box.press("Shift+Slash" if char=="?" else "Space" if char==" " else "Shift+"+char.lower() if char.isupper() else char)
+        expect(box).to_have_text("މަސްހުނިއަކީ ކޮބާ؟")
+        self.assertEqual(self.page.evaluate("fixture.submits"),0)
+
+    def test_46_recording_suppresses_opt_in_and_masks_profile(self):
+        self.update_settings(addReplyInstruction=True)
+        self.page.locator('#thaana-tools-root .launcher').click()
+        expect(self.page.locator('.version')).to_have_text("v0.7.2")
+        self.page.locator('.demo-switch').click()
+        self.page.locator('.close').click()
+        self.page.evaluate("""() => {
+          for(const key of ['profile-button','suggestion-card','user-menu']){
+            const b=document.createElement('button');
+            b.dataset.testid=key;
+            b.textContent='Private sample';
+            document.querySelector('main').append(b);
+          }
+        }""")
+        for key in ['profile-button','suggestion-card','user-menu']:
+            expect(self.page.locator(f'[data-testid="{key}"]')).to_have_css('opacity','0')
+        box=self.page.locator('#prompt-textarea')
+        box.focus()
+        for char in "dOniwakI kobA?":
+            box.press("Shift+Slash" if char=="?" else "Space" if char==" " else "Shift+"+char.lower() if char.isupper() else char)
+        expect(box).to_have_text("ދޯނިއަކީ ކޮބާ؟")
+        self.assertFalse(self.message({"type":"THAANA_GET_STATUS"})["instructionActive"])
+        self.assertTrue(self.saved_settings()['addReplyInstruction'])
+
+    def test_47_geometry_under_page_css_and_typing(self):
+        self.page.set_viewport_size({"width":1255,"height":788})
+        self.page.add_style_tag(content="""
+            body{transform:translateY(45px)}
+            #composer{position:fixed;left:227px;top:480px;width:775px;margin:0}
+            #thaana-inline{right:20px!important;bottom:100px!important;width:100%!important}
+        """)
+        box=self.page.locator('#prompt-textarea')
+        row=self.page.locator('#thaana-inline')
+        for partial in ['ދ','ދި','ދިވ','ދިވެހި ރާއްޖޭގެ ','އިއްޔެ ދާނަން','ދިވހި']:
+            box.fill('')
+            self.page.keyboard.insert_text(partial)
+            self.page.wait_for_timeout(125)
+            expect(row).to_be_visible()
+            r=row.bounding_box()
+            anchor=self.page.locator('#composer').bounding_box()
+            self.assertAlmostEqual(r['x'],anchor['x'],delta=1)
+            self.assertAlmostEqual(r['width'],anchor['width'],delta=1)
+            self.assertAlmostEqual(r['y']+r['height']+8,anchor['y'],delta=1)
+            self.assertEqual(r['height'],50)
+        row.locator('button').first.click()
+        expect(box).to_have_text('ދިވެހި')
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

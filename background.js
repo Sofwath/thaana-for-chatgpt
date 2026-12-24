@@ -25,3 +25,12 @@ chrome.runtime.onInstalled.addListener(() => {
 chrome.contextMenus.onClicked.addListener((info,tab) => {
   if (info.menuItemId === 'studio') chrome.sidePanel.open({windowId:tab.windowId});
 });
+
+// Open the native side panel directly from a trusted click in the floating tools.
+chrome.runtime.onMessage.addListener((message,sender,respond)=>{
+  if(message?.type!=='THAANA_OPEN_STUDIO' || sender.id!==chrome.runtime.id ||
+     !sender.tab || !/^https:\/\/(chatgpt\.com|chat\.openai\.com)\//.test(sender.url||''))return false;
+  chrome.sidePanel.open({windowId:sender.tab.windowId})
+    .then(()=>respond({ok:true}),()=>respond({ok:false}));
+  return true;
+});

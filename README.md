@@ -1,4 +1,4 @@
-# Thaana for ChatGPT 0.7.1
+# Thaana for ChatGPT 0.7.2
 
 ## ދިވެހިން ލިޔަމާ
 
@@ -10,7 +10,7 @@ Extract the ZIP. For an update, copy the contents of thaana-for-chatgpt into the
 
 For a new installation, open chrome://extensions, enable Developer mode and choose Load unpacked. Select the folder containing manifest.json. Open https://chatgpt.com/ and pin the extension. This extension does not run in the native mobile app.
 
-## Writing assistance in 0.7.1
+## Writing assistance in 0.7.2
 
 The offline model uses up to three preceding words within the current text node. It backs off to shorter histories where needed. Try typing ދިވެހި ރާއްޖޭގެ and a space. Longer contexts can suggest ގައުމީ. Suggestions are optional and never send text.
 
@@ -34,7 +34,7 @@ In Dhivehi mode, turn on Suggestions in the popup or options page. Suggestions u
 
 The floating English or ދިވެހި button names the language you can switch to. The choice applies across tabs. Use the adjacent tools button for eight prompts, a writing pad with clickable keys, and reply tools. On the keyboard, hold Shift for the lower character. Type divehi for ދިވެހި and waharenq for އަހަރެން. The mapping follows https://learn.microsoft.com/en-us/globalization/keyboards/kbddiv1.html key by key. Pasting preserves the original script.
 
-Switch off Keyboard in the popup to write English prompts while requesting Thaana replies. Replies adds a visible language request when you start typing in the rich editor or focus a plain text field. Review it before sending. It becomes part of the chat when sent. English mode restores original site labels and typing without adding a language instruction. Disable Replies and remove any existing request from your draft for standard ChatGPT behavior. Account preferences are optional and can conflict with switching.
+Switch off Keyboard in the popup to write English prompts while requesting Thaana replies. Replies is off by default, including after upgrading. Turning it on adds a visible language request when you start typing in the rich editor or focus a plain text field. Review it before sending. It becomes part of the chat when sent. English mode restores original site labels and typing without adding a language instruction. Disable Replies and remove any existing request from your draft for standard ChatGPT behavior. Account preferences are optional and can conflict with switching.
 
 ## Coverage and privacy
 
@@ -45,7 +45,7 @@ The extension processes visible page content and keyboard events locally on chat
 
 ## Recording a demo
 
-Open a new chat and collapse the sidebar. After the last reload, open the floating tools and click Demo OFF to change it to Demo ON, or use Demo mode in the extension popup. It masks the left 60 CSS pixels and hides recognized profile, sidebar and starter elements. Some other home controls can also disappear. Turn off Demo mode or refresh to restore. Verify the recording preview in both languages. This is a visual aid, not a guarantee of privacy. Stop if the site opens a sidebar, suggestions, account details, or private files. Do not capture the full desktop.
+Open a new chat and collapse the sidebar. Use a regular fresh chat for image tools. After the last reload, open the floating tools and click Demo OFF to change it to Demo ON, or use Demo mode in the extension popup. It masks the left 80 CSS pixels and hides recognized profile, sidebar and starter elements. Some other home controls can also disappear. Turn off Demo mode or refresh to restore. Verify the recording preview in both languages. This is a visual aid, not a guarantee of privacy. Stop if the site opens a sidebar, suggestions, account details, or private files. Do not capture the full desktop.
 
 Test typing and clearing a draft before recording. The rich editor waits until typing starts, then inserts a visible reply request with a nonbreaking space. The ordinary textarea fallback uses line breaks. To omit requests entirely, disable Replies and clear the draft before filming.
 
@@ -73,3 +73,7 @@ Pin the extension. Open ChatGPT and use Writing studio (ލިޔުމުގެ މަރ�
 Use Node 24 and Python 3.12. Run npm ci --prefix tests then npm test --prefix tests and python tests/check_package.py. Install Playwright with python -m pip install playwright and python -m playwright install chromium. Run python tests/test_extension.py for an isolated ChatGPT-shaped fixture. Test a real signed-in session separately before release.
 
 To reproduce the model, install pyarrow==19.0.1 under Python 3.12 and run python tests/train.py then node tests/benchmark.cjs. The tests require the pinned input checksum and CI checks that the model matches the committed file.
+
+## Recording with 0.7.2
+
+Open the floating tools, verify v0.7.2 and click Demo OFF to switch it on for this tab. The demo suppresses automatic reply instructions and masks common personal controls. It cannot guarantee that new ChatGPT elements are hidden. Inspect the frame before recording and after navigation. Writing studio is accessible from the tools panel and may replace another side panel. Predictions follow the composer width and stay above it when there is room. Ordinary drafts contain only what you enter. ChatGPT chooses its response language.

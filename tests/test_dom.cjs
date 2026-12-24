@@ -31,7 +31,7 @@ async function until(predicate, description, timeout = 3000) {
 
 function environment(t) {
   const env = {
-    storage: { thaanaSettings: { replyLanguageEnabled: false } }, listeners: [], messageListeners: [], windows: [], errors: [],
+    storage: { thaanaSettings: { addReplyInstruction: false } }, listeners: [], messageListeners: [], windows: [], errors: [],
     downloads: [], objectUrls: new Map(), copyRequests: [], openedOptions: 0,
   };
   env.get = () => structuredClone(env.storage.thaanaSettings);
@@ -476,7 +476,7 @@ test('English mode disables typing conversion and hiding tools does not change k
 
 test('switch both ways with a real draft and one visible reply request',async t=>{
   const env=environment(t);
-  env.storage.thaanaSettings.replyLanguageEnabled=true;
+  env.storage.thaanaSettings.addReplyInstruction=true;
   const w=await env.chat(), box=textareaComposer(w);
   const shadow=w.document.querySelector('#thaana-tools-root').shadowRoot;
   box.focus();
@@ -559,7 +559,7 @@ test('Studio converts Latin words locally, protects identifiers and leaves the s
 
 test('Studio English translation remains unmodified on refocus and cannot overwrite drafts',async t=>{
   const env=environment(t);
-  env.storage.thaanaSettings.replyLanguageEnabled=true;
+  env.storage.thaanaSettings.addReplyInstruction=true;
   const chat=await env.chat(), box=textareaComposer(chat);
   box.focus();
   const {el,input}=await studio(env);
@@ -778,4 +778,15 @@ test('Observed Latin collisions are flagged and cannot displace base spellings',
   el('convert').click();
   input('search','މަރުހަބާ');
   assert.ok(el('matches').querySelector('small').textContent.includes('ތަފާތު'));
+});
+
+test('Studio keeps letter and review instructions free of boilerplate language requests',async t=>{
+  const {w}=await studio(environment(t));
+  for(const key of ['meaning','proof','letter','summary','formal']){
+    for(const dv of [false,true]){
+      const draft=w.StudioLanguage.prompt(key,'މި ސިޓީ',[],dv);
+      assert.doesNotMatch(draft,/Write in Dhivehi using Thaana|ދިވެހިން ތާނަ އަކުރުން ލިޔޭ/);
+      assert.ok(draft.endsWith('މި ސިޓީ'));
+    }
+  }
 });

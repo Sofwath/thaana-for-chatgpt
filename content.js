@@ -304,6 +304,8 @@
   }
 
   const demoFlag='data-thaana-demo';
+  const isDemo=()=>document.documentElement.hasAttribute(demoFlag);
+  const addInstruction=()=>options.enabled && options.addReplyInstruction && !isDemo();
   function updateDemoButton(){
     const control=panel?.querySelector('.demo-switch');
     if(!control)return;
@@ -314,6 +316,7 @@
   }
   function setDemo(enabled){
     document.documentElement.toggleAttribute(demoFlag,enabled);
+    if(enabled)replies?.clear();
     updateDemoButton();
   }
   function composerState(){
@@ -389,7 +392,7 @@
     const composer = getComposer();
     if (!composer) return { ok: false, error: "Open a ChatGPT conversation, then paste this text into its message box." };
     composer.focus();
-    if(options.replyLanguageEnabled) replies?.sync();
+    if(addInstruction()) replies?.sync();
     const before = draftText(composer);
     // A single rich-editor paragraph break already separates blocks.
     const separator = composer.isContentEditable ? "\n" : "\n\n";
@@ -509,8 +512,20 @@
     const demo=button('Demo OFF','demo-switch',()=>setDemo(!document.documentElement.hasAttribute(demoFlag)));
     demo.setAttribute('aria-label','Demo mode');
     header.append(identity,demo,close);
+    const tools=make('div','record-controls');
+    const version=make('small','version','v'+Data.VERSION);
+    const studio=button('Writing studio','open-studio',async ()=>{
+      try {
+        const result=await chrome.runtime.sendMessage({type:'THAANA_OPEN_STUDIO'});
+        if(result?.ok)panelToggle(false);
+        else status('Open Writing studio from the extension popup.',true);
+      } catch {status('Open Writing studio from the extension popup.',true);}
+    });
+    studio.setAttribute('aria-label','Writing studio');
+    tools.append(version,studio);
+    style.textContent+='.record-controls{display:flex;align-items:center;justify-content:space-between;padding:0 16px 6px;direction:ltr}.version{font:12px system-ui;color:#50645c}.open-studio{padding:3px 9px;background:#e2f2e8;color:#144338;border-radius:9px;font-size:14px}';
     style.textContent+='.demo-switch{margin-inline-start:auto;white-space:nowrap;font:600 11px system-ui;border:1px solid #c4d6cc;border-radius:18px;color:#215443;background:#fff;padding:6px 9px}.demo-switch[aria-pressed=true]{color:white;background:#17594f}';
-    panel.append(header);
+    panel.append(header,tools);
     updateDemoButton();
     const tabBar = make("div", "tabs");
     tabBar.setAttribute("role", "tablist");
@@ -660,6 +675,7 @@
     if(!rootHost)return;
     const dv=options.enabled, shadow=rootHost.shadowRoot;
     const lang=shadow.querySelector(".language-toggle"), kb=shadow.querySelector(".keyboard-toggle");
+    shadow.querySelector('.open-studio').textContent=dv?'ލިޔުމުގެ މަރުކަޒު':'Writing studio';
     lang.textContent=dv?"English":"ދިވެހި";
     lang.setAttribute("aria-pressed",String(dv));
     lang.setAttribute("aria-label",dv?"Switch to English":"Switch to Dhivehi");
@@ -700,8 +716,8 @@
     const previous=options;
     options = Settings.normalize(next);
     if(options.showToolbar){createPanel();renderMode();}else removePanel();
-    if(!options.enabled || !options.replyLanguageEnabled) replies?.clear();
-    else if(previous && options.replyLanguageEnabled && (previous.enabled!==options.enabled || !previous.replyLanguageEnabled)) replies?.sync(false);
+    if(!addInstruction()) replies?.clear();
+    else if(previous && options.addReplyInstruction && (previous.enabled!==options.enabled || !previous.addReplyInstruction)) replies?.sync(false);
     dictionary = new Map(Object.entries({ ...Data.UI, ...options.dictionaryOverrides }).map(([key, value]) => [labelKey(key), value]));
     if (options.enabled) {
       document.documentElement.style.setProperty("--thaana-font-scale", String(options.fontScale));
@@ -718,7 +734,7 @@
   function getStatus() {
     let translatedCount = Array.from(textChanges.keys()).filter((node) => node.isConnected).length;
     for (const [el, records] of attrChanges) if (el.isConnected) translatedCount += records.size;
-    return { ok: true, demo:document.documentElement.hasAttribute(demoFlag), enabled: !!options?.enabled, keyboardActive: !!(options?.enabled && options?.keyboardEnabled), translatedCount, composerFound: !!getComposer(), version: Data.VERSION };
+    return { ok: true, demo:isDemo(),instructionActive:!!addInstruction(), enabled: !!options?.enabled, keyboardActive: !!(options?.enabled && options?.keyboardEnabled), translatedCount, composerFound: !!getComposer(), version: Data.VERSION };
   }
 
   async function init() {
@@ -753,7 +769,7 @@
     const onFailure=message=>{
       if(panel){panel.hidden=false;panelIsOpen=true;status(message,true);}
     };
-    replies=ThaanaReplies.attach(document,{resolveTarget,getComposer,onFailure,getMode:()=>options.enabled?"dv":"en",isEnabled:()=>!studioDraft && options.enabled && options.replyLanguageEnabled});
+    replies=ThaanaReplies.attach(document,{resolveTarget,getComposer,onFailure,getMode:()=>options.enabled?"dv":"en",isEnabled:()=>!studioDraft && addInstruction()});
     ThaanaKeyboard.attach(window,{onFailure,isEnabled:()=>options.enabled&&options.keyboardEnabled,
       resolveTarget:event=>{
         const field=event.composedPath()[0];

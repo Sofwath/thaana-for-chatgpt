@@ -102,3 +102,9 @@ html[data-thaana-demo]::after{
  content:"";position:fixed;inset:0 auto 0 0;width:60px;z-index:2147482999;
  background:var(--main-surface-primary,Canvas);pointer-events:auto
 }
+
+/* Cover the collapsed rail and known account and starter controls in recording mode. */
+html[data-thaana-demo]::after{width:80px}
+html[data-thaana-demo] :is([data-testid*="account" i],[data-testid*="avatar" i],[data-testid*="user-menu" i],[aria-label*="account" i],[aria-label*="profile" i],[data-testid*="starter" i],[data-testid*="suggestion" i],[data-testid*="prompt-card" i]):not([data-message-author-role] *){
+  opacity:0!important;pointer-events:none!important;
+}

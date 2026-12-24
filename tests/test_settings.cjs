@@ -52,8 +52,8 @@ test('malformed saved preferences recover to complete usable defaults', () => {
 
 test('explicit disabled options survive normalization and font size is bounded', () => {
   const api = loadSettings(createStore());
-  const disabled = api.normalize({ enabled: false, translateUI: false, styleMessages: false, showToolbar: false, showEnglishHints: false, keyboardEnabled: false, replyLanguageEnabled: false });
-  for (const key of ['enabled', 'translateUI', 'styleMessages', 'showToolbar', 'showEnglishHints', 'keyboardEnabled', 'replyLanguageEnabled']) assert.equal(disabled[key], false);
+  const disabled = api.normalize({ enabled: false, translateUI: false, styleMessages: false, showToolbar: false, showEnglishHints: false, keyboardEnabled: false, addReplyInstruction: false });
+  for (const key of ['enabled', 'translateUI', 'styleMessages', 'showToolbar', 'showEnglishHints', 'keyboardEnabled', 'addReplyInstruction']) assert.equal(disabled[key], false);
   assert.equal(api.normalize({ fontScale: 9 }).fontScale, 1.3);
   assert.equal(api.normalize({ fontScale: -5 }).fontScale, 1);
   assert.equal(api.normalize({ fontScale: 1.23 }).fontScale, 1.23);
@@ -61,7 +61,7 @@ test('explicit disabled options survive normalization and font size is bounded',
   assert.equal(api.normalize({ fontScale: Infinity }).fontScale, api.DEFAULTS.fontScale);
   assert.equal(api.normalize({ enabled: 'false' }).enabled, true);
   assert.equal(api.normalize({ keyboardEnabled: 'false' }).keyboardEnabled, true);
-  assert.equal(api.normalize({ replyLanguageEnabled: 'false' }).replyLanguageEnabled, true);
+  assert.equal(api.normalize({ addReplyInstruction: 'false' }).addReplyInstruction, false);
 });
 
 test('invalid glossary values are dropped and harmless literal wording is retained', () => {
@@ -159,4 +159,13 @@ test('normalizing and editing returned values never mutates frozen defaults', ()
   assert.deepEqual(asPlain(api.DEFAULTS.dictionaryOverrides), {});
   assert.ok(Object.isFrozen(api.DEFAULTS));
   assert.ok(Object.isFrozen(api.DEFAULTS.dictionaryOverrides));
+});
+
+test('old default-on requests do not opt anyone in after upgrade', async()=>{
+  const api=loadSettings(createStore({thaanaSettings:{replyLanguageEnabled:true,fontScale:1.2,keyboardEnabled:false}}));
+  assert.equal((await api.read()).addReplyInstruction,false);
+  assert.equal((await api.read()).fontScale,1.2);
+  assert.equal((await api.read()).keyboardEnabled,false);
+  await api.update({addReplyInstruction:true});
+  assert.equal((await api.read()).addReplyInstruction,true);
 });
