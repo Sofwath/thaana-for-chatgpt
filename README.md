@@ -6,6 +6,12 @@
 
 Type `divehi` and see **ދިވެހި** appear in ChatGPT. Pick the next word, check a spelling, then listen to the answer with the new **Dhivehi browser voice**.
 
+[![Play the Thaana for ChatGPT showcase with Dhivehi speech (2 minutes 39 seconds)](docs/showcase.jpg)](https://raw.githubusercontent.com/Sofwath/thaana-for-chatgpt/main/docs/Thaana-Dhivehi-Showcase.mp4)
+
+**[Watch the demo](https://raw.githubusercontent.com/Sofwath/thaana-for-chatgpt/main/docs/Thaana-Dhivehi-Showcase.mp4)** · [Download MP4](https://github.com/Sofwath/thaana-for-chatgpt/raw/refs/heads/main/docs/Thaana-Dhivehi-Showcase.mp4?download=1) · 2:39 · 1080p · 11.9 MB
+
+Turn on sound at **0:47** to hear the extension read a passage in Dhivehi. The recording uses a sample conversation and the actual browser voice.
+
 | What you want to do | Where to start |
 | --- | --- |
 | Switch between Dhivehi and English | Floating language button on ChatGPT |
