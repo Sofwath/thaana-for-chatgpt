@@ -1126,5 +1126,80 @@ class ExtensionIntegration(unittest.TestCase):
             ['ވެދުން ސަލާމް. ދޯނިއަކީ ކޮބާ؟','ދިވެހި']])
         expect(page.locator('#source')).to_have_value('ދިވެހި')
 
+    def test_65_voice_buttons_and_language_switch(self):
+        b=self.page.locator('button.thaana-voice-read')
+        expect(b).to_have_count(1)
+        self.page.evaluate("""()=>{
+          const section=document.createElement('div');
+          section.setAttribute('data-message-author-role','assistant');
+          section.textContent='ދިވެހި';
+          document.querySelector('main').append(section);
+        }""")
+        expect(b).to_have_count(2)
+        self.update_settings(enabled=False)
+        expect(b).to_have_count(0)
+        self.update_settings(enabled=True)
+        expect(b).to_have_count(2)
+        self.assertFalse(self.network)
+
+    def test_66_offline_reader_controls(self):
+        page=self.context.new_page()
+        # Exercise real browser WAV decoding with silent buffers in place of model output.
+        page.add_init_script("""()=>{
+          window.sent=[];
+          const NativeAudio=window.Audio;
+          window.Audio=class extends NativeAudio {constructor(){super();window.player=this;}};
+          window.Worker=class {
+            postMessage(m){
+              sent.push(m);
+              const data=m.action==='status'?{installed:true}:m.action==='remove'?{removed:true}:{pcm:new Int16Array(32000)};
+              setTimeout(()=>this.onmessage({data}),10);
+            }
+            terminate(){}
+          };
+        }""")
+        page.goto(f'chrome-extension://{self.extension_id}/studio.html')
+        page.locator('#lang').click()
+        page.locator('#reader summary').click()
+        sample='ދިވެހި. 24/12/2026'
+        page.locator('#source').fill(sample)
+        page.locator('#voiceRead').click()
+        expect(page.locator('#voiceSave')).to_be_enabled()
+        page.locator('#voiceSpeed').select_option(label='2×')
+        self.assertEqual(page.evaluate('player.playbackRate'),2)
+        page.locator('#voicePause').click()
+        expect(page.locator('#voicePause')).to_have_text('Resume')
+        page.locator('#voicePause').click()
+        expect(page.locator('#voicePause')).to_have_text('Pause')
+        expect(page.locator('#voiceStatus')).to_contain_text('Finished',timeout=12000)
+        with page.expect_download() as result:
+            page.locator('#voiceSave').click()
+        self.assertEqual(result.value.suggested_filename,'Thaana.wav')
+        self.assertEqual(result.value.path().stat().st_size,128044)
+        page.locator('#voicePause').click()
+        page.locator('#voiceStop').click()
+        expect(page.locator('#voiceSave')).to_be_disabled()
+        expect(page.locator('#source')).to_have_value(sample)
+        page.locator('#voiceRemove').click()
+        expect(page.locator('#voiceInstall')).to_be_visible()
+        self.assertFalse(self.network)
+
+    def test_67_voice_handoff_preserves_draft(self):
+        page=self.open_extension_page('studio.html',background=True)
+        page.locator('#source').fill('ދިވެހި')
+        self.page.bring_to_front()
+        self.worker.evaluate("""()=>{
+          globalThis.originalOpen=chrome.sidePanel.open;
+          chrome.sidePanel.open=async()=>{};
+        }""")
+        try:
+            self.page.locator('button.thaana-voice-read').click()
+            expect(page.locator('#reader')).to_have_attribute('open','')
+            expect(page.locator('#source')).to_have_value('ދިވެހި')
+            expect(page.locator('#voiceInstall')).to_be_visible()
+            self.assertFalse(self.network)
+        finally:
+            self.worker.evaluate('()=>{chrome.sidePanel.open=originalOpen;}')
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
