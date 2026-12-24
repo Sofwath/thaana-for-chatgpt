@@ -127,6 +127,7 @@
     const q = $('search').value.trim().toLowerCase();
     $('matches').replaceChildren();
     for (const [latin,word,origin] of StudioLanguage.entries(personal)) {
+      if(origin==='variant' && !word.includes(q))continue;
       if (!latin.includes(q) && !word.includes(q)) continue;
       if ($('matches').childElementCount >= limit) {
         button($('matches'),t('Show more','އިތުރަށް ދައްކާ'),()=>dictionary(limit+60));
@@ -138,10 +139,10 @@
         item.textContent = part;
         row.append(item);
       }
-      if (Object.hasOwn(personal,latin)) button(row,t('Remove','ފޮހެލާ'),()=>changeWord(latin,null));
-      if(origin==='wiki'){
+      if (origin==='personal') button(row,t('Remove','ފޮހެލާ'),()=>changeWord(latin,null));
+      if(origin==='wiki'||origin==='variant'){
         const note=document.createElement('small');
-        note.textContent=t('Wiki','ވިކި');
+        note.textContent=origin==='variant'?t('Wiki · conflicting spelling','ވިކި · ތަފާތު އިމްލާ'):t('Wiki','ވިކި');
         row.append(note);
         button(row,t('Review','ބަލާލާ'),()=>{
           $('latin').value=latin;

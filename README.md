@@ -1,4 +1,4 @@
-# Thaana for ChatGPT 0.6.0
+# Thaana for ChatGPT 0.7.0
 
 ## ދިވެހިން ލިޔަމާ
 
@@ -10,7 +10,17 @@ Extract the ZIP. For an update, copy the contents of thaana-for-chatgpt into the
 
 For a new installation, open chrome://extensions, enable Developer mode and choose Load unpacked. Select the folder containing manifest.json. Open https://chatgpt.com/ and pin the extension. This extension does not run in the native mobile app.
 
-## Inline suggestions in 0.6.0
+## Writing assistance in 0.7.0
+
+The offline model uses up to three preceding words within the current text node. It backs off to shorter histories where needed. Try typing ދިވެހި ރާއްޖޭގެ and a space. Longer contexts can suggest ގައުމީ. Suggestions are optional and never send text.
+
+- The spelling list combines 1,346 distinct built-in forms and 21,886 forms observed in Dhivehi Wikipedia. After removing overlap, there are 22,769 distinct Thaana strings. These include names, variants and inflections. None of the corpus entries have been independently certified by linguists.
+- Open Writing studio → Latin → ތާނަ → Spelling list. Search by script or approximate Latin key. Wiki marks observed forms. Review loads a candidate into editable fields. Check both fields before saving to the personal dictionary. A conflicting spelling is searchable in Thaana and excluded from automatic corpus suggestions.
+- In Write, try އިއްޔެ ދާނަން to flag a possible time mismatch. Turn on Review formal language for optional pronoun alternatives. Undo restores the last accepted edit. Local rules cover a small set of tense, person, punctuation and register patterns. They may misread indirect speech, dialects and unusual contexts.
+- For a deeper review, choose AI tools → Grammar and meaning and inspect the draft. ChatGPT processes it only when you choose to send it. It may miss ambiguity or suggest changes that alter the meaning.
+- The bundled model uses no chat history or new network permissions. See THIRD_PARTY_NOTICES.md for its license and attribution. The pinned source is downloaded only when retraining the model.
+
+## Inline suggestions
 
 In Dhivehi mode, turn on Suggestions in the popup or options page. Suggestions use local spelling rules, a phrase list and 1,434 Latin spellings mapped to 1,346 distinct Thaana forms. These include alternate spellings and generated forms. They have not all been reviewed by native speakers.
 
@@ -61,3 +71,5 @@ Pin the extension. Open ChatGPT and use Writing studio (ލިޔުމުގެ މަރ�
 ## Development
 
 Use Node 24 and Python 3.12. Run npm ci --prefix tests then npm test --prefix tests and python tests/check_package.py. Install Playwright with python -m pip install playwright and python -m playwright install chromium. Run python tests/test_extension.py for an isolated ChatGPT-shaped fixture. Test a real signed-in session separately before release.
+
+To reproduce the model, install pyarrow==19.0.1 under Python 3.12 and run python tests/train.py then node tests/benchmark.cjs. The tests require the pinned input checksum and CI checks that the model matches the committed file.

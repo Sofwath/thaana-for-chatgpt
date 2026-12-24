@@ -457,12 +457,15 @@ nanbaru ނަންބަރު
     }
     return out;
   }
+  function collision(k,word){
+    return Object.hasOwn(words,k) && words[k]!==word;
+  }
   function* entries(personal){
     for(const [k,v] of Object.entries({...personal,...words,...personal}))
       yield [k,v,Object.hasOwn(personal,k)?'personal':'base'];
     indexCorpus();
     for(let i=0;i<forms.length;i++){
-      if(!uniqueWords.has(forms[i]))yield [keys[i],forms[i],'wiki'];
+      if(!uniqueWords.has(forms[i]))yield [keys[i],forms[i],collision(keys[i],forms[i])?'variant':'wiki'];
     }
   }
   function grammar(text,formal=false){
@@ -509,7 +512,7 @@ nanbaru ނަންބަރު
     const trained=()=>{
       for(const word of learned){
         const k=latinKey(word);
-        if(!Object.hasOwn(personal,k) && matches(k,word))add(word);
+        if(!Object.hasOwn(personal,k) && !collision(k,word) && matches(k,word))add(word);
       }
     };
     if(tokens.length>1 && table[tokens.slice(-2).map(w=>ids.get(w)).join(' ')])trained();
@@ -538,7 +541,7 @@ nanbaru ނަންބަރު
       indexCorpus();
       for(const i of buckets.get(key.slice(0,2))||[]){
         if(result.length===3)break;
-        if(!Object.hasOwn(personal,keys[i]) && matches(keys[i],forms[i]))add(forms[i]);
+        if(!Object.hasOwn(personal,keys[i]) && !collision(keys[i],forms[i]) && matches(keys[i],forms[i]))add(forms[i]);
       }
     }
     for(const k of rankedKeys) {

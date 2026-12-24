@@ -635,8 +635,8 @@ class ExtensionIntegration(unittest.TestCase):
 
     def test_36_sentence_prediction(self):
         box = self.page.locator("#prompt-textarea")
-        box.fill("ދިވެހި ރާއްޖޭގެ")
-        box.press("End")
+        box.focus()
+        self.page.keyboard.insert_text("ދިވެހި ރާއްޖޭގެ")
         box.press("Space")
         row = self.page.locator("#thaana-inline")
         expect(row.locator("button").first).to_have_text("ގައުމީ")
@@ -668,6 +668,17 @@ class ExtensionIntegration(unittest.TestCase):
         page.locator("#matches div button").first.click()
         expect(page.locator("#spelling")).to_have_value(re.compile("ފަރުފަޅުތަކުގެ"))
         expect(page.locator("#latin")).to_have_value(re.compile("[a-z]+"))
+        self.assertEqual(self.page.evaluate("fixture.submits"), 0)
+
+    def test_39_inline_tense_warning_preserves_text(self):
+        box = self.page.locator("#prompt-textarea")
+        box.focus()
+        self.page.keyboard.insert_text("އިއްޔެ ދާނަން")
+        note = self.page.locator("#thaana-inline [role=status]")
+        expect(note).to_have_text("ޒަމާން ބަލާ")
+        box.press("Escape")
+        expect(note).to_have_count(0)
+        expect(box).to_have_text("އިއްޔެ ދާނަން")
         self.assertEqual(self.page.evaluate("fixture.submits"), 0)
 
 if __name__ == "__main__":

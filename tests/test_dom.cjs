@@ -769,3 +769,13 @@ test('Grammar flags tense and person without changing meaning, formal style is o
   for(const text of ['އަހަރެން ދާނަން','އިއްޔެ ދިޔައިން','މާދަމާ ދާނަން','އިއްޔެ. ދާނަން','`އިއްޔެ ދާނަން`','ކޮބާ؟'])assert.equal(grammar(text).length,0);
   assert.equal(grammar('މަގޭ',true)[0].fix,'އަޅުގަނޑުގެ');
 });
+
+test('Observed Latin collisions are flagged and cannot displace base spellings',async t=>{
+  const {w,el,input}=await studio(environment(t));
+  const result=w.StudioLanguage.suggest('maruhabaa');
+  assert.equal(result[0],'މަރުޙަބާ');
+  assert.ok(!result.includes('މަރުހަބާ'));
+  el('convert').click();
+  input('search','މަރުހަބާ');
+  assert.ok(el('matches').querySelector('small').textContent.includes('ތަފާތު'));
+});

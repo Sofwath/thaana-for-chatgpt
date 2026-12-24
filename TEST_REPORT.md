@@ -1,4 +1,4 @@
-# Thaana for ChatGPT 0.6.0 candidate
+# Thaana for ChatGPT 0.7.0 candidate
 
 See the Extension checks run for the exact commit and results. The browser gate fails on skipped tests and incomplete runs.
 
@@ -7,3 +7,9 @@ See the Extension checks run for the exact commit and results. The browser gate 
 - Playwright loads the extension in Chromium against a controlled ChatGPT-shaped fixture. The inline cases exercise clicks, keyboard shortcuts, correction consent, caret placement, dismissal, settings, selection and composition events. No live account or model is involved.
 
 Before public release, verify the current signed-in ChatGPT editor, native IMEs, macOS shortcuts, browser zoom, dark mode and upgrades on desktop Chrome. Review vocabulary and phrase choices with native speakers. Automated checks do not establish linguistic accuracy.
+
+## Offline prediction benchmark
+
+Hold out articles whose numeric ID is divisible by ten. Remove identical training sequences from evaluation. Evaluate each word after the first in unique filtered runs of at least four words. Words outside the vocabulary and positions with no suggestions count as misses. This is a Wikipedia benchmark with filtered Thaana tokens. Chat accuracy is unknown.
+
+The fixed corpus has 5,260 held-out sequences and 33,874 positions. One previous word gave 5,176 top-three hits. Up to three previous words gave 5,447 hits. See HELDOUT in the workflow logs for the separately measured inline suggestions after phrase rules and spelling filters. The inline grammar tests cover warning visibility and dismissal. Studio tests cover review, formal alternatives, undo, and semantic prompt preparation. No live model answers are scored.
