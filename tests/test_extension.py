@@ -1199,5 +1199,71 @@ class ExtensionIntegration(unittest.TestCase):
         finally:
             self.worker.evaluate('()=>{chrome.sidePanel.open=originalOpen;}')
 
+    def test_68_native_read_aloud_companion(self):
+        page=self.media_page()
+        page.evaluate("""()=>{
+          chrome.permissions.request=async()=>true;
+          window.requests=[];
+          window.fetch=async(url,opts)=>{
+            requests.push([url,opts.body,opts.headers.Authorization]);
+            return new Response(ThaanaSpeech.wav([new Int16Array(8000)]));
+          };
+        }""")
+        page.locator('#mediaTask').select_option('tts')
+        page.locator('#sessionKey').fill('fixture-session')
+        page.locator('#testVoice').click()
+        expect(page.locator('#mediaStatus')).to_contain_text('Companion connected')
+        page.close()
+        page=self.open_extension_page('studio.html',background=True)
+        page.evaluate("""()=>{
+          window.requests=[];
+          window.fetch=async(url,opts)=>{
+            requests.push([url,opts.body,opts.headers.Authorization]);
+            return new Response(ThaanaSpeech.wav([new Int16Array(8000)]));
+          };
+        }""")
+        self.worker.evaluate("""()=>{
+          globalThis.originalOpen=chrome.sidePanel.open;
+          chrome.sidePanel.open=async()=>{};
+        }""")
+        try:
+            self.page.bring_to_front()
+            self.page.evaluate("""()=>{
+              window.nativeCalls=0;
+              for(const [id,text] of [['old','ދިވެހި'],['new','ދޯނި'],['english','Hello']]){
+                const turn=document.createElement('article');
+                turn.id=id;
+                turn.innerHTML='<div data-message-author-role="assistant"><p class="markdown">'+text+'</p></div><button class="play" aria-label="Read aloud">Read aloud</button><button class="more" aria-haspopup="menu">More options</button>';
+                turn.querySelector('.play').onclick=()=>nativeCalls++;
+                document.querySelector('main').append(turn);
+              }
+              const menu=document.createElement('div');
+              menu.setAttribute('role','menu');
+              menu.innerHTML='<button id="read-item" role="menuitem">އަޑުން ކިޔާދޭ</button>';
+              menu.firstChild.onclick=()=>nativeCalls++;
+              document.body.append(menu);
+            }""")
+            self.page.locator('#old .play').click()
+            expect(page.locator('#voicePreview')).to_have_text('ދިވެހި')
+            expect(page.locator('#voiceSave')).to_be_enabled()
+            self.page.locator('#new .more').click()
+            self.page.locator('#read-item').click()
+            expect(page.locator('#voicePreview')).to_have_text('ދޯނި')
+            expect(page.locator('#voiceSave')).to_be_enabled()
+            self.assertEqual(page.evaluate('requests'),[['http://127.0.0.1:48721/v1/tts',text,'Bearer fixture-session'] for text in ['ދިވެހި','ދޯނި']])
+            self.assertEqual(self.page.evaluate('nativeCalls'),0)
+            self.page.locator('#english .play').click()
+            self.assertEqual(self.page.evaluate('nativeCalls'),1)
+            self.assertNotIn('fixture-session',self.page.content())
+            self.assertNotIn('fixture-session',str(self.worker.evaluate('chrome.storage.local.get(null)')))
+            page.locator('#voiceForget').click()
+            expect(page.locator('#voiceLinked')).to_be_hidden()
+            self.page.bring_to_front()
+            self.page.wait_for_timeout(250)
+            self.page.locator('#old .play').click()
+            self.assertEqual(self.page.evaluate('nativeCalls'),2)
+        finally:
+            self.worker.evaluate('()=>{chrome.sidePanel.open=originalOpen;return chrome.storage.session.clear();}')
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

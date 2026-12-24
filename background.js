@@ -65,3 +65,20 @@ chrome.runtime.onMessage.addListener((message,sender,respond)=>{
     .then(()=>respond({ok:true}),()=>respond({ok:false}));
   return true;
 });
+
+// Only a boolean leaves the extension. Session storage is restricted to trusted contexts.
+async function readerReady(){
+  const state=await chrome.storage.session.get(['companionVoiceKey','offlineVoiceReady']);
+  return !!(state.companionVoiceKey||state.offlineVoiceReady);
+}
+chrome.runtime.onMessage.addListener((msg,sender,reply)=>{
+  if(msg?.type!=='VOICE_AVAILABLE'||sender.id!==chrome.runtime.id||!sender.tab)return false;
+  readerReady().then(reply,()=>reply(false));
+  return true;
+});
+chrome.storage.onChanged.addListener(async(changes,area)=>{
+  if(area!=='session'||!(changes.companionVoiceKey||changes.offlineVoiceReady))return;
+  const ready=await readerReady();
+  const tabs=await chrome.tabs.query({url:chrome.runtime.getManifest().host_permissions});
+  for(const tab of tabs)chrome.tabs.sendMessage(tab.id,{type:'VOICE_AVAILABLE_CHANGED',ready}).catch(()=>{});
+});

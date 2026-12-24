@@ -6,13 +6,62 @@
   const {split,wav}=ThaanaSpeech;
   let worker,installed=false,installing=false,waiting=null,job=null,source=null;
   const status=s=>{$('Status').textContent=s;};
+  let companionKey='',pendingAudio=null;
+  function connect(key){
+    if(companionKey===(key||''))return;
+    if(job||installing)stop();
+    companionKey=key||'';
+    status(companionKey?t('Companion connected · Read aloud','ކޮމްޕެނިއަން ގުޅިއްޖެ.'):t('Disconnected','ގުޅުން ކެނޑިއްޖެ.'));
+    render();
+  }
+  const sessionReady=chrome.storage.session.get('companionVoiceKey').then(s=>connect(s.companionVoiceKey));
+  chrome.storage.onChanged.addListener((changes,area)=>{
+    if(area==='session'&&changes.companionVoiceKey)connect(changes.companionVoiceKey.newValue);
+  });
+  $('Forget').onclick=()=>{
+    document.getElementById('sessionKey').value='';
+    chrome.storage.session.remove('companionVoiceKey');
+  };
+  async function companionPart(j,text){
+    const controller=pendingAudio=new AbortController();
+    const timer=setTimeout(()=>controller.abort(),90000);
+    try{
+      const result=await fetch('http://127.0.0.1:48721/v1/tts',{
+        method:'POST',body:text,headers:{Authorization:'Bearer '+companionKey},
+        credentials:'omit',cache:'no-store',redirect:'error',signal:controller.signal
+      });
+      if(job!==j)return;
+      if(!result.ok||result.headers.get('Content-Type')?.split(';')[0]!=='audio/wav')throw Error();
+      const bytes=await result.arrayBuffer();
+      if(job!==j)return;
+      // The local helper writes canonical 16 kHz mono PCM using Python wave.
+      const view=new DataView(bytes);
+      if(bytes.byteLength<=44||view.getUint32(0)!==0x52494646||view.getUint32(8)!==0x57415645||
+         view.getUint16(20,true)!==1||view.getUint16(22,true)!==1||view.getUint32(24,true)!==16000||
+         view.getUint16(34,true)!==16||view.getUint32(36)!==0x64617461||
+         view.getUint32(40,true)!==bytes.byteLength-44)throw Error();
+      const samples=new Int16Array(bytes,44),pcm=new Int16Array(samples.length+2880);
+      pcm.set(samples);
+      receive({pcm});
+    }catch{
+      if(j!==job)return;
+      stop();
+      status(t('Companion unavailable. Keep Terminal running and test the current key in Media again.',
+        'ކޮމްޕެނިއަން ނުގުޅޭ. މީޑިއާއިން ކީ އަލުން ބަލާ.'));
+    }finally{
+      clearTimeout(timer);
+      if(pendingAudio===controller)pendingAudio=null;
+    }
+  }
   function render(){
-    $('Setup').hidden=installed;
+    $('Linked').hidden=!companionKey;
+    $('Setup').hidden=installed||!!companionKey;
     $('Info').textContent=t('One download from Hugging Face · 114 MB. Personal, noncommercial use. Text stays in Chrome. Latin words are skipped.','ހަމައެކަނި އެއްފަހަރު 114 MB ޑައުންލޯޑުކުރޭ. ވިޔަފާރީ ނޫން ބޭނުމަށް. ލެޓިން އަކުރު ނުކިޔާނެ.');
     $('Install').textContent=t('Download Dhivehi voice','ދިވެހި އަޑު ޑައުންލޯޑުކުރޭ');
     $('Install').disabled=installing;
     $('Cancel').hidden=!installing;
-    $('Controls').hidden=$('Remove').hidden=!installed;
+    $('Controls').hidden=!installed&&!companionKey;
+    $('Remove').hidden=!installed||!!companionKey;
     $('Remove').textContent=t('Remove offline voice','އަޑު ފޮހެލާ');
     $('Read').textContent=t('Read draft','ލިޔުން ކިޔާ');
     $('Sample').textContent=t('Test voice','އަޑު ބަލާ');
@@ -31,7 +80,8 @@
   }
   function terminate(){worker?.terminate();worker=null;}
   function stop(){
-    if(installing||job?.busy)terminate();
+    pendingAudio?.abort();
+    if(installing||(job?.busy&&!companionKey))terminate();
     installing=false;waiting=null;job=null;release();
     $('Preview').hidden=true;$('Preview').textContent='';
     $('Progress').value=0;
@@ -40,7 +90,7 @@
   function fail(reason){
     const setup=installing||reason==='missing'||reason==='integrity';
     stop();terminate();
-    if(setup)installed=false;
+    if(setup){installed=false;chrome.storage.session.remove('offlineVoiceReady');}
     status(setup?t('Download failed or missing. Check your connection and free space, then retry.','ޑައުންލޯޑު ނުވި. އަލުން ބަލާ.'):t('Voice could not play. Retry or reinstall the offline voice.','އަޑު ނުއެހޭ. އަލުން ބަލާ.'));
     render();
   }
@@ -55,12 +105,13 @@
   function receive(data){
     if(data.error)return fail(data.error);
     if(data.percent!=null){$('Progress').value=data.percent;return;}
-    if(data.removed){terminate();installed=false;status(t('Offline voice removed.','އަޑު ފޮހެލިއްޖެ.'));render();return;}
+    if(data.removed){chrome.storage.session.remove("offlineVoiceReady");terminate();installed=false;status(t('Offline voice removed.','އަޑު ފޮހެލިއްޖެ.'));render();return;}
     if(data.installed!=null&&installing)return;
     if(data.installed!=null||data.ready){
       installed=!!(data.installed||data.ready);
+      chrome.storage.session.set({offlineVoiceReady:installed});
       if(data.ready)installing=false;
-      if(!installing&&!job)status(installed?t('Ready offline · 16 kHz','އިންޓަނެޓް ނެތަސް އަޑުއެހޭނެ.'):t('Download once to listen.','އަޑުއެހުމަށް ޑައުންލޯޑުކުރޭ.'));
+      if(!installing&&!job&&!companionKey)status(installed?t('Ready offline · 16 kHz','އިންޓަނެޓް ނެތަސް އަޑުއެހޭނެ.'):t('Download once to listen.','އަޑުއެހުމަށް ޑައުންލޯޑުކުރޭ.'));
       render();
       if(installed&&waiting!==null)start(waiting);
       return;
@@ -98,12 +149,15 @@
       }else status(t('Preparing ','ތައްޔާރުކުރަނީ ')+label);
     }
     if(!j.busy&&j.parts.length<j.chunks.length&&j.parts.length<=j.index+1){
-      j.busy=true;request('speak',j.chunks[j.parts.length]);
+      j.busy=true;
+      const text=j.chunks[j.parts.length];
+      if(companionKey)companionPart(j,text);
+      else request('speak',text);
     }
   }
   function start(raw){
     panel.open=true;panel.scrollIntoView({block:'nearest'});
-    if(!installed){
+    if(!installed&&!companionKey){
       waiting=raw;
       if(!installing)status(t('Download the voice to read this passage.','އަޑުއެހުމަށް ޑައުންލޯޑުކުރޭ.'));
       return;
@@ -152,6 +206,7 @@
     if(job&&['testVoice','mediaRun'].includes(e.target.id))stop();
   },true);
   async function collect(){
+    await sessionReady;
     const [tab]=await chrome.tabs.query({active:true,currentWindow:true});
     if(!tab)return;
     const item=await chrome.runtime.sendMessage({type:'VOICE_PULL',windowId:tab.windowId,tabId:tab.id});

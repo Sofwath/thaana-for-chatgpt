@@ -106,7 +106,7 @@
       slides:['Use the text above. Separate slides with a blank line. Title up to 65 characters, then up to six short lines of 83 characters each.','މަތީ ލިޔުމުން ސްލައިޑު ހަދާ. ސްލައިޑުތަކުގެ ދެމެދު ހުސް ސަފެއް ބާއްވާ.'],
       video:['Use a short visual description above. Local CogVideoX needs CUDA or experimental Apple GPU support. Keep this panel open.','މަތީ ބައިގައި މަންޒަރު ބަޔާންކުރޭ. CUDA / MPS ބޭނުންވޭ.'],
       ocr:['Choose a PNG, JPEG or WebP scan up to 32 MB. Check the result against the original.','PNG، JPEG ނުވަތަ WebP ފައިލެއް ހޮވާ. 32 MB އަށް.'],
-      tts:['Use Test voice or enter up to 400 characters above. Start the companion with --voice first.','ކޮމްޕެނިއަން --voice އާއެކު ފަށާ. 400 އަކުރަށް ލިޔޭ.'],
+      tts:['Use Test voice or enter up to 400 characters above. A successful test connects Read aloud for this Chrome session.','ކޮމްޕެނިއަން --voice އާއެކު ފަށާ. 400 އަކުރަށް ލިޔޭ.'],
       voice:['Uses only an installed local Dhivehi voice.','ޑިވައިސްގައި ހުރި ދިވެހި އަޑެއް ބޭނުންކުރޭ.'],
       transcribe:['Choose audio up to 30 minutes and 32 MB. Check timestamps and speaker labels.','30 މިނިޓާއި 32 MB އަށް އޯޑިއޯ ހޮވާ.']
     };
@@ -259,9 +259,10 @@
         if(k==='tts'){
           const wav=await r.blob();
           if(wav.type!=='audio/wav'||wav.size<=44)throw Error();
+          await chrome.storage.session.set({companionVoiceKey:key});
           player.src=URL.createObjectURL(wav);
           player.hidden=false;
-          try{await player.play();label('Playing Dhivehi voice.','އަޑު އެހެނީ.');}
+          try{await player.play();label('Companion connected · Read aloud uses this voice for Dhivehi replies.','ކޮމްޕެނިއަން ގުޅިއްޖެ. ދިވެހި ޖަވާބު ކިޔާނީ މި އަޑުން.');}
           catch{label('Press Play on the audio player.','ޕްލޭ އަށް ފިތާ.');}
           return;
         }

@@ -18,3 +18,4 @@ jobs:
       - run: python -m playwright install --with-deps chromium
       - run: python tests/check_voice_install.py
       - run: python tests/test_extension.py -k test_66
+      - run: python tests/test_extension.py -k test_68
