@@ -392,12 +392,23 @@ nanbaru ނަންބަރު
   const tokenPattern = /```[\s\S]*?(?:```|$)|`[^`\n]*`|(?:https?:\/\/|www\.)\S+|[\w.+-]{1,128}@[\w.-]+|[@#][\w.-]+|[\w-]+(?:[./'’][\w-]+)+|[\p{L}\p{M}\d_]+/giu;
   const phrases = {
     dhivehi:['raajje','bas','bahun'], koh:['dhey','dhee','dheebala'], rasmee:['sitee'],
-    mi:['sitee','jalsaa','dhuvas'], gaafu:['dhaalu'], khulaasaa:['koh','kurey'],
+    mi:['sitee','jalsaa','dhuvas'], khulaasaa:['koh','kurey'],
     tharujamaa:['koh','kurey'], varah:['rangalhu','reethi'], baajjaveri:['hendhunu','haveeru'],
-    assalaamu:['alaikum'], alhugandu:['beynun'], miadhu:['haveeru','hendhunu']
+    assalaamu:['alaikum'], alhugandu:['beynun'], miadhu:['haveeru','hendhunu'],
+    aharen:['dhanee','mihaaru'], aharenge:['rashu','suvaalu'], magey:['rashu','suvaalu'],
+    raajjeyge:['thaarikhu','raees'], dhivehinge:['bas','thaarikhu'], thaana:['akurun','akuru'],
+    sitee:['liyaa','liyedhey'], vaahakaeh:['liyedhey','kiyaadhey'], javaabu:['dhey','dhee'],
+    suvaalu:['kurey'], reethi:['rasheh','vaahakaeh'], rangalhu:['javaabeh'],
+    ingireysin:['dhivehiah'], dhivehiin:['ingireysiah','liyedhey'], dhivehiah:['tharujamaa'],
+    ingireysiah:['tharujamaa'], kurukoh:['liyedhey','kiyaadhey'], faseyha:['bahun'],
+    bahun:['kiyaadhey','liyedhey'], thaanain:['liyedhey'], alun:['liyedhey','kurey'],
+    maadhamaa:['hendhunu','haveeru'], kon:['iraku','dhuvahu','gadin'], mihaaru:['kihaa'],
+    kihaa:['gadi'], dhoni:['dhanee'], rashuge:['mauloomaathu','thaarikhu'],
+    gaafu:['dhaalu'], male:['ah'], maale:['ah'], konme:['fahareh'], haalu:['kihineh']
   };
   const nextWords=new Map();
   for(const [key,list] of Object.entries(phrases)){
+    if(!Object.hasOwn(words,key) || list.some(k=>!Object.hasOwn(words,k))) throw new Error('Unknown phrase key '+key);
     nextWords.set(key,list);
     nextWords.set(words[key],list);
   }
@@ -414,7 +425,8 @@ nanbaru ނަންބަރު
   function suggest(prefix, left='', personal={}) {
     const key=prefix.toLowerCase(), result=[];
     const previous=left.trimEnd().split(/\s+/).pop().toLowerCase();
-    const next=nextWords.get(previous)||[];
+    const context=/[ހ-ޥ]/.test(left) || (Object.hasOwn(words,previous) && !ambiguous.has(previous));
+    const next=shouldKeep(previous,left.trimEnd().slice(0,-previous.length),'',context) ? [] : nextWords.get(previous)||[];
     if (!prefix && !next.length) return [];
     if (/^[A-Z]{2,}$|[a-z][A-Z]/.test(prefix) || personal[key]==='') return [];
     const add=value=>{if(value && value!==prefix && !result.includes(value) && result.length<3) result.push(value);};
@@ -422,7 +434,7 @@ nanbaru ނަންބަރު
     const matches=(k,v)=>latin?k.startsWith(key):v.startsWith(key);
     if (latin && Object.hasOwn(personal,key)) add(personal[key]);
     if (latin && !Object.hasOwn(personal,key) && Object.hasOwn(words,key)) {
-      if(shouldKeep(key,left,'',/[ހ-ޥ]/.test(left)||next.includes(key))) return [];
+      if(shouldKeep(key,left,'',context||next.includes(key))) return [];
       add(words[key]);
     }
     for (const k of next) {

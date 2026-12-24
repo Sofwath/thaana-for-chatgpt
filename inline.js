@@ -61,7 +61,10 @@
         range.setStart(node,start);range.setEnd(node,offset);
         const sel=getSelection();sel.removeAllRanges();sel.addRange(range);
       }
-      ThaanaKeyboard.insertAtSelection(box,word);
+      if(!ThaanaKeyboard.insertAtSelection(box,word)){
+        if(node===box)box.setSelectionRange(offset,offset);
+        else if(node.isConnected && node.data===state.content)getSelection().collapse(node,offset);
+      }
       dismissed=read();
     }
     function refresh(){
@@ -77,6 +80,15 @@
         const button=document.createElement('button');
         button.textContent=word;
         button.tabIndex=-1;
+        if(word!=='×'){
+          const shortcut='Alt+'+(row.childElementCount+1);
+          button.setAttribute('aria-keyshortcuts',shortcut);
+          button.title=shortcut;
+          if(/^[ހ-ޱ]/.test(state.prefix) && !word.startsWith(state.prefix)){
+            button.style.textDecoration='underline dotted';
+            button.title='ރަނގަޅުކުރޭ · Suggested correction · '+shortcut;
+          }
+        }
         button.onmousedown=e=>e.preventDefault();
         if(word==='×') button.setAttribute('aria-label','Dismiss');
         button.onclick=()=>{if(word==='×'){dismissed=state;close();}else accept(state,word);};
@@ -99,7 +111,7 @@
     },true);
     window.addEventListener('resize',position);
     window.addEventListener('scroll',position,true);
-    return {reset(){close();schedule();}};
+    return {reset(){dismissed=null;close();schedule();}};
   }
   globalThis.ThaanaInline={attach};
 })();

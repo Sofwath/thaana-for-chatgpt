@@ -10,6 +10,16 @@ Extract the ZIP. For an update, copy the contents of thaana-for-chatgpt into the
 
 For a new installation, open chrome://extensions, enable Developer mode and choose Load unpacked. Select the folder containing manifest.json. Open https://chatgpt.com/ and pin the extension. This extension does not run in the native mobile app.
 
+## Inline suggestions in 0.6.0
+
+In Dhivehi mode, turn on Suggestions in the popup or options page. Suggestions use local spelling rules, a phrase list and 1,434 Latin spellings mapped to 1,346 distinct Thaana forms. These include alternate spellings and generated forms. They have not all been reviewed by native speakers.
+
+- With Keyboard on, type di to see completions for ދި. With Keyboard off, type dhi to see ދިވެހި.
+- Click a candidate or use Alt/Option plus 1, 2 or 3 in right-to-left order. Press Escape to dismiss. Space and Enter keep their normal behavior.
+- After ދިވެހި press Space to see next words such as ރާއްޖެ. Try pasting ދިވހި to review a missing vowel. Corrections only change the active word when you accept them.
+- Mixed mode in the writing studio considers neighboring words. It preserves “at noon” in mixed text and can convert “male ah dhanee” to މާލެ އަށް ދަނީ. Add custom spellings or keep a Latin word unchanged in the studio dictionary.
+- The inline list uses the text around your caret. It does not use a server or learn from chat history. Suggestions pause during IME composition and range selection. Rich-editor context is limited to one text node. Double-check ambiguous words, unfamiliar names and generated endings.
+
 ## Use the controls
 
 The floating English or ދިވެހި button names the language you can switch to. The choice applies across tabs. Use the adjacent tools button for eight prompts, a writing pad with clickable keys, and reply tools. On the keyboard, hold Shift for the lower character. Type divehi for ދިވެހި and waharenq for އަހަރެން. The mapping follows https://learn.microsoft.com/en-us/globalization/keyboards/kbddiv1.html key by key. Pasting preserves the original script.
@@ -42,7 +52,7 @@ Test typing and clearing a draft before recording. The rich editor waits until t
 Pin the extension. Open ChatGPT and use Writing studio (ލިޔުމުގެ މަރުކަޒު) in the popup. Selecting a passage in ChatGPT and right-clicking it also opens the studio. Press Use selection to bring the selected text into the panel.
 
 - Write uses the ABC/Thaana button to toggle phonetic typing. This panel has its own temporary keyboard and language choices.
-- Latin → ތާނަ suggests spelling locally with a small word list and rules. Try dhivehi raajje. Review unfamiliar words and mixed English carefully. Edit the output directly.
+- Latin → ތާނަ suggests spelling locally with a built-in dictionary and rules. Try dhivehi raajje. Review unfamiliar words and mixed English carefully. Edit the output directly.
 - AI tools prepares an editable prompt. Choose a task, enter your content, then add the preview to an empty ChatGPT draft and review it. Press Send yourself. Attach any image or scan in ChatGPT. Generation and recognition depend on the host model and account.
 - Copy, DOCX, PDF and TXT use the visible output, including the prompt in AI tools. To export an answer, select it and import it into Write. PDF uses the print dialog. Choose Save as PDF and disable browser headers and footers. DOCX requests Noto Sans Thaana, so install the included font if Word lacks it.
 - The studio keeps text in memory while open. Closing the panel can discard it. Save your work first. A window-wide side panel can remain visible when changing tabs. Check the active chat before inserting.

@@ -727,4 +727,19 @@ test('Ranked completions and corrections respect personal vocabulary',async t=>{
   assert.equal(suggest('dhi','',{dhi:''}).length,0);
   assert.equal(suggest('dhi','',{dhi:'ދީ'})[0],'ދީ');
   assert.equal(suggest('API').length,0);
+  assert.equal(suggest('noon','mi ')[0],'ނޫން');
+  assert.equal(suggest('','at noon ').length,0);
+  assert.equal(suggest('','ޖަވާބު ')[0],'ދޭ');
+  assert.equal(suggest('','thaana ')[0],'އަކުރުން');
+});
+
+test('Studio pages through the dictionary and searches all entries',async t=>{
+  const {el,input}=await studio(environment(t));
+  el('convert').click();
+  input('search','');
+  assert.equal(el('matches').children.length,61);
+  el('matches').lastElementChild.click();
+  assert.equal(el('matches').children.length,121);
+  input('search','rashuthakuge');
+  assert.ok(el('matches').textContent.includes('ރަށުތަކުގެ'));
 });

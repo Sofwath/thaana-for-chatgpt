@@ -532,14 +532,14 @@ class ExtensionIntegration(unittest.TestCase):
         page.locator("#latin").fill("island")
         page.locator("#spelling").fill("ރަށް")
         page.locator("#saveWord").click()
-        expect(page.locator("#matches button")).to_have_count(1)
+        expect(page.locator("#matches div button")).to_have_count(1)
         page.reload()
         page.locator("#convert").click()
         page.locator("#source").fill("island")
         expect(page.locator("#output")).to_have_value("ރަށް")
         if not page.locator("#search").is_visible():
             page.locator("#vocab").click()
-        page.locator("#matches button").click()
+        page.locator("#matches div button").click()
         expect(page.locator("#output")).to_have_value("island")
 
     def test_29_latin_click_and_next_word(self):
@@ -610,6 +610,28 @@ class ExtensionIntegration(unittest.TestCase):
         self.page.wait_for_timeout(150)
         expect(row).to_have_count(0)
         expect(box).to_have_text("https://example.org/dhi")
+
+    def test_34_reply_preference_survives_acceptance(self):
+        self.update_settings(keyboardEnabled=False, replyLanguageEnabled=True)
+        self.page.reload()
+        expect(self.page.locator("#settings-button span")).to_have_text(THAANA)
+        box = self.page.locator("#prompt-textarea")
+        box.press_sequentially("dhi")
+        expect(self.page.locator("#thaana-inline")).to_be_visible()
+        box.press("Alt+1")
+        expect(box).to_have_text("ދިވެހިން ތާނައަކުރުން ޖަވާބުދޭ. ދިވެހި")
+        self.assertEqual(self.page.evaluate("fixture.submits"), 0)
+
+    def test_35_personal_word_and_keep_latin_update_in_place(self):
+        box = self.page.locator("#prompt-textarea")
+        row = self.page.locator("#thaana-inline")
+        box.fill("dhi")
+        expect(row).to_be_visible()
+        self.worker.evaluate("() => chrome.storage.local.set({thaanaPersonalWords:{dhi:'ދީ'}})")
+        expect(row.locator("button").first).to_have_text("ދީ")
+        self.worker.evaluate("() => chrome.storage.local.set({thaanaPersonalWords:{dhi:''}})")
+        expect(row).to_have_count(0)
+        expect(box).to_have_text("dhi")
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

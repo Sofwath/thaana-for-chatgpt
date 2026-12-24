@@ -115,11 +115,15 @@
   }
   $('continueWrite').onclick=()=>transfer('write');
   $('continueAI').onclick=()=>transfer('assist');
-  function dictionary() {
+  function dictionary(limit=60) {
     const q = $('search').value.trim().toLowerCase();
     $('matches').replaceChildren();
     for (const [latin,word] of Object.entries({...personal,...words,...personal})) {
       if (!latin.includes(q) && !word.includes(q)) continue;
+      if ($('matches').childElementCount >= limit) {
+        button($('matches'),t('Show more','އިތުރަށް ދައްކާ'),()=>dictionary(limit+60));
+        break;
+      }
       const row = document.createElement('div');
       for (const part of [latin,word || t('Keep Latin','ލެޓިނުން ބާއްވާ')]) {
         const item = document.createElement('bdi');
@@ -210,8 +214,8 @@
     generate();
   };
   $('refresh').onclick = () => { if (confirmChange()) generate(); };
-  $('dictionary').ontoggle=dictionary;
-  $('search').oninput = dictionary;
+  $('dictionary').ontoggle=()=>dictionary();
+  $('search').oninput = () => dictionary();
   $('lang').onclick = () => { dv = !dv; render(); if (!edited) generate(); };
   $('keyboard').onclick = () => { phonetic = !phonetic; render(); $('source').focus(); };
   ThaanaKeyboard.attach(window,{isEnabled:()=>phonetic && mode!=='convert',
