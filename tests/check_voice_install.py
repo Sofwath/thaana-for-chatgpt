@@ -13,7 +13,9 @@ try:
       w.onerror=e=>statusLog.push({error:e.message});
       w.postMessage({action:'install'});
     }""")
-    page.wait_for_function("statusLog.length>0",timeout=150000)
+    for _ in range(300):
+        if page.evaluate("statusLog.length"): break
+        page.wait_for_timeout(500)
     print(page.evaluate('statusLog'))
     assert page.evaluate('statusLog[0].ready')
     Case.context.set_offline(True)
@@ -23,7 +25,9 @@ try:
       second.onmessage=({data})=>statusLog.push(data);
       second.postMessage({action:'load'});
     }""")
-    page.wait_for_function("statusLog.length>1",timeout=60000)
+    for _ in range(120):
+        if page.evaluate("statusLog.length>1"): break
+        page.wait_for_timeout(500)
     assert page.evaluate('statusLog[1].ready')
     print("Voice loaded online and restarted offline")
 finally:
