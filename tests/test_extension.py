@@ -1149,7 +1149,7 @@ class ExtensionIntegration(unittest.TestCase):
           turn.innerHTML='<div class="markdown">ދިވެހި</div>';
           document.querySelector('main').append(turn);
         }""")
-        b=self.page.locator('section[data-turn=assistant] .thaana-voice-read')
+        b=self.page.locator('section[data-turn=assistant] + .thaana-voice-read')
         expect(b).to_be_visible()
         expect(self.page.locator('#thaana-tools-root .voice-latest')).to_be_visible()
         b.evaluate('b=>b.remove()')
