@@ -27,7 +27,7 @@ In Dhivehi mode, turn on Suggestions in the popup or options page. Suggestions u
 - With Keyboard on, type di to see completions for ދި. With Keyboard off, type dhi to see ދިވެހި.
 - Click a candidate or use Alt/Option plus 1, 2 or 3 in right-to-left order. Press Escape to dismiss. Space and Enter keep their normal behavior.
 - After ދިވެހި press Space to see next words such as ރާއްޖެ. Try pasting ދިވހި to review a missing vowel. Corrections only change the active word when you accept them.
-- Mixed mode in the writing studio considers neighboring words. It preserves “at noon” in mixed text and can convert “male ah dhanee” to މާލެ އަށް ދަނީ. Add custom spellings or keep a Latin word unchanged in the studio dictionary.
+- Mixed mode in the writing studio considers neighboring words. Try `dhoni akee kobaa?` or `dhoniakee kobaa?` for ދޯނިއަކީ ކޮބާ؟. This joining rule covers dhoni, mashuni and Dhivehi with selected spelling variants. It preserves “at noon” in mixed text and can convert “male ah dhanee” to މާލެ އަށް ދަނީ. Add custom spellings or keep a Latin word unchanged in the studio dictionary.
 - The inline list uses the text around your caret. It does not use a server or learn from chat history. Suggestions pause during IME composition and range selection. Rich-editor context is limited to one text node. Double-check ambiguous words, unfamiliar names and generated endings.
 
 ## Use the controls

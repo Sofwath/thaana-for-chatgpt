@@ -551,23 +551,64 @@ nanbaru ނަންބަރު
     }
     return result;
   }
+  // Join only known noun forms. Never merge across punctuation, protected tokens
+  // or a spelling the writer has explicitly chosen to keep.
+  const questionNouns = new Set(['dhoni','dhoani','mashuni','dhivehi','divehi']);
+  function questionParts(tokens, line, personal) {
+    const replacements = new Map();
+    const keyAt = i => {
+      const raw=tokens[i]?.[0] || '';
+      if(!/^[A-Za-z][a-z]+$/.test(raw) || Object.hasOwn(personal,raw.toLowerCase()))return '';
+      return raw.toLowerCase();
+    };
+    const adjacent = i => tokens[i+1] && /^ +$/.test(line.slice(tokens[i].index+tokens[i][0].length,tokens[i+1].index));
+    for(let i=0;i<tokens.length;i++){
+      const key=keyAt(i);
+      let noun=key, end=i;
+      if(key==='mas' && adjacent(i) && keyAt(i+1)==='huni' && !Object.hasOwn(personal,'mashuni')){
+        noun='mashuni';
+        end++;
+      }
+      if(questionNouns.has(noun) && adjacent(end) && keyAt(end+1)==='akee'){
+        replacements.set(i,{end:end+1,text:words[noun]+'އަކީ'});
+      } else if(key.endsWith('akee') && questionNouns.has(key.slice(0,-4)) &&
+                !Object.hasOwn(personal,key.slice(0,-4)) && !Object.hasOwn(personal,'akee')){
+        replacements.set(i,{end:i,text:words[key.slice(0,-4)]+'އަކީ'});
+      }
+    }
+    return replacements;
+  }
   function transliterate(text, policy='mixed', personal={}) {
     // Keep fenced code verbatim, even across lines.
     return text.split(/(```[\s\S]*?(?:```|$))/).map((block,index)=>{
       if (index%2) return block;
       return block.split(/(\r?\n)/).map(line=>{
-        const tokens = line.match(tokenPattern) || [];
-        const context = /[ހ-ޥ]/.test(line) || tokens.some(raw=>{
+        const tokens = Array.from(line.matchAll(tokenPattern));
+        const context = /[ހ-ޥ]/.test(line) || tokens.some(([raw])=>{
           const key=raw.toLowerCase();
           return Object.hasOwn(words,key) && !ambiguous.has(key) && !/^[A-Z]+$/.test(raw);
         });
-        return line.replace(tokenPattern, (raw,index)=>{
+        function renderToken(raw,index){
           if (!/^[a-z]+$/i.test(raw) || /^[A-Z]{2,}$/.test(raw) || /[a-z][A-Z]/.test(raw)) return raw;
           const key=raw.toLowerCase();
           if (Object.hasOwn(personal,key)) return personal[key] || raw;
           if (policy==='mixed' && (!Object.hasOwn(words,key) || shouldKeep(key,line.slice(Math.max(0,index-50),index),line.slice(index+raw.length,index+raw.length+50),context))) return raw;
           return convert(raw);
-        });
+        }
+        const phrases=/akee/i.test(line)?questionParts(tokens,line,personal):null;
+        let out='', cursor=0;
+        for(let i=0;i<tokens.length;i++){
+          const token=tokens[i], phrase=phrases?.get(i);
+          const value=phrase?.text ?? renderToken(token[0],token.index);
+          out+=line.slice(cursor,token.index)+value;
+          if(phrase)i=phrase.end;
+          cursor=tokens[i].index+tokens[i][0].length;
+          if(line[cursor]==='?' && /^[ހ-ޱ]+$/.test(value)){
+            out+='؟';
+            cursor++;
+          }
+        }
+        return out+line.slice(cursor);
       }).join('');
     }).join('');
   }

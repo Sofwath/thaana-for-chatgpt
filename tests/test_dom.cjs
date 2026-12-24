@@ -790,3 +790,19 @@ test('Studio keeps letter and review instructions free of boilerplate language r
     }
   }
 });
+
+test('Mixed questions join known nouns and preserve protected text and personal choices',async t=>{
+  const {w}=await studio(environment(t));
+  const convert=w.StudioLanguage.transliterate;
+  for(const input of ['dhoni akee kobaa?', 'Dhoaniakee kobaa?', 'dhoniakee kobaa?'])
+    assert.equal(convert(input),'ދޯނިއަކީ ކޮބާ؟');
+  assert.equal(convert('mas huni akee kobaa?'),'މަސްހުނިއަކީ ކޮބާ؟');
+  assert.equal(convert('mashuni akee kobaa?'),'މަސްހުނިއަކީ ކޮބާ؟');
+  assert.equal(convert('dhivehi akee kobaa?\nWhat time?'),'ދިވެހިއަކީ ކޮބާ؟\nWhat time?');
+  for(const input of ['`dhoni akee kobaa?`','https://example.org/dhoniakee?kobaa?', 'dhoniakee@example.org', 'DHONI AKEE?', 'Akee?', 'dhoniakee.pdf'])
+    assert.equal(convert(input),input);
+  assert.equal(convert('dhoni akee?', 'mixed',{dhoni:''}),'dhoni akee?');
+  assert.equal(convert('dhoni akee?', 'mixed',{akee:''}),'ދޯނި akee?');
+  assert.equal(convert('dhoniakee?', 'mixed',{dhoniakee:''}),'dhoniakee?');
+  assert.equal(convert('dhoni, akee?'),'ދޯނި, akee?');
+});

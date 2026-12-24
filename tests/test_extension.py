@@ -515,6 +515,9 @@ class ExtensionIntegration(unittest.TestCase):
         panel.locator(".scratch").press_sequentially(source)
         expect(panel.locator(".mixed-preview")).to_have_text("މި report ޚުލާސާ ކޮށް ދޭ")
         expect(panel.locator(".scratch")).to_have_value(source)
+        panel.locator(".scratch").fill("dhoni akee kobaa?")
+        expect(panel.locator(".mixed-preview")).to_have_text("ދޯނިއަކީ ކޮބާ؟")
+        expect(panel.locator(".scratch")).to_have_value("dhoni akee kobaa?")
         self.assertEqual(self.page.evaluate("fixture.submits"), 0)
 
     def test_27_review_and_undo_vowel_fix(self):
