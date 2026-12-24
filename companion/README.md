@@ -1,6 +1,8 @@
 # Optional local companion • v0.8.0 preview
 
-Use Python 3.12 from the repository root. If using the separate Actions artifact, extract it to a folder named companion and run these commands from its parent. The extension ZIP runs on its own for typing, chat, SRT and WebVTT. Install this separate service for editable PowerPoint and local model adapters.
+On macOS with Python 3.12 installed, open Terminal in the companion folder and run `bash start-mac.sh`. It creates a virtual environment in this folder and installs base packages on the first run. For additional models install their dependencies into this same environment. Keep the session key private. Stop with Control+C.
+
+For manual setup instead, use Python 3.12 from the repository root. If using the separate Actions artifact, extract it to a folder named companion and run these commands from its parent. The extension ZIP runs on its own for typing, chat, SRT and WebVTT. Install this separate service for editable PowerPoint and local model adapters.
 
 ```sh
 python3.12 -m venv .venv

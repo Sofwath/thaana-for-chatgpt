@@ -23,7 +23,7 @@
     heading:['Writing studio','ލިޔުމުގެ މަރުކަޒު'],write:['Write','ލިޔޭ'],convert:['Latin → ތާނަ','ތާނައަށް'],assist:['AI tools','އޭއައި'],
     label:['Your text','ލިޔުން'],selection:['Use selection','ހޮވި ލިޔުން ގެނޭ'],reset:['Clear','ފޮހެލާ'],
     insert:['Add to empty chat draft','ހުސް ޗެޓަށް އިތުރުކުރޭ'],copy:['Copy','ކޮޕީކުރޭ'],
-    vocab:['Spelling list','ބަސްތައް'],privacy:['Check the draft before sending in ChatGPT. Text stays in this panel until you share it. PDF opens Print.','ފޮނުވުމުގެ ކުރިން ލިޔުން ބަލާލާ. PDF އަށް ޕްރިންޓު ހުޅުވޭނެ.']
+    vocab:['Spelling list','ބަސްތައް'],privacy:['Check drafts before sending. Media tasks can send files to your local companion. PDF opens Print.','ފޮނުވުމުގެ ކުރިން ލިޔުން ބަލާލާ. PDF އަށް ޕްރިންޓު ހުޅުވޭނެ.']
   };
   const fields = {to:['Recipient','ލިބޭ ފަރާތް'],from:['Sender','ފޮނުވާ ފަރާތް'],subject:['Subject','ސުރުޚީ']};
   const styles = [['Photography','ފޮޓޯ'],['Illustration','ކުރެހުން'],['Watercolor','ފެންކުލަ']];

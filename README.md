@@ -2,6 +2,8 @@
 
 ## New in Writing Studio
 
+AI tools can prepare a web research request, a review of extracted scan text, and translations to Dhivehi, English, Arabic, Bengali or Hindi. You review and send the draft in ChatGPT. Web access depends on your account. Documents or plain transcripts longer than the 14,500-character editor limit download as TXT instead of replacing the draft.
+
 Open Media, slides and subtitles. Choose Photo + Thaana to compose a 1080 × 1350 PNG on a local photo with the first line as a title. The photo stays in Chrome. The optional companion can also extract PDF text, with a local vision fallback on scanned pages. Import plain SRT or WebVTT up to 2 MiB, edit timestamps and speaker labels, export either format or send the transcript to Write for minutes and document exports. Cue styling, positioning, metadata and advanced WebVTT features are outside this editor. Read aloud needs a local Dhivehi voice.
 
 For editable PowerPoint and optional audio, OCR and silent video adapters, see the [local companion setup](https://github.com/Sofwath/thaana-for-chatgpt/blob/candidate/thaana-0.8.0/companion/README.md). Model weights are separate. The panel sends only the selected file or displayed text when you run a task, plus the session key to the local service. Check tools sends the key alone. Keep the panel and terminal out of recordings.

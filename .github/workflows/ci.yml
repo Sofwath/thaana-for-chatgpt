@@ -40,4 +40,5 @@ jobs:
             companion/server.py
             companion/README.md
             companion/requirements.txt
+            companion/start-mac.sh
           if-no-files-found: error

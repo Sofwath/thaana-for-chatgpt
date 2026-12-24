@@ -111,9 +111,20 @@
     for(const key of Object.keys(tasks))menu.add(new Option('',key));
     menu.value="captions";
     let busy=false,controller;
+    const localVoices=()=>window.speechSynthesis?.getVoices().filter(v=>v.localService&&/^(dv|div)(-|_|$)/i.test(v.lang))||[];
+    function voices(){
+      const chooser=$('voiceChoice'),previous=chooser.value;
+      chooser.replaceChildren();
+      for(const voice of localVoices())chooser.add(new Option(voice.name,voice.voiceURI));
+      if(!chooser.options.length)chooser.add(new Option(t('No local Dhivehi voice','ދިވެހި އަޑެއް ނެތް'),''));
+      if(previous && [...chooser.options].some(o=>o.value===previous))chooser.value=previous;
+    }
+    window.speechSynthesis?.addEventListener('voiceschanged',()=>{if(menu.value==='voice')voices();});
     function render(){
       const k=menu.value;
       for(const o of menu.options)o.textContent=t(...tasks[o.value]);
+      $('voiceChoice').hidden=k!=='voice';
+      if(k==='voice')voices();
       const audio=['speakers','transcribe'].includes(k);
       $('mediaHint').textContent=t(...(hints[k]||hints.transcribe));
       $('pairing').hidden=['captions','voice','poster'].includes(k);
@@ -129,7 +140,7 @@
     const clearPoster=()=>{$('posterPreview').hidden=true;$('png').hidden=true;$('posterPreview').width=1;};
     $('png').onclick=()=>$('posterPreview').toBlob(blob=>{if(blob)download(blob,'png');});
     file.onchange=clearPoster;
-    menu.onchange=()=>{clearPoster();file.value='';notice.textContent='';render();};
+    menu.onchange=()=>{if(!$('voiceChoice').hidden)window.speechSynthesis?.cancel();clearPoster();file.value='';notice.textContent='';render();};
     function replaceCues(value){
       if(!editor.value.trim()||confirm(t('Replace the current subtitles?','ސަބްޓައިޓަލް ބަދަލުކުރަންވީތަ؟')))editor.value=value;
     }
@@ -138,7 +149,11 @@
       try{
         const rows=parse(editor.value);
         const value=format(rows,ext);
-        if(ext==='transcript')write(rows.map(r=>r.text).join('\n'));
+        if(ext==='transcript'){
+          const plain=rows.map(r=>r.text).join('\n');
+          if(plain.length>14500)download(new Blob([plain],{type:'text/plain;charset=utf-8'}),'txt');
+          else write(plain);
+        }
         else download(new Blob([value],{type:'text/plain;charset=utf-8'}),ext);
       }catch{invalid();}
     };
@@ -151,7 +166,7 @@
       const k=probe?'status':menu.value, selected=file.files[0], original=read();
       notice.textContent='';
       if(k==='voice'){
-        const voice=window.speechSynthesis?.getVoices().find(v=>v.localService&&/^(dv|div)(-|_|$)/i.test(v.lang));
+        const voice=localVoices().find(v=>v.voiceURI===$('voiceChoice').value);
         if(!voice)return label('No local Dhivehi voice found.','ދިވެހި އަޑެއް ނުފެނުނު.');
         if(!original.trim())return label('Enter text first.','ލިޔުމެއް އިތުރުކުރޭ.');
         const speech=new SpeechSynthesisUtterance(original);
@@ -201,6 +216,10 @@
         }else if(k==='ocr'||k==='pdf'){
           const {text}=await r.json();
           if(!text?.trim())throw Error();
+          if(text.length>14500){
+            download(new Blob([text],{type:'text/plain;charset=utf-8'}),'txt');
+            return label('Long document saved as TXT. The draft is unchanged.','ދިގު ލިޔުން TXT އަށް ސޭވްކޮށްފި.');
+          }
           if(!write(text))return label('Text unchanged. Check length or retry.','ލިޔުން ބަދަލުނުވޭ.');
         }else replaceCues(format((await r.json()).segments,'srt'));
         label('Ready for review.','ބަލާލަން ތައްޔާރު.');

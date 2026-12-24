@@ -970,5 +970,32 @@ class ExtensionIntegration(unittest.TestCase):
         expect(page.locator('#source')).to_have_value('My draft')
         self.assertEqual(self.page.evaluate('fixture.submits'),0)
 
+    def test_57_long_document_download_does_not_truncate(self):
+        page=self.media_page()
+        page.evaluate("""()=>{
+          chrome.permissions.request=async()=>true;
+          window.fetch=async()=>Response.json({text:'ދިވެހި'.repeat(3000)});
+        }""")
+        page.locator('#source').fill('Original')
+        page.locator('#mediaTask').select_option('pdf')
+        page.locator('#mediaFile').set_input_files({"name":"scan.pdf","mimeType":"application/pdf","buffer":b'%PDF'})
+        page.locator('#sessionKey').fill('temporary')
+        with page.expect_download() as event:
+            page.locator('#mediaRun').click()
+        self.assertEqual(event.value.path().read_text(),'ދިވެހި'*3000)
+        expect(page.locator('#source')).to_have_value('Original')
+
+    def test_58_only_local_dhivehi_voices_are_listed(self):
+        page=self.media_page()
+        page.evaluate("""()=>{window.speechSynthesis.getVoices=()=>[
+            {lang:'en-US',name:'English',localService:true,voiceURI:'1'},
+            {lang:'dv-MV',name:'Online',localService:false,voiceURI:'2'},
+            {lang:'dv',name:'Dhivehi',localService:true,voiceURI:'3'}
+        ];}""")
+        page.locator('#mediaTask').select_option('voice')
+        expect(page.locator('#voiceChoice option')).to_have_count(1)
+        expect(page.locator('#voiceChoice option')).to_have_text('Dhivehi')
+        self.assertFalse(self.network)
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
