@@ -825,5 +825,50 @@ class ExtensionIntegration(unittest.TestCase):
         row.locator('button').first.click()
         expect(box).to_have_text('ދިވެހި')
 
+    def test_48_demo_hides_live_personal_predictions(self):
+        box = self.page.locator("#prompt-textarea")
+        first = self.page.locator("#thaana-inline button").first
+        self.worker.evaluate("() => chrome.storage.local.set({thaanaPersonalWords:{dhi:'ދީ'}})")
+        box.fill("dhi")
+        expect(first).to_have_text("ދީ")
+        self.message({"type":"THAANA_DEMO","enabled":True})
+        expect(first).to_have_text("ދިވެހި")
+        self.worker.evaluate("() => chrome.storage.local.set({thaanaPersonalWords:{dhi:'މި'}})")
+        self.page.wait_for_timeout(160)
+        expect(first).to_have_text("ދިވެހި")
+        self.message({"type":"THAANA_DEMO","enabled":False})
+        expect(first).to_have_text("މި")
+        expect(box).to_have_text("dhi")
+
+    def test_49_demo_refreshes_existing_mixed_preview(self):
+        self.worker.evaluate("() => chrome.storage.local.set({thaanaPersonalWords:{mi:'ދީ'}})")
+        self.message({"type":"THAANA_TOGGLE_PANEL"})
+        panel = self.page.locator("#thaana-tools-root .panel")
+        panel.get_by_role("tab").nth(1).click()
+        panel.locator(".mixed-toggle").click()
+        panel.locator(".scratch").fill("mi report")
+        preview = panel.locator(".mixed-preview")
+        expect(preview).to_have_text("ދީ report")
+        panel.locator(".demo-switch").click()
+        expect(preview).to_have_text("މި report")
+        panel.locator(".demo-switch").click()
+        expect(preview).to_have_text("ދީ report")
+        expect(panel.locator(".scratch")).to_have_value("mi report")
+
+    def test_50_escape_during_pending_prediction(self):
+        box = self.page.locator("#prompt-textarea")
+        row = self.page.locator("#thaana-inline")
+        box.fill("ދި")
+        expect(row).to_be_visible()
+        box.evaluate("""el => {
+            document.execCommand('insertText', false, 'ވ');
+            el.dispatchEvent(new KeyboardEvent('keydown', {key:'Escape', bubbles:true}));
+        }""")
+        self.page.wait_for_timeout(160)
+        expect(row).to_have_count(0)
+        expect(box).to_have_text("ދިވ")
+        self.page.keyboard.insert_text("ެ")
+        expect(row).to_be_visible()
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

@@ -303,6 +303,7 @@
     for (const el of Array.from(managedAttrs.keys())) if (!el.isConnected) restoreManaged(el);
   }
 
+  let inline;
   const demoFlag='data-thaana-demo';
   const isDemo=()=>document.documentElement.hasAttribute(demoFlag);
   const addInstruction=()=>options.enabled && options.addReplyInstruction && !isDemo();
@@ -317,6 +318,8 @@
   function setDemo(enabled){
     document.documentElement.toggleAttribute(demoFlag,enabled);
     if(enabled)replies?.clear();
+    inline?.reset();
+    refreshMixedPreview();
     updateDemoButton();
   }
   function composerState(){
@@ -380,6 +383,11 @@
   let userWords={};
   function setPersonal(words) {
     userWords=words || {};
+    refreshMixedPreview();
+  }
+  // Demo mode is per tab. Never mutate or clear the saved vocabulary.
+  const activeWords=()=>isDemo()?{}:userWords;
+  function refreshMixedPreview() {
     rootHost?.shadowRoot.querySelector('.scratch')?.dispatchEvent(new Event('input'));
   }
   chrome.storage.local.get('thaanaPersonalWords').then(data=>setPersonal(data.thaanaPersonalWords)).catch(()=>{});
@@ -582,7 +590,7 @@
     preview.setAttribute('aria-live','polite');
     const mixedOn=()=>mixedButton.getAttribute('aria-pressed')==='true';
     function scratchText() {
-      return mixedOn()?StudioLanguage.transliterate(scratch.value,'mixed',userWords):scratch.value;
+      return mixedOn()?StudioLanguage.transliterate(scratch.value,'mixed',activeWords()):scratch.value;
     }
     function updateMixed(){
       preview.hidden=!mixedOn();
@@ -757,8 +765,8 @@
       if(options?.enabled && event.target?.closest?.(COMPOSERS))composerState();
     },true);
     applySettings(await Settings.read());
-    const inline=globalThis.ThaanaInline?.attach({
-      getComposer, enabled:()=>options.enabled && options.suggestionsEnabled, personal:()=>userWords
+    inline=globalThis.ThaanaInline?.attach({
+      getComposer, enabled:()=>options.enabled && options.suggestionsEnabled, personal:activeWords
     });
     const resolveTarget=event=>{
       const el=event.composedPath()[0];

@@ -141,8 +141,14 @@
     document.addEventListener('compositionstart',()=>{composing=true;close();},true);
     document.addEventListener('compositionend',()=>{composing=false;schedule();},true);
     window.addEventListener('keydown',e=>{
-      if(!active || composing || e.isComposing)return;
-      if(e.key==='Escape'){dismissed=active;close();return;}
+      if(composing || e.isComposing)return;
+      // A keystroke may have changed the draft during the refresh delay.
+      if(e.key==='Escape'){
+        dismissed=read();
+        close();
+        return;
+      }
+      if(!active)return;
       if(host.style.visibility==='visible' && e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && /^Digit[123]$/.test(e.code) && same(active,read())){
         const b=row.children[Number(e.code.at(-1))-1];
         if(b?.hasAttribute('aria-keyshortcuts')){e.preventDefault();e.stopImmediatePropagation();b.click();}
