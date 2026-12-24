@@ -43,7 +43,7 @@ jobs:
             companion/start-mac.sh
           if-no-files-found: error
   mac-companion:
-    runs-on: macos-15
+    runs-on: macos-latest
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
@@ -78,3 +78,10 @@ jobs:
           PY
       - run: companion/.venv/bin/python -m pip install pymupdf==1.26.6
       - run: companion/.venv/bin/python -m unittest companion.test_server companion.test_pdf
+
+      - name: Check installed Mac voices and real browser speech path
+        run: |
+          say -v '?' | awk '/[[:space:]](dv|div)[_-]/ {print "Mac Dhivehi voice:", $1}'
+          companion/.venv/bin/python -m pip install playwright
+          companion/.venv/bin/python -m playwright install chromium
+          companion/.venv/bin/python tests/test_extension.py -k test_62

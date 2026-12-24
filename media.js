@@ -112,6 +112,43 @@
     menu.value="captions";
     let busy=false,controller;
     const localVoices=()=>window.speechSynthesis?.getVoices().filter(v=>v.localService&&/^(dv|div)(-|_|$)/i.test(v.lang))||[];
+    let speaking=null;
+    const sample='ވެދުން ސަލާމް. ދޯނިއަކީ ކޮބާ؟';
+    function stopSpeech(){
+      if(!speaking)return;
+      speaking=null;
+      window.speechSynthesis?.cancel();
+      label('Stopped.','ހުއްޓިއްޖެ.');
+    }
+    function speak(value){
+      const choice=$('voiceChoice').value;
+      const voice=localVoices().find(v=>v.voiceURI===choice);
+      if(!voice){
+        voices();
+        return label('Chrome has no local Dhivehi voice. No audio played.','ދިވެހި އަޑެއް ނުފެނުނު.');
+      }
+      if(!value.trim())return label('Enter text first.','ލިޔުމެއް އިތުރުކުރޭ.');
+      stopSpeech();
+      const utterance=new SpeechSynthesisUtterance(value);
+      speaking=utterance;
+      utterance.voice=voice;
+      utterance.lang=voice.lang;
+      label('Starting voice…','ފަށަނީ…');
+      const finish=(en,dv)=>{
+        if(speaking!==utterance)return;
+        speaking=null;
+        label(en,dv);
+      };
+      utterance.onstart=()=>{
+        if(speaking===utterance)notice.textContent=t('Playing','ކިޔަނީ')+' · '+voice.name;
+      };
+      utterance.onend=()=>finish('Playback finished.','ކިޔާ ނިމިއްޖެ.');
+      utterance.onerror=()=>finish('Voice playback failed. Try another local voice.','އަޑު ނުއެހޭ. އެހެން އަޑެއް ހޮވާ.');
+      try{window.speechSynthesis.speak(utterance);}
+      catch{utterance.onerror();}
+    }
+    $('testVoice').onclick=()=>speak(sample);
+    window.addEventListener('pagehide',stopSpeech);
     function voices(){
       const chooser=$('voiceChoice'),previous=chooser.value;
       chooser.replaceChildren();
@@ -123,7 +160,10 @@
     function render(){
       const k=menu.value;
       for(const o of menu.options)o.textContent=t(...tasks[o.value]);
-      $('voiceChoice').hidden=k!=='voice';
+      $('voiceChoice').hidden=$('testVoice').hidden=k!=='voice';
+      $('testVoice').textContent=t('Test voice','އަޑު ބަލާ')+' · '+sample;
+      if(k==='voice')$('mediaCancel').textContent=t('Stop','ހުއްޓާ');
+      else $('mediaCancel').textContent=t('Stop waiting','ހުއްޓާ');
       if(k==='voice')voices();
       const audio=['speakers','transcribe'].includes(k);
       $('mediaHint').textContent=t(...(hints[k]||hints.transcribe));
@@ -140,7 +180,7 @@
     const clearPoster=()=>{$('posterPreview').hidden=true;$('png').hidden=true;$('posterPreview').width=1;};
     $('png').onclick=()=>$('posterPreview').toBlob(blob=>{if(blob)download(blob,'png');});
     file.onchange=clearPoster;
-    menu.onchange=()=>{if(!$('voiceChoice').hidden)window.speechSynthesis?.cancel();clearPoster();file.value='';notice.textContent='';render();};
+    menu.onchange=()=>{stopSpeech();clearPoster();file.value='';notice.textContent='';render();};
     function replaceCues(value){
       if(!editor.value.trim()||confirm(t('Replace the current subtitles?','ސަބްޓައިޓަލް ބަދަލުކުރަންވީތަ؟')))editor.value=value;
     }
@@ -159,21 +199,13 @@
     };
     $('mediaCancel').onclick=()=>{
       controller?.abort();
-      if(menu.value==='voice')window.speechSynthesis?.cancel();
+      if(menu.value==='voice')stopSpeech();
     };
     async function run(probe){
       if(busy)return;
       const k=probe?'status':menu.value, selected=file.files[0], original=read();
       notice.textContent='';
-      if(k==='voice'){
-        const voice=localVoices().find(v=>v.voiceURI===$('voiceChoice').value);
-        if(!voice)return label('No local Dhivehi voice found.','ދިވެހި އަޑެއް ނުފެނުނު.');
-        if(!original.trim())return label('Enter text first.','ލިޔުމެއް އިތުރުކުރޭ.');
-        const speech=new SpeechSynthesisUtterance(original);
-        speech.voice=voice;speech.lang=voice.lang;
-        speech.onerror=()=>label('Playback stopped.','ހުއްޓިއްޖެ.');
-        window.speechSynthesis.cancel();window.speechSynthesis.speak(speech);return;
-      }
+      if(k==='voice')return speak(original);
       if(!probe&&!file.hidden&&(!selected||!selected.size||selected.size>(k==='captions'?2:32)*1024*1024))
         return label('Choose a file within the limit (2 MB for subtitles).','ފައިލެއް ހޮވާ. SRT / VTT 2 MB އަށް.');
       if(k==='poster'){

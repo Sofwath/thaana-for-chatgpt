@@ -23,3 +23,9 @@ Chromium checks cover typing in the 1255 × 788 layout, a moving bottom composer
 ## 0.8.0 media checks
 
 The browser suite tests subtitle import, round trip, invalid cues, draft protection, no connection on file selection, and a mocked companion request. The companion unit suite tests PPTX, authorization, limits, a vision stub and speaker alignment. Validate Chrome permission prompts, local voice availability and real inference on supported hardware before release.
+
+## Regression coverage
+
+The fixture generator creates PDFs in memory with Noto Sans Thaana. Tests compare original Unicode text, including vowel marks, page breaks, question marks and numbers. Chromium also prints the actual Studio print view and passes the PDF to the companion endpoint. The browser test substitutes the local HTTP transport and the permission dialog. The companion independently tests a live loopback connection.
+
+Test 62 probes the real browser speech inventory. A missing local Dhivehi voice must show an explicit unavailable state. Test 63 uses simulated speech events for playback, error handling and stopping. A passing browser suite alone does not certify audible playback or pronunciation.

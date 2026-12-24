@@ -1065,5 +1065,45 @@ class ExtensionIntegration(unittest.TestCase):
         for label in ['Ran successfully','Available · untested','Configured · check setup','Not configured']:
             expect(page.locator('#mediaStatus')).to_contain_text(label)
 
+    def test_62_real_device_voice_probe(self):
+        page=self.media_page()
+        page.locator('#mediaTask').select_option('voice')
+        page.wait_for_timeout(1500)
+        available=page.locator('#voiceChoice').input_value()
+        print('NATIVE_DHIVEHI_VOICE',bool(available),flush=True)
+        page.locator('#testVoice').click()
+        if available:
+            expect(page.locator('#mediaStatus')).to_contain_text('Playback finished',timeout=30000)
+        else:
+            expect(page.locator('#mediaStatus')).to_contain_text('No audio played')
+        self.assertFalse(self.network)
+
+    def test_63_test_voice_and_draft_playback(self):
+        page=self.media_page()
+        page.evaluate("""()=>{
+          const api=window.speechSynthesis;
+          window.spoken=[];
+          window.SpeechSynthesisUtterance=class{constructor(text){this.text=text;}};
+          api.getVoices=()=>[{lang:'dv-MV',localService:true,voiceURI:'test',name:'Local'}];
+          api.speak=u=>{spoken.push(u);u.onstart();};
+          api.cancel=()=>spoken.at(-1)?.onerror();
+        }""")
+        page.locator('#source').fill('ދިވެހި')
+        page.locator('#mediaTask').select_option('voice')
+        page.locator('#testVoice').click()
+        self.assertEqual(page.evaluate('spoken[0].text'),'ވެދުން ސަލާމް. ދޯނިއަކީ ކޮބާ؟')
+        expect(page.locator('#mediaStatus')).to_contain_text('Playing')
+        page.locator('#mediaRun').click()
+        self.assertEqual(page.evaluate('spoken[1].text'),'ދިވެހި')
+        page.evaluate('spoken[0].onend()')
+        expect(page.locator('#mediaStatus')).to_contain_text('Playing')
+        page.locator('#mediaCancel').click()
+        expect(page.locator('#mediaStatus')).to_have_text('Stopped.')
+        page.locator('#mediaRun').click()
+        page.evaluate('spoken.at(-1).onerror()')
+        expect(page.locator('#mediaStatus')).to_contain_text('failed')
+        expect(page.locator('#source')).to_have_value('ދިވެހި')
+        self.assertFalse(self.network)
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
