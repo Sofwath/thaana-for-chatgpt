@@ -1,0 +1,58 @@
+name: Publish tested Thaana 0.8.0
+on:
+  push:
+    branches: [publish/showcase-080]
+permissions:
+  actions: read
+  contents: write
+jobs:
+  publish:
+    if: github.repository == 'Sofwath/thaana-for-chatgpt'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: Sofwath/thaana-for-chatgpt
+      TARGET: 6d7a3e198f876f1579c3955e8cff2daae074a7cd
+    steps:
+      - name: Check main and both required runs
+        run: |
+          set -euo pipefail
+          test "$(gh api repos/$GH_REPO/commits/main --jq .sha)" = "$TARGET"
+          test "$(gh api repos/$GH_REPO/actions/runs/51648762198 --jq '.head_sha + "/" + .conclusion')" = "$TARGET/success"
+          test "$(gh api repos/$GH_REPO/actions/runs/51648762121 --jq .head_sha)" = "$TARGET"
+          test "$(gh api repos/$GH_REPO/actions/runs/51648762121/jobs --jq '.jobs[] | select(.name=="tests") | .conclusion')" = success
+          # A queued Mac runner was cancelled. Verify the successful Mac run and identical source, tests and build inputs.
+          tested=0c5fbfb939f1c636faf774fc2eff2e3c531f26d6
+          test "$(gh api repos/$GH_REPO/actions/runs/51647737451 --jq '.head_sha + "/" + .conclusion')" = "$tested/success"
+          test "$(gh api repos/$GH_REPO/actions/runs/51647737451/jobs --jq '.jobs[] | select(.name=="mac-companion") | .conclusion')" = success
+          for ref in "$tested" "$TARGET"; do
+            gh api "repos/$GH_REPO/git/trees/$ref?recursive=1" | jq -er 'if .truncated then error("Incomplete tree") else .tree[] | select(.type=="blob" and .path!="README.md" and .path!="docs/Thaana-Dhivehi-Showcase.mp4" and .path!="docs/showcase.jpg" and .path!=".github/workflows/publish-080.yml") | [.path,.sha,.mode] | @tsv end' | sort > "$ref.files"
+            test -s "$ref.files"
+          done
+          diff "$tested.files" "$TARGET.files"
+      - name: Use the tested archives and publish
+        run: |
+          set -eu
+          gh run download 51648762121 -n "thaana-$TARGET" -D .
+          gh run download 51648762121 -n "optional-companion-$TARGET" -D companion
+          file=Thaana_for_ChatGPT_v0.8.0.zip
+          unzip -tq "$file"
+          unzip -p "$file" thaana-for-chatgpt/manifest.json | jq -e '.version == "0.8.0"'
+          zip -rq Thaana_Companion_v0.8.0.zip companion
+          sha256sum "$file" Thaana_Companion_v0.8.0.zip > SHA256SUMS.txt
+          cat > notes.md <<'NOTES'
+          ## ދިވެހިން ލިޔަމާ · Write and listen in Dhivehi
+
+          **Download Thaana_for_ChatGPT_v0.8.0.zip** under Assets for desktop Chrome. Extract it and load the folder containing manifest.json in chrome://extensions with Developer mode enabled. For an update, replace the files in your existing folder, click Reload and refresh ChatGPT.
+
+          - Hear Dhivehi replies, selected text and drafts. Choose Writing Studio → Dhivehi voice → Download Dhivehi voice once, then Test voice. Use the extension’s own speaker in Dhivehi mode.
+          - Pause, resume, replay, change playback speed and save a WAV.
+          - Create a portrait poster from a photo and Thaana text. Edit SRT and WebVTT subtitles.
+          - Prepare translation, research and document prompts for review in ChatGPT.
+
+          The experimental browser voice downloads a model of about 114 MB from Hugging Face for personal, noncommercial use. It works locally after setup. The separate Companion ZIP is optional. ChatGPT still needs internet access.
+
+          [Setup and feature guide](https://github.com/Sofwath/thaana-for-chatgpt#readme) · [Model credits and licenses](https://github.com/Sofwath/thaana-for-chatgpt/blob/v0.8.0/THIRD_PARTY_NOTICES.md)
+          NOTES
+          gh release create v0.8.0 "$file" Thaana_Companion_v0.8.0.zip SHA256SUMS.txt --target "$TARGET" --latest --title "Thaana for ChatGPT v0.8.0" --notes-file notes.md
