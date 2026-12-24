@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Setup · Thaana for ChatGPT</title><link rel="stylesheet" href="ui.css"><script src="data.js" defer></script><script src="settings.js" defer></script><script src="options.js" defer></script></head>
 <body><main class="shell">
   <header class="topbar"><div class="brand"><img class="brand-icon" src="icons/icon48.png" alt=""><div><div class="brand-name">THAANA</div><div class="brand-sub">for ChatGPT</div></div></div><nav aria-label="Resources"><a class="secondary" href="guide.html">Installation &amp; help</a><a class="primary" href="https://chatgpt.com/" target="_blank" rel="noopener">Open ChatGPT ↗</a></nav></header>
-  <section class="page-title"><div><div class="eyebrow">Your language. Your words.</div><h1>Make room for Dhivehi.</h1><p>Choose how ChatGPT looks, set your reply preference, and make the wording feel familiar.</p></div><span class="pill">v0.9.0 · Desktop extension</span></section>
+  <section class="page-title"><div><div class="eyebrow">Your language. Your words.</div><h1>Make room for Dhivehi.</h1><p>Choose how ChatGPT looks, set your reply preference, and make the wording feel familiar.</p></div><span class="pill">v0.10.0 · Desktop extension</span></section>
   <div class="settings-grid">
     <div class="stack">
       <section class="card section-card" aria-labelledby="appearance-heading"><h2 id="appearance-heading">The everyday experience</h2><p class="intro">Changes save automatically and apply to open ChatGPT tabs.</p>
@@ -10,8 +10,14 @@
 <select id="typingMode" aria-describedby="filiHelp">
 <option value="standard">އާދައިގެ · Standard</option>
 <option value="smart">ފިލި · Smart Fili</option>
+<option value="latin">ލެޓިން · Smart Latin</option>
 <option value="fast">އަވަސް ތާނަ · Fast Thaana</option>
-</select><p id="filiHelp" class="mode-sub"></p></div><div class="setting-row"><div><strong>ޖަވާބު · Replies</strong><p class="mode-sub">Add a visible request in Dhivehi mode. Paused during demos.</p></div><label class="switch"><input id="addReplyInstruction" type="checkbox" aria-label="ޖަވާބު · Replies"><span class="switch-track"></span></label></div>
+</select><p id="filiHelp" class="mode-sub"></p>
+<div id="latinOptions" hidden>
+<label><input type="checkbox" id="autoSpace"> Correct common words on Space</label>
+<small>Backspace immediately to undo.</small>
+<label><input type="checkbox" id="rememberChoices"> Remember accepted words locally</label>
+<small>Single words only. Manage in Options.</small><details><summary>Saved choices</summary><div id="learnedList"></div><button type="button" id="forgetAll">Forget all learned choices</button></details></div></div><div class="setting-row"><div><strong>ޖަވާބު · Replies</strong><p class="mode-sub">Add a visible request in Dhivehi mode. Paused during demos.</p></div><label class="switch"><input id="addReplyInstruction" type="checkbox" aria-label="ޖަވާބު · Replies"><span class="switch-track"></span></label></div>
         <div class="setting-row"><div><strong>Translate interface labels</strong><p>Use Dhivehi for recognized menus and controls.</p></div><label class="switch"><input id="translateUI" type="checkbox" aria-label="Translate interface labels"><span class="switch-track"></span></label></div>
         <div class="setting-row"><div><strong>Thaana typography</strong><p>A bundled font and direction handling for Dhivehi text.</p></div><label class="switch"><input id="styleMessages" type="checkbox" aria-label="Improve Thaana typography"><span class="switch-track"></span></label></div>
         <div class="setting-row"><div><strong>Dhivehi tools in your chat</strong><p>Keep prompts and reply helpers one click away.</p></div><label class="switch"><input id="showToolbar" type="checkbox" aria-label="Show Dhivehi tools"><span class="switch-track"></span></label></div>

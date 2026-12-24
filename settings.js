@@ -4,11 +4,11 @@
   const STORAGE_KEY = 'thaanaSettings';
   // A new opt-in key deliberately ignores the old default-on replyLanguageEnabled.
   const DEFAULTS = Object.freeze({
-    typingMode: 'standard', enabled: true, keyboardEnabled: true, suggestionsEnabled: true, addReplyInstruction: false,
+    typingMode: 'standard', autoSpace:false, rememberChoices:false, enabled: true, keyboardEnabled: true, suggestionsEnabled: true, addReplyInstruction: false,
     translateUI: true, styleMessages: true, showToolbar: true,
     showEnglishHints: true, fontScale: 1.08, dictionaryOverrides: Object.freeze({})
   });
-  const booleanKeys = ['enabled', 'keyboardEnabled', 'suggestionsEnabled', 'addReplyInstruction', 'translateUI', 'styleMessages', 'showToolbar', 'showEnglishHints'];
+  const booleanKeys = ['autoSpace','rememberChoices','enabled', 'keyboardEnabled', 'suggestionsEnabled', 'addReplyInstruction', 'translateUI', 'styleMessages', 'showToolbar', 'showEnglishHints'];
   function normalize(raw) {
     const input = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
     const value = { ...DEFAULTS, dictionaryOverrides: {} };
@@ -16,7 +16,7 @@
       if (Object.prototype.hasOwnProperty.call(input, key) && typeof input[key] === 'boolean') value[key] = input[key];
     }
     if (typeof input.fontScale === 'number' && Number.isFinite(input.fontScale)) value.fontScale = Math.max(1, Math.min(1.3, input.fontScale));
-    if (['smart','fast'].includes(input.typingMode)) value.typingMode = input.typingMode;
+    if (['smart','fast','latin'].includes(input.typingMode)) value.typingMode = input.typingMode;
     const overrides = input.dictionaryOverrides;
     if (overrides && typeof overrides === 'object' && !Array.isArray(overrides)) {
       for (const [key, text] of Object.entries(overrides).slice(0, 400)) {
@@ -52,8 +52,13 @@
   function renderMode(prefs) {
     const select=document.getElementById("typingMode");
     select.value=prefs.typingMode;
+    for(const key of ['autoSpace','rememberChoices']){
+      document.getElementById(key).checked=prefs[key];
+    }
+    document.getElementById('latinOptions').hidden=prefs.typingMode!=='latin';
     select.disabled=!prefs.enabled || !prefs.suggestionsEnabled;
     document.getElementById("filiHelp").textContent=select.disabled ? "Turn on Dhivehi and Suggestions to use Fili." : {
+      latin:"Type Latin and English together. Tab accepts the preview. Try miadhu varah reethi or MVR 500.",
       standard:"Original suggestions · Fili off",
       smart:"One missing mark · ދިވހި → ދިވެހި",
       fast:"Fill multiple marks · ރއޖ → ރާއްޖެ"

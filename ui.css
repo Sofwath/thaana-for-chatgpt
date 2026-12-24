@@ -12,3 +12,9 @@ html[lang=dv] .version{margin-right:auto;margin-left:0}
 .fili-mode select{font:inherit;font-size:15px;color:#174e45;background:#f1f8f4;border:1px solid #bbd4c8;border-radius:10px;padding:8px;width:100%}
 .fili-mode select:disabled{opacity:.67}
 .fili-mode p{margin:0;line-height:1.6}
+#latinOptions:not([hidden]){display:grid;gap:6px;padding:8px 0}
+#latinOptions label{display:flex;align-items:center;gap:6px;font-size:13px}
+#latinOptions input{accent-color:#155e49}
+#latinOptions small{margin-inline-start:24px;color:#537167}
+#latinOptions button{margin:6px;padding:5px 10px;border-radius:8px;border:1px solid #bdd4c9;cursor:pointer}
+#learnedList{max-height:180px;overflow:auto}

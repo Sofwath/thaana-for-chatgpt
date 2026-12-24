@@ -14,7 +14,7 @@ const { JSDOM, VirtualConsole } = require('jsdom');
 
 const ROOT = path.resolve(__dirname, '..');
 const fixture = fs.readFileSync(path.join(__dirname, 'chatgpt-fixture.html'), 'utf8');
-const scripts = new Map(['data.js', 'settings.js', 'keyboard.js', 'reply-language.js', 'inline.js', 'content.js', 'popup.js', 'options.js', 'corpus.js','language.js', 'export.js', 'media.js','voice/dictation.js','studio.js'].map(name => [name, fs.readFileSync(path.join(ROOT, name), 'utf8')]));
+const scripts = new Map(['data.js', 'settings.js', 'keyboard.js', 'reply-language.js', 'inline.js', 'content.js', 'popup.js', 'options.js','voice/speech.js','smart/index.js','smart/latin.js', 'corpus.js','language.js', 'export.js', 'media.js','voice/dictation.js','studio.js'].map(name => [name, fs.readFileSync(path.join(ROOT, name), 'utf8')]));
 const extensionId = 'thaana-test-extension';
 const THAANA = /[\u0780-\u07bf]/u;
 const delay = milliseconds => new Promise(resolve => setTimeout(resolve, milliseconds));
@@ -102,7 +102,7 @@ function environment(t) {
     return window;
   };
   env.chat = async () => {
-    const window = env.dom(fixture, 'https://chatgpt.com/', ['data.js', 'settings.js', 'keyboard.js', 'corpus.js','language.js', 'reply-language.js', 'inline.js', 'content.js']);
+    const window = env.dom(fixture, 'https://chatgpt.com/', ['data.js', 'settings.js', 'keyboard.js', 'corpus.js','language.js','voice/speech.js','smart/index.js','smart/latin.js', 'reply-language.js', 'inline.js', 'content.js']);
     for (const script of window.document.querySelectorAll('script:not([src])')) window.eval(script.textContent);
     await until(() => THAANA.test(window.document.querySelector('#settings-button span').textContent), 'initial label translation');
     return window;

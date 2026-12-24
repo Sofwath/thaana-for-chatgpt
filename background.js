@@ -82,3 +82,24 @@ chrome.storage.onChanged.addListener(async(changes,area)=>{
   const tabs=await chrome.tabs.query({url:chrome.runtime.getManifest().host_permissions});
   for(const tab of tabs)chrome.tabs.sendMessage(tab.id,{type:'VOICE_AVAILABLE_CHANGED',ready}).catch(()=>{});
 });
+
+// Serialize preference writes from multiple tabs. Never save a sentence.
+let latinWrites=Promise.resolve();
+chrome.runtime.onMessage.addListener((m,sender,respond)=>{
+  if(sender.id!==chrome.runtime.id || !['LATIN_LEARN','LATIN_FORGET'].includes(m?.type))return false;
+  const forget=m.type==='LATIN_FORGET';
+  if(forget ? sender.url!==chrome.runtime.getURL('options.html') :
+     (!sender.tab || sender.tab.incognito || !/^https:\/\/(chatgpt\.com|chat\.openai\.com)\//.test(sender.url)))return false;
+  const {key,word}=m;
+  if(!(forget&&key===null) && (typeof key!=='string'||!/^[a-z]{2,32}$/.test(key)||key==='constructor'))return false;
+  if(!forget && (typeof word!=='string'||!/^[ހ-ޱ]{2,36}$/u.test(word)))return false;
+  latinWrites=latinWrites.then(async()=>{
+    const prefs=await ThaanaSettings.read();
+    if(!forget && !(prefs.enabled && prefs.typingMode==='latin' && prefs.rememberChoices && prefs.suggestionsEnabled))return;
+    const {latinChoices={}}=await chrome.storage.local.get('latinChoices');
+    delete latinChoices[key];
+    if(!forget)latinChoices[key]=word;
+    await chrome.storage.local.set({latinChoices:key===null?{}:Object.fromEntries(Object.entries(latinChoices).slice(-200))});
+  }).then(()=>respond(true),()=>respond(false));
+  return true;
+});

@@ -85,5 +85,5 @@ globalThis.createFili = model => {
     }
     return text;
   }
-  return {candidates,review,apply,predict};
+  return {candidates,review,apply,predict,known:word=>ids.has(word)};
 };

@@ -16,6 +16,11 @@
         ![left,raw,right].every(w => typeof w === 'string' && /^[ހ-ޱ]{0,36}$/u.test(w))) return false;
     pending ??= load().catch(error => { pending = null; throw error; });
     pending.then(engine => {
+      const deduped=raw.replace(/([ަ-ް])\1+/gu,'$1');
+      if(deduped!==raw && engine.known(deduped)){
+        reply({pick:deduped});
+        return;
+      }
       const result = engine.predict(raw,left,right,mode === 'fast');
       const pick = result?.pick;
       const allowed = pick && (mode === 'fast' || pick.length === raw.length + 1);

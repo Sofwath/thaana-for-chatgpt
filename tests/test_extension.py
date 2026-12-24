@@ -785,7 +785,7 @@ class ExtensionIntegration(unittest.TestCase):
     def test_46_recording_suppresses_opt_in_and_masks_profile(self):
         self.update_settings(addReplyInstruction=True)
         self.page.locator('#thaana-tools-root .launcher').click()
-        expect(self.page.locator('.version')).to_have_text("v0.9.0")
+        expect(self.page.locator('.version')).to_have_text("v0.10.0")
         self.page.locator('.demo-switch').click()
         self.page.locator('.close').click()
         self.page.evaluate("""() => {
@@ -1414,6 +1414,95 @@ class ExtensionIntegration(unittest.TestCase):
             self.assertEqual(self.network,[])
         finally:
             self.context.set_offline(False)
+
+    def latin(self,**prefs):
+        self.update_settings(typingMode='latin',**prefs)
+        self.page.wait_for_timeout(120)
+        self.assertEqual(self.message({'type':'THAANA_GET_STATUS'})['typingMode'],'latin')
+        return self.page.locator('#prompt-textarea'),self.page.locator('#thaana-inline [data-fili=latin]')
+
+    def test_79_mixed_latin(self):
+        box,b=self.latin()
+        raw='maadhama 10 gai Zoom meeting eh onnaane'
+        box.press_sequentially(raw)
+        expect(box).to_have_text(raw)
+        expect(b).to_contain_text('މާދަމާ 10 ގައި Zoom meeting އެއް އޮންނާނެ')
+        box.press('Tab')
+        expect(box).to_have_text('މާދަމާ 10 ގައި Zoom meeting އެއް އޮންނާނެ')
+        box.press('Control+z')
+        expect(box).to_have_text(raw)
+        self.assertEqual(self.page.evaluate('fixture.submits'),0)
+
+    def test_80_latin_space_backspace(self):
+        box,b=self.latin(autoSpace=True)
+        box.press_sequentially('miadhu')
+        box.press('Space')
+        expect(box).to_have_text('މިއަދު')
+        box.press('Backspace')
+        expect(box).to_have_text('miadhu')
+        box.press('Escape')
+        box.press('Space')
+        expect(box).to_have_text('miadhu')
+
+    def test_81_latin_privacy(self):
+        box,b=self.latin(rememberChoices=True)
+        box.fill('dhivehi')
+        expect(b).to_be_visible()
+        box.press('Alt+2')
+        expect(box).to_have_text('ދިވެހިރާއްޖެ')
+        self.page.wait_for_timeout(250)
+        box.fill('dhivehi')
+        expect(b).to_contain_text('ދިވެހިރާއްޖެ')
+        self.message({'type':'THAANA_DEMO','enabled':True})
+        expect(b).not_to_contain_text('ދިވެހިރާއްޖެ')
+        box.fill('miadhu')
+        expect(b).to_be_visible()
+        b.click()
+        p=self.open_options()
+        p.locator('#latinOptions summary').click()
+        expect(p.locator('#learnedList')).to_contain_text('dhivehi')
+        expect(p.locator('#learnedList')).not_to_contain_text('miadhu')
+        p.click('#forgetAll')
+        expect(p.locator('#learnedList')).to_have_text('No saved choices')
+
+    def test_82_latin_protected(self):
+        box,b=self.latin(autoSpace=True)
+        for raw in ['https://example.org/dhivehi','@dhivehi','#miadhu','test@dhivehi','the male at noon','`miadhu','Zoom meeting','ID_00021']:
+            box.fill(raw)
+            self.page.wait_for_timeout(100)
+            expect(b).to_have_count(0)
+            box.press('Space')
+            expect(box).to_have_text(raw)
+
+    def test_83_latin_numbers(self):
+        box,b=self.latin()
+        box.fill('MVR 500.25')
+        expect(b).to_contain_text('ފަސްސަތޭކަ ރުފިޔާ އަދި ފަންސަވީސް ލާރި')
+        b.click()
+        expect(box).to_have_text('ފަސްސަތޭކަ ރުފިޔާ އަދި ފަންސަވީސް ލާރި')
+        box.fill('10%')
+        expect(b).to_contain_text('ދިހަ އިންސައްތަ')
+
+    def test_84_latin_popup_and_return(self):
+        p=self.open_extension_page('popup.html')
+        p.select_option('#typingMode','latin')
+        expect(p.locator('#autoSpace')).to_be_visible()
+        p.check('#autoSpace')
+        p.reload()
+        expect(p.locator('#autoSpace')).to_be_checked()
+        p.select_option('#typingMode','standard')
+        expect(p.locator('#autoSpace')).to_be_hidden()
+        p.close()
+        self.page.locator('#prompt-textarea').press_sequentially('divehi')
+        expect(self.page.locator('#prompt-textarea')).to_have_text('ދިވެހި')
+
+    def test_85_latin_uses_fili(self):
+        box,b=self.latin()
+        for raw,w in [('ދިވެެހި','ދިވެހި'),('ރއޖ','ރާއްޖެ')]:
+            box.fill(raw)
+            expect(b).to_contain_text(w)
+            box.press('Tab')
+            expect(box).to_have_text(w)
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

@@ -4,6 +4,9 @@
   const toggles = ['enabled','keyboardEnabled','suggestionsEnabled','addReplyInstruction', 'translateUI', 'styleMessages', 'showToolbar', 'showEnglishHints'];
   let state = ThaanaSettings.normalize({});
   let feedbackTimer;
+  for(const key of ['autoSpace','rememberChoices']){
+    $(key).onchange=()=>ThaanaSettings.update({[key]:$(key).checked}).catch(()=>feedback('Unable to save.',true));
+  }
   $('typingMode').onchange=async event=>{
     try { ThaanaSettings.renderMode(await ThaanaSettings.update({typingMode:event.target.value})); }
     catch { feedback('Unable to save typing mode.',true); }
@@ -13,6 +16,23 @@
     $('feedback').textContent = message; $('feedback').dataset.error = String(error); $('feedback').hidden = false;
     feedbackTimer = setTimeout(() => { $('feedback').hidden = true; }, 5000);
   }
+  async function showLearned(){
+    if(!ThaanaSettings.available())return;
+    const {latinChoices={}}=await chrome.storage.local.get('latinChoices');
+    const root=$('learnedList');
+    root.replaceChildren();
+    for(const [key,value] of Object.entries(latinChoices)){
+      const item=document.createElement('div');
+      item.textContent=key+' → '+value+' ';
+      const remove=document.createElement('button');
+      remove.textContent='Forget';
+      remove.onclick=()=>chrome.runtime.sendMessage({type:'LATIN_FORGET',key});
+      item.append(remove);root.append(item);
+    }
+    if(!root.childElementCount)root.textContent='No saved choices';
+  }
+  $('forgetAll').onclick=()=>chrome.runtime.sendMessage({type:'LATIN_FORGET',key:null});
+  showLearned();
   function renderPreferences() {
     localizeTools(state.enabled);
     ThaanaSettings.renderMode(state);
@@ -108,6 +128,7 @@
     finally { $('import-file').value = ''; }
   });
   if (globalThis.chrome?.storage?.onChanged) chrome.storage.onChanged.addListener((changes, area) => {
+    if(area==='local' && changes.latinChoices)showLearned();
     if (area !== 'local' || !changes[ThaanaSettings.STORAGE_KEY]) return;
     state = ThaanaSettings.normalize(changes[ThaanaSettings.STORAGE_KEY].newValue);
     renderPreferences();

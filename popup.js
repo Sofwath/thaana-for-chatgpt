@@ -2,6 +2,9 @@
   'use strict';
   const $ = (id) => document.getElementById(id);
   let currentTab = null;
+  for(const key of ['autoSpace','rememberChoices']){
+    $(key).onchange=()=>ThaanaSettings.update({[key]:$(key).checked}).catch(()=>feedback('Unable to save.',true));
+  }
   $('typingMode').onchange=async event=>{
     try { ThaanaSettings.renderMode(await ThaanaSettings.update({typingMode:event.target.value})); }
     catch { feedback('Unable to save typing mode.',true); }
@@ -43,7 +46,7 @@
       $('demoMode').disabled=typeof status.demo!=='boolean';
       $('demoMode').checked=!!status.demo;
       $('connection-status').dataset.connected = 'true';
-      $('status-text').textContent = !status.enabled?'Connected · English mode': !status.composerFound?'ސުވާލު ލިޔާ ތަން ނުފެނުނު. ވާހަކައެއް ހުޅުވާ.':status.keyboardActive?'ގުޅިފައި · ތާނަ ކީބޯޑު އޮން':'ގުޅިފައި · އިނގިރޭސި ކީބޯޑު';
+      $('status-text').textContent = !status.enabled?'Connected · English mode': status.typingMode==='latin'?'Connected · Smart Latin':!status.composerFound?'ސުވާލު ލިޔާ ތަން ނުފެނުނު. ވާހަކައެއް ހުޅުވާ.':status.keyboardActive?'ގުޅިފައި · ތާނަ ކީބޯޑު އޮން':'ގުޅިފައި · އިނގިރޭސި ކީބޯޑު';
     } catch (error) { $('status-text').textContent = error.message; }
   }
   $('demoMode').onchange=async event=>{
@@ -55,8 +58,8 @@
     ThaanaSettings.renderMode(prefs);
     for(const key of ['enabled','keyboardEnabled','suggestionsEnabled','addReplyInstruction']) $(key).checked=prefs[key];
     $('suggestionsEnabled').disabled=!prefs.enabled;
-    $('keyboardEnabled').disabled=!prefs.enabled;
-    $('keyboardEnabled').checked=prefs.enabled && prefs.keyboardEnabled;
+    $('keyboardEnabled').disabled=!prefs.enabled || prefs.typingMode==='latin';
+    $('keyboardEnabled').checked=prefs.enabled && prefs.typingMode!=='latin' && prefs.keyboardEnabled;
     $('mode-description').textContent=prefs.enabled?'އިނގިރޭސިއަށް ބަދަލުވުމަށް އޮފްކުރޭ.':'English · Switch on for Dhivehi';
   }
   for(const key of ['keyboardEnabled','suggestionsEnabled','addReplyInstruction']) $(key).onchange=()=>ThaanaSettings.update({[key]:$(key).checked}).catch(()=>feedback('Unable to save.',true));

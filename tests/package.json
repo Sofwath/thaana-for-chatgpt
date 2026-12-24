@@ -4,7 +4,7 @@
   "private": true,
   "description": "Preference and DOM simulation checks for Thaana for ChatGPT",
   "scripts": {
-    "test": "node --test test_settings.cjs test_dom.cjs test_keyboard.cjs test_replies.cjs test_speech.cjs test_fili.cjs"
+    "test": "node --test test_settings.cjs test_dom.cjs test_keyboard.cjs test_replies.cjs test_speech.cjs test_fili.cjs test_latin.cjs"
   },
   "devDependencies": {
     "jsdom": "31.3.0"

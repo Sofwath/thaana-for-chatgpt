@@ -386,6 +386,9 @@
     refreshMixedPreview();
   }
   // Demo mode is per tab. Never mutate or clear the saved vocabulary.
+  const latinMode=()=>options?.typingMode==='latin';
+  let learned={};
+  chrome.storage.local.get('latinChoices').then(data=>{learned=data.latinChoices||{};}).catch(()=>{});
   const activeWords=()=>isDemo()?{}:userWords;
   function refreshMixedPreview() {
     rootHost?.shadowRoot.querySelector('.scratch')?.dispatchEvent(new Event('input'));
@@ -699,8 +702,9 @@
     lang.setAttribute("aria-label",dv?"Switch to English":"Switch to Dhivehi");
     shadow.querySelector('.voice-latest').hidden=!dv;
     kb.disabled=!dv;
-    kb.setAttribute("aria-pressed",String(options.keyboardEnabled));
-    kb.textContent=dv?(options.keyboardEnabled?"ތާނަ ކީބޯޑު ✓":"ތާނަ ކީބޯޑު އޮންކުރޭ"):"English keyboard";
+    kb.disabled=latinMode();
+    kb.setAttribute("aria-pressed",String(!latinMode() && options.keyboardEnabled));
+    kb.textContent=latinMode()?"Smart Latin":dv?(options.keyboardEnabled?"ތާނަ ކީބޯޑު ✓":"ތާނަ ކީބޯޑު އޮންކުރޭ"):"English keyboard";
     panel.querySelector('.fallback button').textContent=dv?'ކޮޕީކުރޭ':'Copy this text';
     panel.querySelector('.instructions').dir='rtl';
     panel.dir=dv?"rtl":"ltr";panel.lang=dv?"dv":"en";
@@ -753,7 +757,7 @@
   function getStatus() {
     let translatedCount = Array.from(textChanges.keys()).filter((node) => node.isConnected).length;
     for (const [el, records] of attrChanges) if (el.isConnected) translatedCount += records.size;
-    return { ok: true, demo:isDemo(),instructionActive:!!addInstruction(), enabled: !!options?.enabled, keyboardActive: !!(options?.enabled && options?.keyboardEnabled), translatedCount, composerFound: !!getComposer(), version: Data.VERSION };
+    return { ok: true, demo:isDemo(),instructionActive:!!addInstruction(), enabled: !!options?.enabled, typingMode:options?.typingMode, keyboardActive: !!(options?.enabled && options?.keyboardEnabled && !latinMode()), translatedCount, composerFound: !!getComposer(), version: Data.VERSION };
   }
 
   async function init() {
@@ -777,7 +781,13 @@
     },true);
     applySettings(await Settings.read());
     inline=globalThis.ThaanaInline?.attach({
-      getComposer, enabled:()=>options.enabled && options.suggestionsEnabled, personal:activeWords, mode:()=>options.typingMode
+      getComposer, enabled:()=>options.enabled && options.suggestionsEnabled, mode:()=>options.typingMode,
+      personal:()=>latinMode() && options.rememberChoices && !isDemo()?{...learned,...userWords}:activeWords(),
+      auto:()=>options.autoSpace && !isDemo(),
+      remember:(key,word)=>{
+        if(!isDemo() && options.rememberChoices && !Object.hasOwn(userWords,key))
+          chrome.runtime.sendMessage({type:'LATIN_LEARN',key,word}).catch(()=>{});
+      }
     });
     const resolveTarget=event=>{
       const el=event.composedPath()[0];
@@ -793,10 +803,14 @@
       resolveTarget:event=>{
         const field=event.composedPath()[0];
         if(field===rootHost?.shadowRoot.querySelector(".scratch")) return panel.classList.contains('mixed-active')?null:field;
-        return resolveTarget(event);
+        return latinMode()?null:resolveTarget(event);
       }});
     chrome.storage.onChanged.addListener((changes, area) => {
       if (area === "local" && changes[Settings.STORAGE_KEY]) applySettings(changes[Settings.STORAGE_KEY].newValue || {});
+      if(area==='local' && changes.latinChoices){
+        learned=changes.latinChoices.newValue||{};
+        if(!isDemo() && latinMode())inline?.reset();
+      }
       if(area==='local' && (changes[Settings.STORAGE_KEY] || changes.thaanaPersonalWords)) inline?.reset();
     });
     chrome.runtime.onMessage.addListener((message, sender, respond) => {

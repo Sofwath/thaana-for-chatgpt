@@ -1,7 +1,7 @@
 // Keep suggestions out of the host editor. Recheck the caret before any edit.
 (() => {
   'use strict';
-  function attach({getComposer,enabled,personal,mode=()=>"standard"}) {
+  function attach({getComposer,enabled,personal,auto=()=>false,remember=()=>{},mode=()=>"standard"}) {
     const host=document.createElement('div');
     host.id='thaana-inline';
     host.setAttribute('data-thaana-root','inline');
@@ -24,7 +24,7 @@
     row.setAttribute('aria-label','ބަސްތައް · Thaana suggestions');
     shadow.append(style,row);
     let composing=false,timer,active=null,dismissed=null;
-    let frame=0;
+    let frame=0,undo=null;
     function close(){
       cancelAnimationFrame(frame);
       frame=0;
@@ -47,9 +47,12 @@
       }
       const left=content.slice(0,offset);
       if(/[a-zA-Zހ-ޱ0-9_]/.test(content[offset]||'') || (left.match(/`/g)||[]).length%2)return null;
-      const prefix=left.match(/(?:^|[\s(،,؟])([a-zA-Z]+|[ހ-ޱ]+)$/)?.[1]||'';
+      if(mode()==='latin' && content[offset] && !/[\s؟!،,.;:)]/u.test(content[offset]))return null;
+      if(mode()==='latin' && /^[.,][\p{L}\d]/u.test(content.slice(offset,offset+2)))return null;
+      const preview=mode()==='latin'?SmartLatin.preview(left,personal()):null;
+      const prefix=preview?.raw||left.match(/(?:^|[\s(،,؟])([a-zA-Z]+|[ހ-ޱ]+)$/)?.[1]||'';
       if(!prefix && !/\s$/.test(left))return null;
-      return {box,node,offset,prefix,left,content,mode:mode()};
+      return {box,node,offset,prefix,left,content,preview,mode:mode()};
     }
     const same=(a,b)=>a && b && a.mode===b.mode && a.node===b.node && a.offset===b.offset && a.content===b.content;
     // Track the outer composer, including its send controls, even during layout shifts.
@@ -78,7 +81,7 @@
       set('visibility',visible?'visible':'hidden');
       if(!frame)frame=requestAnimationFrame(()=>{frame=0;position();});
     }
-    function accept(state,word){
+    function accept(state,word,automatic=false){
       if(!same(state,read())){close();return;}
       const {node,offset,prefix,box}=state;
       const start=offset-prefix.length;
@@ -92,8 +95,12 @@
       if(!ThaanaKeyboard.insertAtSelection(box,word)){
         if(node===box)box.setSelectionRange(offset,offset);
         else if(node.isConnected && node.data===state.content)getSelection().collapse(node,offset);
+        return false;
       }
       dismissed=read();
+      if(!automatic && state.mode==='latin' && /^[a-z]{2,32}$/.test(prefix) && /^[ހ-ޱ]{2,36}$/u.test(word))
+        remember(prefix,word);
+      return true;
     }
     async function lookup(state) {
       const raw=state.prefix;
@@ -102,7 +109,7 @@
       const left=before.match(/(?:^|[^ހ-ޱ])([ހ-ޱ]{1,36})[ \t]+$/u)?.[1]||'';
       const right=state.content.slice(state.offset).match(/^[ \t]+([ހ-ޱ]{1,36})(?![ހ-ޱ])/u)?.[1]||'';
       try {
-        const result=await chrome.runtime.sendMessage({type:'FILI_PREDICT',mode:state.mode,raw,left,right});
+        const result=await chrome.runtime.sendMessage({type:'FILI_PREDICT',mode:state.mode==='latin'?'fast':state.mode,raw,left,right});
         return result?.pick || null;
       } catch { return null; }
     }
@@ -114,9 +121,10 @@
       dismissed=null;
       if(same(active,state))return;
       if(active)close();
-      const pick=state.mode==='standard'?null:await lookup(state);
+      const pick=state.preview?.value || (state.mode==='standard'?null:await lookup(state));
       if(token!==request || !same(state,read()) || same(dismissed,state))return;
-      let list=StudioLanguage.suggest(state.prefix,state.left.slice(0,state.offset-state.prefix.length),personal());
+      const latin=state.mode==='latin' && /[a-z0-9٠-٩۰-۹%]/i.test(state.prefix);
+      let list=latin && (!pick || state.prefix.includes(' ') || !/^[a-z]+$/.test(state.prefix)) ? [] : StudioLanguage.suggest(state.prefix,state.left.slice(0,state.offset-state.prefix.length),personal());
       if(pick)list=[pick,...list.filter(w=>w!==pick)].slice(0,3);
       const warning=StudioLanguage.grammar(state.left.slice(-180).trimEnd()).find(issue=>
         issue.end===state.left.slice(-180).trimEnd().length && ['tense','person'].includes(issue.kind));
@@ -138,7 +146,7 @@
         }
         if(pick && word===pick){
           button.dataset.fili=state.mode;
-          const label=state.mode==='smart'?'Smart Fili':'Fast Thaana';
+          const label=state.preview?.label || (state.mode==='smart'?'Smart Fili':'Fast Thaana');
           button.title=label+' · Tab · Alt+1';
           button.setAttribute('aria-keyshortcuts','Tab Alt+1');
           button.style.cssText='background:#145c4b;color:white';
@@ -164,9 +172,12 @@
       row.scrollLeft=0;
       position();
     }
+    document.addEventListener('focusout',()=>{undo=null;},true);
+    document.addEventListener('input',()=>{undo=null;},true);
+    document.addEventListener('selectionchange',()=>{if(undo && !same(undo.state,read()))undo=null;},true);
     function schedule(){clearTimeout(timer);timer=setTimeout(refresh,40);}
     for(const name of ['input','selectionchange','focusin','focusout'])document.addEventListener(name,schedule,true);
-    document.addEventListener('compositionstart',()=>{composing=true;close();},true);
+    document.addEventListener('compositionstart',()=>{undo=null;composing=true;close();},true);
     document.addEventListener('compositionend',()=>{composing=false;schedule();},true);
     window.addEventListener('keydown',e=>{
       if(composing || e.isComposing)return;
@@ -175,6 +186,29 @@
         dismissed=read();
         close();
         return;
+      }
+      const plain=!e.metaKey && !e.ctrlKey && !e.altKey && !e.shiftKey;
+      if(plain && mode()==='latin' && auto() && !e.defaultPrevented && e.cancelable){
+        const last=undo;
+        undo=null;
+        if(e.key==='Backspace' && last && same(last.state,read()) && last.state.left.endsWith(last.value)){
+          if(accept({...last.state,prefix:last.value},last.raw,true)){
+            e.preventDefault();e.stopImmediatePropagation();return;
+          }
+        }
+        if(e.key===' ' && !e.repeat){
+          const now=read();
+          const raw=now?.left.match(/(?:^|\s)([a-z]+)$/)?.[1];
+          const item=raw && SmartLatin.preview(raw,personal());
+          if(item?.auto && !same(dismissed,now) && (!now.content[now.offset] || /\s/.test(now.content[now.offset]))){
+            if(accept({...now,prefix:raw},item.value+' ',true)){
+              const after=read();
+              if(after && after.left.slice(-item.value.length-1,-1)===item.value && /\s$/.test(after.left))
+                undo={state:after,raw,value:after.left.slice(-item.value.length-1)};
+              e.preventDefault();e.stopImmediatePropagation();return;
+            }
+          }
+        }
       }
       if(!active)return;
       const first=row.firstElementChild;
@@ -188,7 +222,7 @@
       }
     },true);
 
-    return {reset(){request++;dismissed=null;close();schedule();}};
+    return {reset(){undo=null;request++;dismissed=null;close();schedule();}};
   }
   globalThis.ThaanaInline={attach};
 })();

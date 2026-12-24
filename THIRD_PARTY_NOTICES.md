@@ -29,3 +29,19 @@ For personal noncommercial use, install Python 3.12 and run `bash start-mac.sh -
 [shahulyn/dhivehi-w2v2-base-ctc-pseudo-v1](https://huggingface.co/shahulyn/dhivehi-w2v2-base-ctc-pseudo-v1/tree/89c4aa2cf1b3cb744c43c12296a152b2a94b22d6) by shahulyn, Apache License 2.0 (see voice/ASR-LICENSE.txt). The extension converts the published safetensors weights to ONNX, dynamically quantizes matrix multiplications and repacks the vocabulary for local CTC decoding. No external speech service is used.
 
 Fili 0.3 uses aggregated news and Dhivehi Wikipedia counts. See fili/NOTICE.md for attribution and terms.
+
+## Smart Latin
+
+Derived word counts and context mappings in smart/index.js use [Dhivehi Transliteration Pairs by alakxender](https://huggingface.co/datasets/alakxender/dhivehi-transliteration-pairs/tree/f695b3785baec0f7c3dc60c4d199d54d3f3aee35), marked MIT. Original content remains with the respective authors. The distribution contains aggregate spelling mappings. No raw news texts are included.
+
+MIT License
+
+Copyright (c) alakxender, Dhivehi Transliteration Pairs
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+The English collision filter uses an intersection with the [CMU Pronouncing Dictionary](https://github.com/cmusphinx/cmudict). See smart/CMU-LICENSE.txt.

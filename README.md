@@ -1,8 +1,18 @@
-# Thaana for ChatGPT
+# Thaana for ChatGPT 0.10.0
 
-> **0.9.0 · Desktop Chrome**  
-> This release adds Smart Fili and Fast Thaana to the composer and offline Dhivehi dictation to Writing Studio. The download includes the dictation model.
+**Test build for desktop Chrome.** The published v0.9.0 download below does not include Smart Latin. For the new build, extract the v0.10.0 ZIP and load the folder containing manifest.json in chrome://extensions. Disable other copies first.
 
+### Smart Latin
+
+Enable Dhivehi and Suggestions in the popup. Under Typing mode, choose **Smart Latin**. Your Latin keys stay Latin while you draft. The composer pauses the phonetic keyboard until you change modes. Standard remains the default.
+
+* Try `miyadhu varahh reethi dhuvaheh` or `maadhama 10 gai Zoom meeting eh onnaane`. The green preview covers up to nine words on the same line. Click it or press Tab to apply. Escape dismisses it. Option/Alt + 1–3 accepts visible numbered choices. Your usual Undo shortcut reverses an accepted edit.
+* Try `MVR 500.25`, `USD 10.05`, `1,000` or `10%`. Review before using. These are suggested readings for unsigned values up to 999,999.99. Long IDs, leading zeroes, dates and invalid grouping are excluded.
+* Try `ރއޖ` or `ދިވެެހި` with a Thaana keyboard. Fast Thaana can still suggest missing marks and repeated marks on known spellings.
+* **Correct common words on Space** is optional. Only a small set of common spellings such as `miadhu` and `dhivehi` qualify. Immediately press Backspace to restore the Latin spelling. Escape before Space prevents a correction.
+* **Remember accepted words locally** is optional. It stores up to 200 explicitly accepted single-word mappings in this Chrome profile. Review or remove them in Options → Smart Latin → Saved choices. Disabling learning pauses use and saving. It does not erase entries. Demo Mode hides personal choices and suspends learning and Space corrections. Manual spelling-list choices take priority.
+
+Suggestions can be wrong for names, dialects and mixed English. The engine leaves unrecognized text alone. Smart Latin does not send prompts or call a remote model. See [research and evaluation](SMART_LATIN.md).
 [Download v0.9.0 for Chrome](https://github.com/Sofwath/thaana-for-chatgpt/releases/download/v0.9.0/Thaana_for_ChatGPT_v0.9.0.zip) · [Watch Smart Fili and Fast Thaana (38 seconds)](https://raw.githubusercontent.com/Sofwath/thaana-for-chatgpt/main/docs/Smart-Fili-and-Fast-Thaana.mp4)
 
 ### Try Fili 0.3
@@ -144,7 +154,7 @@ Pin the extension. Open ChatGPT and use Writing studio (ލިޔުމުގެ މަރ�
 
 ## Development
  
-For 0.9.0 source builds, prepare the ONNX runtime and run `python tests/asr_export.py` with the pinned Python dependencies in `.github/workflows/ci.yml`. The recognition weights are built locally and packaged by CI.
+For 0.10.0 source builds, prepare the ONNX runtime and run `python tests/asr_export.py` with the pinned Python dependencies in `.github/workflows/ci.yml`. The recognition weights are built locally and packaged by CI.
 
 Run `python tests/voice_assets.py` before loading from source to prepare the bundled browser runtime. The release ZIP already includes it.
 
