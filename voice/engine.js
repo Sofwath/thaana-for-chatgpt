@@ -34,9 +34,10 @@ async function prepare(install) {
     throw Error('integrity');
   }
   vocab=await (await fetch('vocab.json')).json();
+  const candidate=await ort.InferenceSession.create(data,{executionProviders:['wasm']});
+  if(!['input_ids','attention_mask'].every(k=>candidate.inputNames.includes(k))||!candidate.outputNames.includes('waveform'))throw Error('model');
   if(fresh)await store.put(key,new Response(data));
-  model=await ort.InferenceSession.create(data,{executionProviders:['wasm']});
-  if(!['input_ids','attention_mask'].every(k=>model.inputNames.includes(k))||!model.outputNames.includes('waveform'))throw Error('model');
+  model=candidate;
 }
 async function synthesize(text){
   const ids=[0];

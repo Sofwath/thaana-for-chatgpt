@@ -127,7 +127,7 @@
       const voice=localVoices().find(v=>v.voiceURI===choice);
       if(!voice){
         voices();
-        return label('Chrome has no local Dhivehi voice. No audio played. Choose Dhivehi voice · Companion.','ދިވެހި އަޑެއް ނުފެނުނު.');
+        return label('Chrome has no local Dhivehi voice. No audio played. Open Dhivehi voice at the top of Writing studio.','މަތީގައި ހުރި އަޑުއަހާ ހޮވާ.');
       }
       if(!value.trim())return label('Enter text first.','ލިޔުމެއް އިތުރުކުރޭ.');
       stopSpeech();

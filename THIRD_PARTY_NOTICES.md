@@ -8,7 +8,10 @@ Copyright 2010, 2012–2020 Google Inc.; 2015–2020 Google LLC, as recorded in 
 
 The full supplied copyright and license notice is included in `fonts/LICENSE.txt`. Debian packaging notices in that file describe the source package’s packaging and are not a license declaration for this extension’s original code. The icon artwork uses a glyph from the bundled font.
 
-No third-party JavaScript libraries or remotely loaded assets are included in the runtime extension.
+## Browser voice
+
+[Microsoft ONNX Runtime Web 1.22.0](https://github.com/microsoft/onnxruntime/tree/v1.22.0) is packaged locally. See voice/LICENSE.txt for the MIT license. The extension downloads no runtime scripts.
+The optional [Dhivehi ONNX export by mohamedrayyan](https://huggingface.co/mohamedrayyan/mms-tts-dhivehi-onnx) uses [alakxender’s F01 fine-tune and vocabulary](https://huggingface.co/alakxender/mms-tts-div-finetuned-md-f01). The vocabulary is bundled. The model is downloaded separately. The model repositories describe their contributions as MIT. The upstream [Meta MMS Dhivehi model](https://huggingface.co/facebook/mms-tts-div) carries [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/). Limit this beta to noncommercial use. No endorsement is implied.
 
 ## Optional offline language model
 

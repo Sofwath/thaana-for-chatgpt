@@ -56,6 +56,7 @@
     if(data.error)return fail(data.error);
     if(data.percent!=null){$('Progress').value=data.percent;return;}
     if(data.removed){terminate();installed=false;status(t('Offline voice removed.','އަޑު ފޮހެލިއްޖެ.'));render();return;}
+    if(data.installed!=null&&installing)return;
     if(data.installed!=null||data.ready){
       installed=!!(data.installed||data.ready);
       if(data.ready)installing=false;
@@ -102,13 +103,17 @@
   }
   function start(raw){
     panel.open=true;panel.scrollIntoView({block:'nearest'});
-    if(!installed){waiting=raw;return;}
+    if(!installed){
+      waiting=raw;
+      if(!installing)status(t('Download the voice to read this passage.','އަޑުއެހުމަށް ޑައުންލޯޑުކުރޭ.'));
+      return;
+    }
     stop();
     if(raw.length>30000){status(t('Select up to 30,000 characters at a time.','30,000 އަކުރަށް ހޮވާ.'));return;}
     const chunks=split(raw);
     if(!chunks.length){status(t('Select Thaana text or numbers to read.','ތާނަ ނުވަތަ ނަންބަރު ހޮވާ.'));return;}
     if(chunks.length>500){status(t('Select a shorter passage.','ކުރު ބައެއް ހޮވާ.'));return;}
-    window.speechSynthesis?.cancel();
+    if(window.speechSynthesis?.speaking)window.speechSynthesis.cancel();
     document.getElementById('ttsPlayer').pause();
     job={parts:[],chunks,index:0,paused:false,busy:false,done:false};
     render();advance();
@@ -138,6 +143,9 @@
     a.download='Thaana.wav';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
   };
   $('Remove').onclick=()=>{stop();terminate();installed=false;render();request('remove');};
+  panel.addEventListener('toggle',()=>{
+    if(!panel.open&&!installing)waiting=null;
+  });
   new MutationObserver(render).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
   window.addEventListener('pagehide',()=>{stop();terminate();});
   document.getElementById('media').addEventListener('click',e=>{

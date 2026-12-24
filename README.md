@@ -1,10 +1,22 @@
 # Thaana for ChatGPT 0.8.0 candidate
 
+## Browser voice beta
+
+Use the packaged ZIP. If developing from source, run `python tests/voice_assets.py` first to prepare the bundled ONNX runtime, then load the extension directory. The production ZIP already includes this runtime.
+
+1. Open Writing studio and expand **🔊 އަޑުއަހާ · Dhivehi voice** near the top.
+2. Click **Download Dhivehi voice** once. Keep the panel open while the pinned 114 MB model is downloaded from Hugging Face and verified. Allow extra disk space for Chrome’s cache. For personal noncommercial use.
+3. Choose **Test voice**. If Chrome blocks playback, click Resume. The reader starts on demand without a server, shared key or Python installation. Closing the panel ends playback. Removing the extension or clearing its cache can require another download.
+4. Use the speaker below a ChatGPT reply in Dhivehi mode, right-click selected text on ChatGPT and choose Read in Dhivehi, or use Read draft. English words, linked URLs and code blocks in replies are skipped. Text is processed locally. The ChatGPT website itself still needs internet.
+5. Choose 0.5×–2× and pause, resume, stop or replay. Download the combined 16 kHz mono WAV when all parts have been prepared. Export uses the original rate. Stop discards the current audio. The reader keeps the original draft unchanged.
+
+Numeric dates use day/month/year or ISO year-month-day. Check the spoken preview for ambiguous dates, amounts and identifiers. Number expansions are experimental. Studio accepts 14,500 characters in Write. Replies and selections are limited to 30,000 characters or 500 short segments, whichever comes first. Use smaller selections for longer documents.
+
 ## New in Writing Studio
 
 AI tools can prepare a web research request, a review of extracted scan text, and translations to Dhivehi, English, Arabic, Bengali or Hindi. You review and send the draft in ChatGPT. Web access depends on your account. Documents or plain transcripts longer than the 14,500-character editor limit download as TXT instead of replacing the draft.
 
-Open Media, slides and subtitles. Choose Photo + Thaana to compose a 1080 × 1350 PNG on a local photo with the first line as a title. The photo stays in Chrome. The optional companion can also extract PDF text, with a local vision fallback on scanned pages. Import plain SRT or WebVTT up to 2 MiB, edit timestamps and speaker labels, export either format or send the transcript to Write for minutes and document exports. Cue styling, positioning, metadata and advanced WebVTT features are outside this editor. Read aloud needs a local Dhivehi voice. Select Read aloud on device and click Test voice to hear a short sample without changing your draft. A missing voice is reported explicitly. No fallback to English or network speech.
+Open Media, slides and subtitles. Choose Photo + Thaana to compose a 1080 × 1350 PNG on a local photo with the first line as a title. The photo stays in Chrome. The optional companion can also extract PDF text, with a local vision fallback on scanned pages. Import plain SRT or WebVTT up to 2 MiB, edit timestamps and speaker labels, export either format or send the transcript to Write for minutes and document exports. Cue styling, positioning, metadata and advanced WebVTT features are outside this editor. The older Read aloud on device option needs an installed Dhivehi system voice. Select Read aloud on device and click Test voice to hear a short sample without changing your draft. A missing voice is reported explicitly. No fallback to English or network speech.
 
 For editable PowerPoint and optional audio, OCR and silent video adapters, see the [local companion setup](https://github.com/Sofwath/thaana-for-chatgpt/blob/candidate/thaana-0.8.0/companion/README.md). Model weights are separate. The panel sends only the selected file or displayed text when you run a task, plus the session key to the local service. Check tools sends the key alone. Keep the panel and terminal out of recordings.
 
