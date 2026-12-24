@@ -17,6 +17,23 @@ class Companion(unittest.TestCase):
         self.client.headers.update({'Authorization':'Bearer '+self.key})
         server.usage.clear()
 
+    def test_voice(self):
+        url='/v1/tts'
+        sample='ދިވެހި'
+        self.assertEqual(self.client.post(url,content=sample).status_code,403)
+        server.members['editor']['allow'].append('tts')
+        with patch.dict(server.os.environ,THAANA_TTS=''):
+            self.assertEqual(self.client.post(url,content=sample).status_code,503)
+        with patch.dict(server.os.environ,THAANA_TTS='local'):
+            for text in ['English', 'ދ'*401]:
+                self.assertEqual(self.client.post(url,content=text).status_code,422)
+            with patch('companion.voice.render',return_value=b'fixture') as render:
+                result=self.client.post(url,content=sample)
+                render.assert_called_once_with('local',sample)
+                self.assertEqual(result.headers['content-type'],'audio/wav')
+                self.assertEqual(result.content,b'fixture')
+            self.assertEqual(server.usage['editor','tts'],1)
+
     def test_invalid_key(self):
         self.assertEqual(self.client.get('/v1/status',headers={'Authorization':'Bearer invalid'}).status_code,401)
 

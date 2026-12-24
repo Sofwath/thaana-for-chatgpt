@@ -28,6 +28,6 @@
     "matches": ["https://chatgpt.com/*", "https://chat.openai.com/*"]
   }],
   "content_security_policy": {
-    "extension_pages": "script-src 'self'; object-src 'none'; base-uri 'self'; connect-src http://127.0.0.1:48721; font-src 'self'; img-src 'self' data:"
+    "extension_pages": "script-src 'self'; object-src 'none'; base-uri 'self'; connect-src http://127.0.0.1:48721; font-src 'self'; img-src 'self' data:; media-src blob:"
   }
 }

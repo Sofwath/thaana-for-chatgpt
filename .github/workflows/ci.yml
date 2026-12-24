@@ -38,6 +38,7 @@ jobs:
           name: optional-companion-${{ github.sha }}
           path: |
             companion/server.py
+            companion/voice.py
             companion/README.md
             companion/requirements.txt
             companion/start-mac.sh

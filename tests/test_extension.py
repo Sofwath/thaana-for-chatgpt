@@ -1105,5 +1105,26 @@ class ExtensionIntegration(unittest.TestCase):
         expect(page.locator('#source')).to_have_value('ދިވެހި')
         self.assertFalse(self.network)
 
+    def test_64_companion_voice(self):
+        page=self.media_page()
+        page.evaluate("""()=>{
+          chrome.permissions.request=async()=>true;
+          window.calls=[];
+          window.fetch=async(url,options)=>{calls.push([url,options.body]);return new Response('',{status:503});};
+        }""")
+        page.locator('#source').fill('ދިވެހި')
+        page.locator('#mediaTask').select_option('tts')
+        page.locator('#testVoice').click()
+        expect(page.locator('#mediaStatus')).to_contain_text('session key')
+        self.assertEqual(page.evaluate('calls.length'),0)
+        page.locator('#sessionKey').fill('fixture')
+        page.locator('#testVoice').click()
+        expect(page.locator('#mediaStatus')).to_contain_text('--voice')
+        page.locator('#mediaRun').click()
+        expect(page.locator('#mediaStatus')).to_contain_text('--voice')
+        self.assertEqual(page.evaluate('calls'),[['http://127.0.0.1:48721/v1/tts',t] for t in
+            ['ވެދުން ސަލާމް. ދޯނިއަކީ ކޮބާ؟','ދިވެހި']])
+        expect(page.locator('#source')).to_have_value('ދިވެހި')
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

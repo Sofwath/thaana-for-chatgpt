@@ -9,4 +9,5 @@ dv.parquet
 heldout.json
 
 .venv/
+.voice-div/
 *.safetensors

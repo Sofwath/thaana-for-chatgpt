@@ -22,7 +22,7 @@ app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 LIMIT = 32 * 1024 * 1024
 lock = threading.Lock()
 usage = Counter()
-operations = {'slides','pdf','ocr','transcribe','speakers','video'}
+operations = {'slides','pdf','ocr','transcribe','speakers','video','tts'}
 # For a shared machine supply a JSON map of unique random keys and allowed tasks.
 members = json.loads(os.environ.get('THAANA_MEMBERS', '{}'))
 if not members:
@@ -32,7 +32,7 @@ if len(set(keys)) != len(keys) or any(len(k)<32 or not k.isascii() for k in keys
     raise ValueError('Use unique ASCII keys of at least 32 characters')
 
 def capabilities():
-    return {'slides':True, 'pdf':True, 'ocr':bool(os.getenv('THAANA_VISION')),
+    return {'tts':bool(os.getenv('THAANA_TTS')), 'slides':True, 'pdf':True, 'ocr':bool(os.getenv('THAANA_VISION')),
             'transcribe':bool(os.getenv('THAANA_WHISPER')),
             'speakers':bool(os.getenv('THAANA_WHISPER') and os.getenv('THAANA_SPEAKERS')),
             'video':bool(os.getenv('THAANA_VIDEO'))}
@@ -56,7 +56,9 @@ def readiness(available):
             continue
         ready=False
         try:
-            if k=='pdf':
+            if k=='tts':
+                ready=directory('THAANA_TTS') and installed('transformers','torch','uroman') and (Path(os.environ['THAANA_TTS'])/'model.safetensors').is_file()
+            elif k=='pdf':
                 ready=installed('pypdfium2','pdfminer')
             elif k=='slides':
                 ready=installed('pptx')
@@ -319,6 +321,13 @@ def video(text):
         return Response(path.read_bytes(),media_type='video/mp4')
 
 def process(task,data):
+    if task=='tts':
+        if __package__:
+            from .voice import render
+        else:
+            from voice import render
+        wav=render(os.environ['THAANA_TTS'],data.decode('utf-8'))
+        return Response(wav,media_type='audio/wav',headers={'Cache-Control':'no-store'})
     if task=='slides':
         return presentation(data.decode('utf-8'))
     if task=='pdf':
@@ -347,7 +356,7 @@ async def api(task:str,request:Request):
     if not available[task]:
         raise HTTPException(503,'Model not configured')
     size=request.headers.get('content-length','')
-    if not size.isdecimal() or not 0<int(size)<= (65536 if task in ('video','slides') else LIMIT):
+    if not size.isdecimal() or not 0<int(size)<= (65536 if task in ('video','slides','tts') else LIMIT):
         raise HTTPException(413,'Invalid file size')
     if not lock.acquire(False):
         raise HTTPException(409,'Busy')

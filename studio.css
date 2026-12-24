@@ -48,4 +48,5 @@ footer button,#visual select{flex:1}
 #media select,#media input{max-width:100%}
 #mediaStatus{color:var(--accent);overflow-wrap:anywhere}
 #captions{unicode-bidi:plaintext;font-size:15px}
+#ttsPlayer{width:100%;margin-top:10px}
 #mediaStatus{white-space:pre-line}

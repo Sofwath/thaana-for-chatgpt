@@ -85,3 +85,7 @@ To reproduce the model, install pyarrow==19.0.1 under Python 3.12 and run python
 ## Recording with 0.8.0
 
 Open the floating tools, verify v0.8.0 and click Demo OFF to switch it on for this tab. The demo suppresses automatic reply instructions and masks common personal controls. It cannot guarantee that new ChatGPT elements are hidden. Inspect the frame before recording and after navigation. Writing studio is accessible from the tools panel and may replace another side panel. Predictions follow the composer width and stay above it when there is room. Ordinary drafts contain only what you enter. ChatGPT chooses its response language.
+
+## Optional Dhivehi voice for Apple silicon Macs
+
+For personal noncommercial use, install Python 3.12 and run `bash start-mac.sh --voice` inside the companion folder. Initial setup downloads dependencies and [Meta MMS Dhivehi](https://huggingface.co/facebook/mms-tts-div) under [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/). Weights are separate. Keep Terminal open. In Writing studio open Media, slides and subtitles, select Dhivehi voice · Companion, paste the private session key from Terminal, then click Test voice. Allow access to 127.0.0.1 when prompted. Use Run locally for up to 400 characters of your own text. Restarting creates a new session key. This beta needs Mac playback and pronunciation testing.

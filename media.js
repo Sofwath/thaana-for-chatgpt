@@ -96,6 +96,7 @@
       ocr:['Scan → text','ފޮޓޯއިން ލިޔުމަށް'],
       slides:['Text → PowerPoint','ލިޔުމުން ސްލައިޑަށް'],
       video:['Text → silent MP4','ލިޔުމުން ވީޑިއޯއަށް'],
+      tts:['Dhivehi voice · Companion','ދިވެހި އަޑު · ކޮމްޕެނިއަން'],
       voice:['Read aloud on device','އަޑުއަހާ']
     };
     const hints={
@@ -105,6 +106,7 @@
       slides:['Use the text above. Separate slides with a blank line. Title up to 65 characters, then up to six short lines of 83 characters each.','މަތީ ލިޔުމުން ސްލައިޑު ހަދާ. ސްލައިޑުތަކުގެ ދެމެދު ހުސް ސަފެއް ބާއްވާ.'],
       video:['Use a short visual description above. Local CogVideoX needs CUDA or experimental Apple GPU support. Keep this panel open.','މަތީ ބައިގައި މަންޒަރު ބަޔާންކުރޭ. CUDA / MPS ބޭނުންވޭ.'],
       ocr:['Choose a PNG, JPEG or WebP scan up to 32 MB. Check the result against the original.','PNG، JPEG ނުވަތަ WebP ފައިލެއް ހޮވާ. 32 MB އަށް.'],
+      tts:['Use Test voice or enter up to 400 characters above. Start the companion with --voice first.','ކޮމްޕެނިއަން --voice އާއެކު ފަށާ. 400 އަކުރަށް ލިޔޭ.'],
       voice:['Uses only an installed local Dhivehi voice.','ޑިވައިސްގައި ހުރި ދިވެހި އަޑެއް ބޭނުންކުރޭ.'],
       transcribe:['Choose audio up to 30 minutes and 32 MB. Check timestamps and speaker labels.','30 މިނިޓާއި 32 MB އަށް އޯޑިއޯ ހޮވާ.']
     };
@@ -125,7 +127,7 @@
       const voice=localVoices().find(v=>v.voiceURI===choice);
       if(!voice){
         voices();
-        return label('Chrome has no local Dhivehi voice. No audio played.','ދިވެހި އަޑެއް ނުފެނުނު.');
+        return label('Chrome has no local Dhivehi voice. No audio played. Choose Dhivehi voice · Companion.','ދިވެހި އަޑެއް ނުފެނުނު.');
       }
       if(!value.trim())return label('Enter text first.','ލިޔުމެއް އިތުރުކުރޭ.');
       stopSpeech();
@@ -147,7 +149,17 @@
       try{window.speechSynthesis.speak(utterance);}
       catch{utterance.onerror();}
     }
-    $('testVoice').onclick=()=>speak(sample);
+    const player=$('ttsPlayer');
+    function discardAudio(){
+      if(!player.hasAttribute('src'))return;
+      player.pause();
+      URL.revokeObjectURL(player.src);
+      player.removeAttribute('src');
+      player.load();
+      player.hidden=true;
+    }
+    window.addEventListener('pagehide',discardAudio);
+    $('testVoice').onclick=()=>menu.value==='tts'?run(false,sample):speak(sample);
     window.addEventListener('pagehide',stopSpeech);
     function voices(){
       const chooser=$('voiceChoice'),previous=chooser.value;
@@ -160,7 +172,9 @@
     function render(){
       const k=menu.value;
       for(const o of menu.options)o.textContent=t(...tasks[o.value]);
-      $('voiceChoice').hidden=$('testVoice').hidden=k!=='voice';
+      $('voiceChoice').hidden=k!=='voice';
+      $('testVoice').hidden=k!=='voice'&&k!=='tts';
+      $('testVoice').disabled=busy;
       $('testVoice').textContent=t('Test voice','އަޑު ބަލާ')+' · '+sample;
       if(k==='voice')$('mediaCancel').textContent=t('Stop','ހުއްޓާ');
       else $('mediaCancel').textContent=t('Stop waiting','ހުއްޓާ');
@@ -180,7 +194,7 @@
     const clearPoster=()=>{$('posterPreview').hidden=true;$('png').hidden=true;$('posterPreview').width=1;};
     $('png').onclick=()=>$('posterPreview').toBlob(blob=>{if(blob)download(blob,'png');});
     file.onchange=clearPoster;
-    menu.onchange=()=>{stopSpeech();clearPoster();file.value='';notice.textContent='';render();};
+    menu.onchange=()=>{discardAudio();stopSpeech();clearPoster();file.value='';notice.textContent='';render();};
     function replaceCues(value){
       if(!editor.value.trim()||confirm(t('Replace the current subtitles?','ސަބްޓައިޓަލް ބަދަލުކުރަންވީތަ؟')))editor.value=value;
     }
@@ -201,11 +215,15 @@
       controller?.abort();
       if(menu.value==='voice')stopSpeech();
     };
-    async function run(probe){
+    async function run(probe,example){
       if(busy)return;
-      const k=probe?'status':menu.value, selected=file.files[0], original=read();
+      const k=probe?'status':menu.value, selected=file.files[0], original=example??read();
       notice.textContent='';
       if(k==='voice')return speak(original);
+      if(k==='tts'){
+        discardAudio();
+        if(!/[ހ-ޥޱ]/.test(original)||original.length>400)return label('Enter 1–400 characters including Thaana.','ތާނައިން 400 އަކުރަށް ލިޔޭ.');
+      }
       if(!probe&&!file.hidden&&(!selected||!selected.size||selected.size>(k==='captions'?2:32)*1024*1024))
         return label('Choose a file within the limit (2 MB for subtitles).','ފައިލެއް ހޮވާ. SRT / VTT 2 MB އަށް.');
       if(k==='poster'){
@@ -234,9 +252,19 @@
         if(r.status===401)return label('Check your session key.','ކީ ބަލާ.');
         if(r.status===409)return label('Busy. Try again shortly.','ފަހުން އަލުން ބަލާ.');
         if(r.status===424)return label('Scanned or damaged text needs a local vision model. Draft unchanged.','ވިޝަން މޮޑެލެއް ބޭނުންވޭ.');
+        if(k==='tts'&&!r.ok)return label('Restart the companion with --voice and check its model setup.','ކޮމްޕެނިއަން --voice އާއެކު އަލުން ފަށާ.');
         if(r.status===422&&['pdf','ocr'].includes(k))return label('Could not reliably read this document. Draft unchanged.','ލިޔުން ރަނގަޅަށް ކިޔާލެވޭކަށް ނުވޭ.');
         if(r.status===422)return label('Check file format or slide length.','ފައިލާއި ސްލައިޑުގެ ދިގުމިން ބަލާ.');
         if(!r.ok)throw Error();
+        if(k==='tts'){
+          const wav=await r.blob();
+          if(wav.type!=='audio/wav'||wav.size<=44)throw Error();
+          player.src=URL.createObjectURL(wav);
+          player.hidden=false;
+          try{await player.play();label('Playing Dhivehi voice.','އަޑު އެހެނީ.');}
+          catch{label('Press Play on the audio player.','ޕްލޭ އަށް ފިތާ.');}
+          return;
+        }
         if(probe){
           const {tools,states={},completed}=await r.json();
           const stateLabels={
