@@ -25,7 +25,7 @@ jobs:
       - run: python -m pip install -r companion/requirements.txt pymupdf==1.26.6
       - run: python -m unittest companion.test_server companion.test_pdf
       - run: python -m pip install playwright
-      - run: python -m playwright install --with-deps chromium
+      - run: python -m playwright install chromium
       - name: Require every Chromium test to pass
         run: python tests/browser_gate.py
       - uses: actions/cache@v4

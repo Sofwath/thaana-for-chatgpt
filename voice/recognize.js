@@ -40,7 +40,7 @@ onmessage = async ({data: samples}) => {
     const text = decode(logits,vocab);
     postMessage(/[ހ-ޥ]/u.test(text) ? {text} : {error:'quiet'});
   } catch (error) {
-    console.warn('Dictation engine failed',error.name);
+    console.warn('Dictation engine failed',error.name,String(error.message).slice(0,180));
     postMessage({error:'model'});
   }
 };
