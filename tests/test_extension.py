@@ -532,14 +532,14 @@ class ExtensionIntegration(unittest.TestCase):
         page.locator("#latin").fill("island")
         page.locator("#spelling").fill("ރަށް")
         page.locator("#saveWord").click()
-        expect(page.locator("#matches div button")).to_have_count(1)
+        expect(page.locator("#matches div:not(:has(small)) button")).to_have_count(1)
         page.reload()
         page.locator("#convert").click()
         page.locator("#source").fill("island")
         expect(page.locator("#output")).to_have_value("ރަށް")
         if not page.locator("#search").is_visible():
             page.locator("#vocab").click()
-        page.locator("#matches div button").click()
+        page.locator("#matches div:not(:has(small)) button").click()
         expect(page.locator("#output")).to_have_value("island")
 
     def test_29_latin_click_and_next_word(self):
@@ -632,6 +632,43 @@ class ExtensionIntegration(unittest.TestCase):
         self.worker.evaluate("() => chrome.storage.local.set({thaanaPersonalWords:{dhi:''}})")
         expect(row).to_have_count(0)
         expect(box).to_have_text("dhi")
+
+    def test_36_sentence_prediction(self):
+        box = self.page.locator("#prompt-textarea")
+        box.fill("ދިވެހި ރާއްޖޭގެ")
+        box.press("End")
+        box.press("Space")
+        row = self.page.locator("#thaana-inline")
+        expect(row.locator("button").first).to_have_text("ގައުމީ")
+        row.locator("button").first.click()
+        expect(box).to_have_text("ދިވެހި ރާއްޖޭގެ ގައުމީ")
+        self.assertEqual(self.page.evaluate("fixture.submits"), 0)
+
+    def test_37_formal_undo_and_semantic_prompt(self):
+        page = self.open_extension_page("studio.html")
+        box = page.locator("#source")
+        box.fill("އަހަރެން")
+        page.locator("#formalCheck").check()
+        page.locator("#findings button").last.click()
+        expect(box).to_have_value("އަޅުގަނޑު")
+        page.locator("#undo").click()
+        expect(box).to_have_value("އަހަރެން")
+        box.fill("އިއްޔެ ދާނަން")
+        expect(page.locator("#findings button")).to_have_count(1)
+        page.locator("#assist").click()
+        page.locator("#task").select_option("meaning")
+        expect(page.locator("#output")).to_have_value(re.compile("މާނަ.*އިއްޔެ ދާނަން", re.S))
+        self.assertEqual(self.page.evaluate("fixture.submits"), 0)
+
+    def test_38_review_corpus_spelling(self):
+        page = self.open_extension_page("studio.html")
+        page.locator("#convert").click()
+        page.locator("#vocab").click()
+        page.locator("#search").fill("ފަރުފަޅުތަކުގެ")
+        page.locator("#matches div button").first.click()
+        expect(page.locator("#spelling")).to_have_value(re.compile("ފަރުފަޅުތަކުގެ"))
+        expect(page.locator("#latin")).to_have_value(re.compile("[a-z]+"))
+        self.assertEqual(self.page.evaluate("fixture.submits"), 0)
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

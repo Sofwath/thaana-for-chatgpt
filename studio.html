@@ -6,6 +6,7 @@
 <link rel="stylesheet" href="studio.css">
 <script defer src="settings.js"></script>
 <script defer src="keyboard.js"></script>
+<script defer src="corpus.js"></script>
 <script defer src="language.js"></script>
 <script defer src="export.js"></script>
 <script defer src="studio.js"></script>
@@ -30,7 +31,8 @@
 <div class="row"><label for="source" id="label"></label><button id="keyboard" aria-pressed="false"></button></div>
 <textarea dir="auto" id="source" rows="5" maxlength="14500"></textarea>
 <div class="row"><button id="selection"></button><button id="answer"></button><button id="reset"></button></div>
-<details id="dictionary" hidden><summary id="vocab"></summary><input id="search" type="search" dir="auto"><div class="custom">
+<label id="styleCheck"><input type="checkbox" id="formalCheck"><span id="formalLabel"></span></label>
+<details id="dictionary" hidden><summary id="vocab"></summary><p id="sourceNote"></p><input id="search" type="search" dir="auto"><div class="custom">
 <label id="saved" for="latin"></label>
 <input id="latin" dir="ltr" maxlength="40" autocomplete="off">
 <input id="spelling" dir="rtl" maxlength="80" autocomplete="off">

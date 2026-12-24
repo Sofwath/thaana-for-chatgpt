@@ -39,3 +39,6 @@ footer button,#visual select{flex:1}
 #findings button,#matches button,#undo{padding:4px 7px;font-size:12px;color:var(--accent);min-height:30px}
 #transfer button{flex:1}
 #policy{border-inline-start:4px solid var(--accent)}
+#styleCheck:not([hidden]){display:flex;align-items:center;gap:7px;margin:10px 0}
+#formalCheck{width:16px;height:16px;accent-color:var(--accent)}
+#sourceNote,#matches small{font-size:12px;color:var(--muted)}

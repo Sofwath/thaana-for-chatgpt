@@ -73,7 +73,9 @@
       dismissed=null;
       if(same(active,state))return;
       const list=StudioLanguage.suggest(state.prefix,state.left.slice(0,state.offset-state.prefix.length),personal());
-      if(!list.length){close();return;}
+      const warning=StudioLanguage.grammar(state.left.slice(-180).trimEnd()).find(issue=>
+        issue.end===state.left.slice(-180).trimEnd().length && ['tense','person'].includes(issue.kind));
+      if(!list.length && !warning){close();return;}
       active=state;
       row.replaceChildren();
       for(const word of [...list,'×']){
@@ -94,6 +96,14 @@
         button.onclick=()=>{if(word==='×'){dismissed=state;close();}else accept(state,word);};
         row.append(button);
       }
+      if(warning){
+        const note=document.createElement('span');
+        note.setAttribute('role','status');
+        note.textContent=warning.kind==='tense'?'ޒަމާން ބަލާ':'ފަރާތް ބަލާ';
+        note.title=warning.kind==='tense'?'Check time and tense':'Check who performs the action';
+        note.style.cssText='white-space:nowrap;padding:4px 8px;font:14px/1.8 "Thaana Local",sans-serif;color:CanvasText';
+        row.insertBefore(note,row.lastChild);
+      }
       if(!host.isConnected)document.body.append(host);
       position();
     }
@@ -106,7 +116,7 @@
       if(e.key==='Escape'){dismissed=active;close();return;}
       if(e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && /^Digit[123]$/.test(e.code) && same(active,read())){
         const b=row.children[Number(e.code.at(-1))-1];
-        if(b && b!==row.lastChild){e.preventDefault();e.stopImmediatePropagation();b.click();}
+        if(b?.hasAttribute('aria-keyshortcuts')){e.preventDefault();e.stopImmediatePropagation();b.click();}
       }
     },true);
     window.addEventListener('resize',position);

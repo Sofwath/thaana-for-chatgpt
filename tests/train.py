@@ -62,5 +62,6 @@ if __name__=='__main__':
     if not source.exists():
         with urlopen(URL,timeout=90) as response:
             source.write_bytes(response.read())
-    print('Source SHA256',hashlib.sha256(source.read_bytes()).hexdigest())
+    if hashlib.sha256(source.read_bytes()).hexdigest() != '7841f4c897d60782c44c37c6bf2df83851db458748d8f2d4f032fdac7fc3903b':
+        raise ValueError('Unexpected Wikipedia snapshot')
     build(pq.read_table(source,columns=['id','text']).to_pylist())

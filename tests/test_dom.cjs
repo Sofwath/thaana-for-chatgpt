@@ -14,7 +14,7 @@ const { JSDOM, VirtualConsole } = require('jsdom');
 
 const ROOT = path.resolve(__dirname, '..');
 const fixture = fs.readFileSync(path.join(__dirname, 'chatgpt-fixture.html'), 'utf8');
-const scripts = new Map(['data.js', 'settings.js', 'keyboard.js', 'reply-language.js', 'inline.js', 'content.js', 'popup.js', 'options.js', 'language.js', 'export.js', 'studio.js'].map(name => [name, fs.readFileSync(path.join(ROOT, name), 'utf8')]));
+const scripts = new Map(['data.js', 'settings.js', 'keyboard.js', 'reply-language.js', 'inline.js', 'content.js', 'popup.js', 'options.js', 'corpus.js','language.js', 'export.js', 'studio.js'].map(name => [name, fs.readFileSync(path.join(ROOT, name), 'utf8')]));
 const extensionId = 'thaana-test-extension';
 const THAANA = /[\u0780-\u07bf]/u;
 const delay = milliseconds => new Promise(resolve => setTimeout(resolve, milliseconds));
@@ -102,7 +102,7 @@ function environment(t) {
     return window;
   };
   env.chat = async () => {
-    const window = env.dom(fixture, 'https://chatgpt.com/', ['data.js', 'settings.js', 'keyboard.js', 'language.js', 'reply-language.js', 'inline.js', 'content.js']);
+    const window = env.dom(fixture, 'https://chatgpt.com/', ['data.js', 'settings.js', 'keyboard.js', 'corpus.js','language.js', 'reply-language.js', 'inline.js', 'content.js']);
     for (const script of window.document.querySelectorAll('script:not([src])')) window.eval(script.textContent);
     await until(() => THAANA.test(window.document.querySelector('#settings-button span').textContent), 'initial label translation');
     return window;
@@ -538,7 +538,7 @@ test('demo mode is per tab, survives language switch, and placeholder state foll
 
 async function studio(env) {
   const w=env.dom(fs.readFileSync(path.join(ROOT,'studio.html'),'utf8'),
-    'chrome-extension://'+extensionId+'/studio.html',['settings.js','keyboard.js','language.js','export.js','studio.js']);
+    'chrome-extension://'+extensionId+'/studio.html',['settings.js','keyboard.js','corpus.js','language.js','export.js','studio.js']);
   await delay(10);
   const el=id=>w.document.getElementById(id);
   const input=(id,value)=>{el(id).value=value;el(id).dispatchEvent(new w.Event('input'));};
@@ -742,4 +742,30 @@ test('Studio pages through the dictionary and searches all entries',async t=>{
   assert.equal(el('matches').children.length,121);
   input('search','rashuthakuge');
   assert.ok(el('matches').textContent.includes('ރަށުތަކުގެ'));
+});
+
+test('Corpus lookup, transliteration keys and multiword contexts',async t=>{
+  const {w}=await studio(environment(t));
+  const {latinKey,predict,suggest}=w.StudioLanguage;
+  assert.ok(w.ThaanaCorpus[0].length>20000);
+  assert.equal(latinKey('ދިވެހި'),'dhivehi');
+  assert.equal(latinKey('ދޯނި'),'dhoani');
+  const ctx=['ދިވެހި','ރާއްޖޭގެ'];
+  assert.notEqual(predict(ctx,1)[0],predict(ctx)[0]);
+  assert.equal(suggest('',ctx.join(' ')+' ')[0],'ގައުމީ');
+  assert.equal(suggest('',ctx.join(' ')+'. ').length,0);
+  assert.equal(suggest('dhivehi','',{dhivehi:''}).length,0);
+});
+
+test('Grammar flags tense and person without changing meaning, formal style is optional',async t=>{
+  const {w}=await studio(environment(t));
+  const {grammar}=w.StudioLanguage;
+  for(const [text,kind] of [['އިއްޔެ މާލެ ދާނަން','tense'],['މާދަމާ ދިޔައިން','tense'],['އަހަރެން ދާނެ','person'],['ކޮބާ.','question']]){
+    const [issue]=grammar(text);
+    assert.equal(issue.kind,kind);
+    assert.equal(issue.fix,null);
+    assert.equal(text.slice(issue.start,issue.end),issue.raw);
+  }
+  for(const text of ['އަހަރެން ދާނަން','އިއްޔެ ދިޔައިން','މާދަމާ ދާނަން','އިއްޔެ. ދާނަން','`އިއްޔެ ދާނަން`','ކޮބާ؟'])assert.equal(grammar(text).length,0);
+  assert.equal(grammar('މަގޭ',true)[0].fix,'އަޅުގަނޑުގެ');
 });

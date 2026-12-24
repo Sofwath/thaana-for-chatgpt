@@ -5,6 +5,8 @@
   let dv = true, mode = 'write', phonetic = false, edited = false;
   const t = (en,dh) => dv ? dh : en;
   const labels = {
+    formalLabel:['Review formal language','ރަސްމީ ބަހުގެ ދަރަޖަ ބަލާ'],
+    sourceNote:['Wiki entries are observed forms. Check the spelling and Latin key before saving.','ވިކިޕީޑިއާގެ ބަސްތަކުގެ އިމްލާއާއި ލެޓިން ސޭވްކުރުމުގެ ކުރިން ބަލާ.'],
     example:['Try an example','މިސާލެއް ބަލާ'],
     mixed:['Mixed · Keep unfamiliar words','މިކްސް · ނޭނގޭ ބަސް ބާއްވާ'],
     full:['Romanized Dhivehi · Convert all words','ލެޓިން · ހުރިހާ ބަހެއް ބަދަލުކުރޭ'],
@@ -67,6 +69,10 @@
   $('saveWord').onclick=()=>changeWord($('latin').value.trim().toLowerCase(),$('spelling').value.trim() || '!');
   $('keepWord').onclick=()=>changeWord($('latin').value.trim().toLowerCase(),'');
   const reasons = {
+    tense:['Check time and tense','ވަގުތާއި ޒަމާން ބަލާ'],
+    person:['Check who performs the action','ކަންކުރާ ފަރާތް ބަލާ'],
+    question:['Question mark?','ސުވާލު ނިޝާން؟'],
+    register:['Formal alternative','ރަސްމީ ބަހުން'],
     double:['Repeated mark','ފިލި ދެފަހަރު'],
     marks:['Check vowel marks','ފިލިތައް ބަލާ'],
     orphan:['Detached mark','އަކުރެއް ނެތް ފިލި'],
@@ -76,7 +82,8 @@
   function checkWriting() {
     const box=mode==='write'?$('source'):$('output');
     if (undo && (undo.box!==box || undo.after!==box.value)) undo=null;
-    const issues=mode==='assist'?[]:StudioLanguage.review(box.value);
+    const issues=mode==='assist'?[]:StudioLanguage.review(box.value).concat(StudioLanguage.grammar(box.value,$("formalCheck").checked));
+    $('styleCheck').hidden=mode==='assist';
     $('checks').hidden=mode==='assist' || (!issues.length && !undo);
     $('undo').hidden=!undo;
     $('checksTitle').textContent=t('Review','ބަލާލާ')+' · '+issues.length;
@@ -98,6 +105,7 @@
       list.append(row);
     }
   }
+  $('formalCheck').onchange=checkWriting;
   $('undo').onclick=()=>{
     if (!undo) return;
     undo.box.value=undo.before;
@@ -118,7 +126,7 @@
   function dictionary(limit=60) {
     const q = $('search').value.trim().toLowerCase();
     $('matches').replaceChildren();
-    for (const [latin,word] of Object.entries({...personal,...words,...personal})) {
+    for (const [latin,word,origin] of StudioLanguage.entries(personal)) {
       if (!latin.includes(q) && !word.includes(q)) continue;
       if ($('matches').childElementCount >= limit) {
         button($('matches'),t('Show more','އިތުރަށް ދައްކާ'),()=>dictionary(limit+60));
@@ -131,6 +139,16 @@
         row.append(item);
       }
       if (Object.hasOwn(personal,latin)) button(row,t('Remove','ފޮހެލާ'),()=>changeWord(latin,null));
+      if(origin==='wiki'){
+        const note=document.createElement('small');
+        note.textContent=t('Wiki','ވިކި');
+        row.append(note);
+        button(row,t('Review','ބަލާލާ'),()=>{
+          $('latin').value=latin;
+          $('spelling').value=word;
+          $('spelling').focus();
+        });
+      }
       $('matches').append(row);
     }
   }
