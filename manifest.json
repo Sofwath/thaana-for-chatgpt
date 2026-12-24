@@ -17,7 +17,7 @@
   "options_page": "options.html",
   "content_scripts": [{
     "matches": ["https://chatgpt.com/*", "https://chat.openai.com/*"],
-    "js": ["data.js", "settings.js", "keyboard.js", "reply-language.js", "content.js"],
+    "js": ["data.js", "settings.js", "keyboard.js", "language.js", "reply-language.js", "content.js"],
     "css": ["content.css"],
     "run_at": "document_idle",
     "all_frames": false

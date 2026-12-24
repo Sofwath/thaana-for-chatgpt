@@ -69,6 +69,7 @@ function environment(t) {
         local: {
           async get(key) { return Object.hasOwn(env.storage, key) ? { [key]: structuredClone(env.storage[key]) } : {}; },
           async set(values) {
+            if (values.thaanaPersonalWords) env.storage.thaanaPersonalWords=structuredClone(values.thaanaPersonalWords);
             if (Object.hasOwn(values, 'thaanaSettings')) await env.set(values.thaanaSettings);
           },
         },
@@ -101,7 +102,7 @@ function environment(t) {
     return window;
   };
   env.chat = async () => {
-    const window = env.dom(fixture, 'https://chatgpt.com/', ['data.js', 'settings.js', 'keyboard.js', 'reply-language.js', 'content.js']);
+    const window = env.dom(fixture, 'https://chatgpt.com/', ['data.js', 'settings.js', 'keyboard.js', 'language.js', 'reply-language.js', 'content.js']);
     for (const script of window.document.querySelectorAll('script:not([src])')) window.eval(script.textContent);
     await until(() => THAANA.test(window.document.querySelector('#settings-button span').textContent), 'initial label translation');
     return window;
@@ -612,4 +613,90 @@ test('Every task prepares a local Thaana or English prompt and preserves source'
     el('lang').click();
   }
   assert.deepEqual(env.errors,[]);
+});
+
+test('Mixed mode preserves common English, code, identifiers, and email',async t=>{
+  const {w}=await studio(environment(t));
+  const convert=w.StudioLanguage.transliterate;
+  for (const [before,after] of [
+    ['mi PDF file translate koh dhey','މި PDF file translate ކޮށް ދޭ'],
+    ['please send the letter to male today','please send the letter to male today'],
+    ['މި meeting 10:30 ga baavvaa','މި meeting 10:30 ގަ ބާއްވާ'],
+    ['mi report final.pdf ah badhalu koh dhey','މި report final.pdf އަށް ބަދަލު ކޮށް ދޭ'],
+    ['mi `dhivehi` @raajje #vaadhoo https://foo.mv/mi test+mi@email.mv','މި `dhivehi` @raajje #vaadhoo https://foo.mv/mi test+mi@email.mv'],
+    ['mi report khulaasaa koh dhey','މި report ޚުލާސާ ކޮށް ދޭ'],
+    ['hey, send at noon','hey, send at noon']
+  ]) assert.equal(convert(before),after);
+});
+
+test('Personal spellings apply after reopening and can be removed',async t=>{
+  const env=environment(t), {input,el}=await studio(env);
+  el('convert').click();
+  input('latin','island');input('spelling','ރަށް');await el('saveWord').onclick();
+  input('latin','dhivehi');await el('keepWord').onclick();
+  const second=await studio(env);second.el('convert').click();
+  second.input('source','dhivehi island');
+  assert.equal(second.el('output').value,'dhivehi ރަށް');
+  second.input('search','island');
+  await second.el('matches').querySelector('button').onclick();
+  assert.equal(second.el('output').value,'dhivehi island');
+  assert.ok(!JSON.stringify(env.storage).includes('dhivehi island'));
+});
+
+test('Local review suggests, fixes and undoes without guessing between words',async t=>{
+  const {el,input,w}=await studio(environment(t));
+  for (const before of ['ދިިވެހި','ދިވެހި ދިވެހި','ދިވހި']) {
+    input('source',before);
+    assert.equal(el('source').value,before);
+    el('findings').querySelector('button:last-child').click();
+    assert.equal(el('source').value,'ދިވެހި');
+    el('undo').click();
+    assert.equal(el('source').value,before);
+  }
+  assert.equal(w.StudioLanguage.review('ދިވެހި `ދިި`').length,0);
+});
+
+test('Floating mixed typing previews locally while preserving original input',async t=>{
+  const env=environment(t),w=await env.chat();
+  const shadow=w.document.querySelector('#thaana-tools-root').shadowRoot;
+  shadow.querySelector('.mixed-toggle').click();
+  const scratch=shadow.querySelector('.scratch');
+  assert.equal(keydown(w,scratch,'d').defaultPrevented,false);
+  scratch.value='mi report khulaasaa koh dhey';
+  scratch.dispatchEvent(new w.Event('input'));
+  assert.equal(shadow.querySelector('.mixed-preview').textContent,'މި report ޚުލާސާ ކޮށް ދޭ');
+  shadow.querySelector('.mixed-toggle').click();
+  assert.equal(scratch.value,'mi report khulaasaa koh dhey');
+  assert.equal(w.fixture.submits,0);
+});
+
+test('Converted text goes directly to AI tools without retyping',async t=>{
+  const {el,input}=await studio(environment(t));
+  el('convert').click();input('source','dhivehi raajje');
+  el('continueAI').click();
+  assert.equal(el('source').value,'ދިވެހި ރާއްޖެ');
+  assert.ok(el('output').value.endsWith(el('source').value));
+});
+
+test('Last reply imports text into Write and never saves or submits it',async t=>{
+  const env=environment(t),chat=await env.chat();
+  const msg=chat.document.createElement('section');
+  msg.setAttribute('data-message-author-role','assistant');
+  Object.defineProperty(msg,'innerText',{value:'ދިވެހި meeting 10:30'});
+  chat.document.body.append(msg);
+  const {el}=await studio(env);
+  el('assist').click();
+  await el('answer').onclick();
+  assert.equal(el('source').value,'ދިވެހި meeting 10:30');
+  assert.equal(el('write').getAttribute('aria-pressed'),'true');
+  assert.equal(chat.fixture.submits,0);
+  assert.ok(!JSON.stringify(env.storage).includes('meeting'));
+});
+
+test('Try an example exercises the actual converter without overwriting existing content',async t=>{
+  const {el}=await studio(environment(t));
+  el('convert').click();
+  el('example').click();
+  assert.equal(el('output').value,'މި PDF file translate ކޮށް ދޭ');
+  assert.equal(el('example').hidden,true);
 });

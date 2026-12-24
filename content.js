@@ -359,6 +359,15 @@
   const draftText = (el) => el instanceof HTMLTextAreaElement || el instanceof HTMLInputElement ? el.value : el.innerText;
   const comparable = (text) => String(text).replace(/\s+/gu, " ").trim();
 
+  let userWords={};
+  function setPersonal(words) {
+    userWords=words || {};
+    rootHost?.shadowRoot.querySelector('.scratch')?.dispatchEvent(new Event('input'));
+  }
+  chrome.storage.local.get('thaanaPersonalWords').then(data=>setPersonal(data.thaanaPersonalWords)).catch(()=>{});
+  chrome.storage.onChanged.addListener((changes,area)=>{
+    if (area==='local' && changes.thaanaPersonalWords) setPersonal(changes.thaanaPersonalWords.newValue);
+  });
   let studioDraft = false;
   async function insertDraft(text) {
     if (typeof text !== "string" || !text.trim() || text.length > 16000) return { ok: false, error: "Choose a message between 1 and 16,000 characters." };
@@ -525,8 +534,30 @@
     scratch.setAttribute("aria-label", "Write a Dhivehi draft");
     scratch.placeholder = "މިތަނުގައި ލިޔުއްވާ…";
     pages[1].append(scratch);
+    const mixedButton=button('Mixed typing · ABC + ތާނަ','mixed-toggle secondary',()=>{
+      const enabled=mixedButton.getAttribute('aria-pressed')!=='true';
+      mixedButton.setAttribute('aria-pressed',String(enabled));
+      panel.classList.toggle('mixed-active',enabled);
+      updateMixed();
+      scratch.focus();
+    });
+    const preview=make('div','mixed-preview');
+    preview.dir='auto';
+    preview.setAttribute('aria-live','polite');
+    const mixedOn=()=>mixedButton.getAttribute('aria-pressed')==='true';
+    function scratchText() {
+      return mixedOn()?StudioLanguage.transliterate(scratch.value,'mixed',userWords):scratch.value;
+    }
+    function updateMixed(){
+      preview.hidden=!mixedOn();
+      preview.textContent=mixedOn()?(scratchText() || 'mi report khulaasaa koh dhey'):'';
+    }
+    mixedButton.setAttribute('aria-pressed','false');
+    scratch.addEventListener('input',updateMixed);
+    updateMixed();
+    pages[1].insertBefore(mixedButton,scratch);
     const scratchRow = make("div", "row");
-    scratchRow.append(button("Add to draft", "primary", () => insertFromPanel(scratch.value)), button("Copy", "secondary", async () => status(await copyText(scratch.value) ? "Draft copied." : "Select the text and copy it.")));
+    scratchRow.append(button("Add to draft", "primary", () => insertFromPanel(scratchText())), button("Copy", "secondary", async () => status(await copyText(scratchText()) ? "Draft copied." : "Select the text and copy it.")));
     scratchRow.append(button("divehi → ދިވެހި","secondary",()=>{
       const start=scratch.selectionStart,end=scratch.selectionEnd;
       const selected=start!==end;
@@ -536,7 +567,7 @@
       scratch.setSelectionRange(selected?start:0,selected?end:scratch.value.length);
       if(result) ThaanaKeyboard.insertAtSelection(scratch,result);
     }));
-    pages[1].append(scratchRow, make("p", "shortcut", "Switch to Dhivehi to type divehi → ދިވެހި. Hold Shift for the lower symbol."));
+    pages[1].append(scratchRow, preview, make("p", "shortcut", "Switch to Dhivehi to type divehi → ދިވެހި. Hold Shift for the lower symbol."));
     pages[2].append(make("p", "intro", "Ask ChatGPT to use Dhivehi. These buttons prepare a message; you decide when to send it."));
     const quick = make("div", "row");
     quick.append(button("Answer in Dhivehi", "primary", () => insertFromPanel("ފަސޭހަ ދިވެހިން ތާނައަކުރުން ޖަވާބުދީ.")));
@@ -592,6 +623,10 @@
       @media(max-height:570px){.panel .footer,.panel .eyebrow,.panel .tab .dv{display:none}.panel .tab span:last-child{display:block!important}.panel .head{padding:4px 12px}}
       .panel[lang=dv]{font:16px/1.8 "Thaana Local",system-ui,sans-serif}
       .panel[lang=dv] :is(.intro,.primary,.secondary,.shortcut,.footer,.notice,.step p,.sub,.eyebrow){font-size:15px;letter-spacing:normal}
+      .mixed-preview{margin:8px 0;background:#edf7f3;border-inline-start:3px solid #16735f;border-radius:9px;padding:10px;white-space:pre-wrap;overflow-wrap:anywhere;font:17px/2 "Thaana Local",sans-serif}
+      .mixed-toggle{margin:0 6px 8px}
+      .mixed-toggle[aria-pressed="true"]{background:#145548;color:white}
+      .mixed-active .keys,.mixed-active .keyboard-toggle,.mixed-active .scratch+.row button:last-child,.mixed-active .shortcut{display:none!important}
       .keyboard-toggle{margin-bottom:8px}.keyboard-toggle:disabled{opacity:.55}
     `;
     shadow.addEventListener("keydown", (event) => { if (event.key === "Escape" && panelIsOpen) { event.preventDefault(); panelToggle(false); } });
@@ -615,6 +650,7 @@
     panel.dir=dv?"rtl":"ltr";panel.lang=dv?"dv":"en";
     shadow.querySelector(".launcher .dv").textContent=dv?"ދިވެހި":"Tools";
     for(const [selector,words] of Object.entries({
+      ".mixed-toggle":["މިކްސް · ABC + ތާނަ"],
       ".eyebrow":["ދިވެހިން ލިޔަމާ"],".brand":["ތާނަ"],".sub":["ސުވާލެއް ލިޔޭ ނުވަތަ ހޮވާ."],
       ".intro":["ސުވާލެއް ހޮވާ. ފޮނުވުމުގެ ކުރިން ބަދަލު ގެނެވިދާނެ.","މިތަނުގައި ލިޔޭ. divehi → ދިވެހި","ޖަވާބު ދޭނެ ބަސް ހޮވުމަށް ތިރީގައިވާ ބަޓަނަށް ފިތާ."],
       ".scratch + .row button":["ސުވާލަށް އިތުރުކުރޭ","ކޮޕީކުރޭ","divehi → ދިވެހި"],
@@ -695,7 +731,11 @@
     };
     replies=ThaanaReplies.attach(document,{resolveTarget,getComposer,onFailure,getMode:()=>options.enabled?"dv":"en",isEnabled:()=>!studioDraft && options.enabled && options.replyLanguageEnabled});
     ThaanaKeyboard.attach(window,{onFailure,isEnabled:()=>options.enabled&&options.keyboardEnabled,
-      resolveTarget:event=>event.composedPath()[0]===rootHost?.shadowRoot.querySelector(".scratch")?event.composedPath()[0]:resolveTarget(event)});
+      resolveTarget:event=>{
+        const field=event.composedPath()[0];
+        if(field===rootHost?.shadowRoot.querySelector(".scratch")) return panel.classList.contains('mixed-active')?null:field;
+        return resolveTarget(event);
+      }});
     chrome.storage.onChanged.addListener((changes, area) => {
       if (area === "local" && changes[Settings.STORAGE_KEY]) applySettings(changes[Settings.STORAGE_KEY].newValue || {});
     });
@@ -714,6 +754,13 @@
           respond({ok:panelToggle()});
         }).catch(() => respond({ ok: false, error: "Could not load preferences. Please try again." }));
         return true;
+      }
+      if (message.type === "STUDIO_ANSWER") {
+        const last = Array.from(document.querySelectorAll('[data-message-author-role="assistant"]')).at(-1);
+        const blocks = last?.querySelectorAll('.markdown') || [];
+        const text = blocks.length ? Array.from(blocks, b => b.innerText).join("\n\n") : last?.innerText;
+        respond({text:text || ''});
+        return false;
       }
       if (message.type === "THAANA_SELECTION") {
         respond({text:window.getSelection()?.toString() || ''});

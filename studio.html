@@ -25,16 +25,28 @@
 <select id="style"></select>
 </div>
 </section>
-<p id="hint"></p>
+<select hidden id="policy"><option id="mixed" value="mixed"></option><option id="full" value="full"></option></select>
+<p id="hint"></p><button id="example" hidden></button>
 <div class="row"><label for="source" id="label"></label><button id="keyboard" aria-pressed="false"></button></div>
 <textarea dir="auto" id="source" rows="5" maxlength="14500"></textarea>
-<div class="row"><button id="selection"></button><button id="reset"></button></div>
-<details id="dictionary" hidden><summary id="vocab"></summary><input id="search" type="search" dir="auto"><div id="matches"></div></details>
+<div class="row"><button id="selection"></button><button id="answer"></button><button id="reset"></button></div>
+<details id="dictionary" hidden><summary id="vocab"></summary><input id="search" type="search" dir="auto"><div class="custom">
+<label id="saved" for="latin"></label>
+<input id="latin" dir="ltr" maxlength="40" autocomplete="off">
+<input id="spelling" dir="rtl" maxlength="80" autocomplete="off">
+<div class="row"><button id="saveWord"></button><button id="keepWord"></button></div>
+<p id="wordStatus" role="status"></p>
+</div><div id="matches"></div></details>
 <div id="review">
 <label for="output" id="result"></label>
 <textarea dir="auto" id="output" rows="5" maxlength="16000"></textarea>
 <button id="refresh" hidden>އަލުން ހަދާ · Refresh</button>
 </div>
+<div id="transfer" class="row" hidden><button id="continueWrite"></button><button id="continueAI"></button></div>
+<section id="checks" hidden>
+<div class="row"><b id="checksTitle"></b><button hidden id="undo"></button></div>
+<div id="findings"></div>
+</section>
 <p id="notice" role="status"></p>
 <div class="row"><button class="primary" id="insert"></button><button id="copy"></button></div>
 <footer><button id="docx">DOCX</button><button id="pdf">PDF</button><button id="txt">TXT</button></footer>

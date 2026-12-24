@@ -30,3 +30,12 @@ footer button,#visual select{flex:1}
 @media(prefers-color-scheme:dark){body{--ink:#e5faf1;--line:#344d47;--surface:#20322e;--bg:#14231f;--muted:#bbd1c8;--accent:#87dfc2;color-scheme:dark}}
 @page{size:A4;margin:22mm}
 @media print{header,main{display:none}body{background:white;color:black}#paper{display:block!important;white-space:pre-wrap;overflow-wrap:anywhere;unicode-bidi:plaintext;font:13pt/2 Thaana,Arial,sans-serif}}
+#checks,.custom{border:1px solid var(--line);border-radius:14px;background:var(--surface);margin:12px 0;padding:12px}
+#checksTitle{font-size:13px}
+#findings{max-height:205px;overflow:auto}
+#findings>div,#matches div{border-top:1px solid var(--line);padding:8px 0;align-items:center;gap:6px;display:flex;flex-wrap:wrap;overflow-wrap:anywhere}
+#findings bdi,#matches bdi{flex:1;min-width:0}
+#findings span{color:var(--muted);font-size:12px}
+#findings button,#matches button,#undo{padding:4px 7px;font-size:12px;color:var(--accent);min-height:30px}
+#transfer button{flex:1}
+#policy{border-inline-start:4px solid var(--accent)}

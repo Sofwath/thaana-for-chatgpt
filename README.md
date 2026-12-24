@@ -20,7 +20,7 @@ Switch off Keyboard in the popup to write English prompts while requesting Thaan
 
 250 editable English labels are matched in recognized interface areas. Some setup text, errors, unknown labels and new site features may remain English. Existing conversations stay in their original language. To translate a previous answer use the translation action and send the prepared request. The model determines the wording and may not always follow the instruction.
 
-The extension processes visible page content and keyboard events locally on chatgpt.com and chat.openai.com. Only preferences and glossary overrides go to extension storage. No added API key, external translator or automatic submission. If input fails try the Write pad, copy your text and paste it into ChatGPT. Disable the extension and refresh to remove all tools. This is an independent project.
+The extension processes visible page content and keyboard events locally on chatgpt.com and chat.openai.com. Only preferences, personal spellings and glossary overrides go to extension storage. No added API key, external translator or automatic submission. If input fails try the Write pad, copy your text and paste it into ChatGPT. Disable the extension and refresh to remove all tools. This is an independent project.
 
 
 ## Recording a demo
@@ -28,6 +28,14 @@ The extension processes visible page content and keyboard events locally on chat
 Open a new chat and collapse the sidebar. In the extension popup turn on Demo mode for this tab. It masks the left 60 CSS pixels and hides recognized profile, sidebar and starter elements. Some other home controls can also disappear. Turn off Demo mode or refresh to restore. Verify the recording preview in both languages. This is a visual aid, not a guarantee of privacy. Stop if the site opens a sidebar, suggestions, account details, or private files. Do not capture the full desktop.
 
 Test typing and clearing a draft before recording. The rich editor waits until typing starts, then inserts a visible reply request with a nonbreaking space. The ordinary textarea fallback uses line breaks. To omit requests entirely, disable Replies and clear the draft before filming.
+
+## Mixed typing and local review
+
+- In the floating tools, open Write and switch on Mixed typing. Type “mi PDF file translate koh dhey”. Check the live preview, then Copy or Add to draft. Switch mixed typing off to see the original input unchanged.
+- In Writing studio, select Latin → ތާނަ. Mixed mode converts known spellings and leaves unknown words alone. Full conversion also guesses unfamiliar spellings. Check names and ambiguous words. English detection is heuristic.
+- Open the spelling list to save a custom Thaana spelling or mark a word Keep Latin. Up to 500 choices stay in local extension storage, separate from the interface glossary and its exports. Remove any entry in the list.
+- Review highlights repeated words and vowel mark issues. Select Find or apply a suggestion. Undo reverses the most recent fix. The list shows up to 24 issues at a time. This is a mechanical check, not a grammar model.
+- Take a conversion straight into Write or AI tools. Last reply imports text from the most recent assistant message into Write on request, ready for editing and export. The extension never sends it automatically.
 
 ## Writing studio · Chrome 116 or later
 
