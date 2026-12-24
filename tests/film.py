@@ -44,71 +44,82 @@ with sync_playwright() as pw,tempfile.TemporaryDirectory() as tmp:
     mark(a)
     try:fn();hold(1.8)
     except Exception as e:print('SKIP',a,str(e)[:220]);hold(.4)
- w.evaluate("async()=>chrome.storage.local.set({thaanaSettings:{enabled:true,keyboardEnabled:true,suggestionsEnabled:true,showEnglishHints:false}})")
- begin('more',base+'studio.html')
- src=p.locator('#source')
- def formal():
-    src.fill('އަހަރެން މި ހަރަކާތުގައި ބައިވެރިވާނަން.')
-    aim('#formalCheck');scroll('#findings');hold(1.4);aim(p.locator('#findings button').last);hold(1);aim('#undo')
- scene('formal',formal)
- def tense():
-    src.fill('އިއްޔެ ދާނަން');scroll('#findings');hold(1.3);aim('#findings button',False)
- scene('tense',tense)
- top();aim('#lang')
- def mixed():
-    aim('#convert');src.fill('male ah dhanee\nmale voice dhivehi\nmi report at noon');scroll('#output');hold(1.7);p.select_option('#policy','full');hold(1.3);p.select_option('#policy','mixed')
- scene('mixed',mixed)
- def personal():
-    src.fill('vaadhoo');aim('#vocab');p.locator('#latin').fill('vaadhoo');p.locator('#spelling').fill('ވާދޫ');scroll('#saveWord');hold(1.3);aim('#saveWord');hold(1.2);aim('#vocab');src.fill('vaadhoo');scroll('#output')
- scene('personal',personal)
- top()
- def letter():
-    aim('#assist');p.select_option('#task','letter')
-    for k,v in [('to','ރަށު ކައުންސިލް'),('from','ޒުވާނުންގެ ޖަމާއަތް'),('subject','ގޮނޑުދޮށް ސާފުކުރުން')]:
-        p.locator('#'+k).fill(v);hold(.6)
-    src.fill('އަތްފަތާއި ކުނިއަޅާ ދަބަސް ހޯދައިދެއްވުމަށް އެދެމެވެ.');scroll('#output');hold(1)
- scene('letter',letter)
- def translate():
-    p.select_option('#task','dv');src.fill('');src.press_sequentially('Meet at the harbour at 7 am.',delay=78);scroll('#output')
- scene('translate',translate)
- top();aim('#write')
- def poster():
-    src.fill('ގޮނޑުދޮށް ސާފުކުރުމުގެ ހަރަކާތް\nހުކުރު ދުވަހު ހެނދުނު ހަތް ގަޑީގައި\nއެއްވާ ތަނަކީ ބަނދަރު ކައިރި')
-    hold(.8);aim('#mediaTitle');p.select_option('#mediaTask','poster');scroll('#mediaRun')
-    image=p.evaluate("""()=>{
-    const c=document.createElement('canvas');c.width=1080;c.height=1350;const g=c.getContext('2d');
-    const sky=g.createLinearGradient(0,0,0,700);sky.addColorStop(0,'#ff8565');sky.addColorStop(1,'#ffe49d');g.fillStyle=sky;g.fillRect(0,0,1080,1350);
-    g.fillStyle='#fff9c7';g.beginPath();g.arc(731,409,222,0,7);g.fill();
-    g.fillStyle='#197f86';g.fillRect(0,552,1080,800);
-    for(let i=0;i<26;i++){g.fillStyle=i%2?'#5ac6b6':'#bce4be';g.fillRect(740+Math.sin(3*i)*65-(208-i*6),557+i*13,406-i*12,5);}
-    function shape(color,d){g.fillStyle=color;g.fill(new Path2D(d))}
-    shape('#083b3d','M132 611 Q560 672 900 556 Q844 611 771 675 L246 712 Q177 692 132 611');
-    shape('#fff6dd','M478 118 L475 579 L203 594 Q390 374 478 118');
-    shape('#e4593d','M495 129 L500 574 L701 536 Q628 429 495 129');
-    shape('#063538','M478 101 L489 98 L496 641 L485 641 Z M473 107 L365 146 L476 138 Z');
-    for(let i=0;i<14;i++){g.strokeStyle=i%2?'#00505b':'#19aa9f';g.lineWidth=62;g.beginPath();g.moveTo(-50,826+i*55);g.bezierCurveTo(250,592+i*55,490,1037+i*55,1130,716+i*55);g.stroke();}
-    return c.toDataURL().split(',')[1]}""")
-    import base64
-    p.locator('#mediaFile').set_input_files({'name':'Dhoni.png','mimeType':'image/png','buffer':base64.b64decode(image)})
-    hold(1);aim('#mediaRun');scroll('#posterPreview');hold(1.6)
-    with p.expect_download() as dl:aim('#png')
-    dl.value.save_as(out/'poster.png')
- scene('poster',poster)
- def captions():
-    p.select_option('#mediaTask','captions')
-    p.locator('#mediaFile').set_input_files({'name':'Dhoni.srt','mimeType':'text/plain','buffer':'1\n00:00:00,000 --> 00:00:02,800\nދޯނިއަކީ ކޮބާ؟\n\n2\n00:00:03,000 --> 00:00:07,000\nދޯނިއަކީ ދިވެހިންގެ ސަގާފަތީ އުޅަނދެކެވެ.'.encode()})
-    scroll('#mediaRun');aim('#mediaRun');scroll('#captions');hold(1.2)
-    with p.expect_download() as dl:aim('#vtt')
-    dl.value.save_as(out/'dhoni.vtt')
- scene('subtitles',captions)
- finish('more')
- begin('tools','https://chatgpt.com/')
- def prompts():
-    aim('.launcher');hold(1.4);aim('.demo-switch');hold(1.4);aim(p.locator('.tab').nth(2));hold(1)
- scene('tools',prompts)
+ begin('chat','https://chatgpt.com/')
+ box=p.locator('#prompt-textarea')
+ row=p.locator('#thaana-inline')
+ def switch():
+    hold(1.8);aim('.language-toggle');hold(.8)
+ scene('switch',switch)
+ def typeword():
+    aim(box);box.press_sequentially('divehi',delay=260);hold(1);box.press('Space');hold(.7);aim(row.get_by_role('button',name='ރާއްޖެ',exact=True))
+ scene('type',typeword)
+ def fix():
+    box.fill('');hold(.4);box.press_sequentially('divhi',delay=240);hold(1);aim(row.get_by_role('button',name='ދިވެހި',exact=True))
+ scene('fix',fix)
+ def nextword():
+    box.fill('');p.keyboard.insert_text('ދިވެހި ރާއްޖޭގެ');box.press('Space');hold(1.4);aim(row.locator('button').first)
+ scene('predict',nextword)
  def keyboard():
-    aim(p.locator('.tab').nth(1))
+    box.fill('');box.press('Escape');aim('.launcher');hold(1);aim(p.locator('.tab').nth(1))
     for key in 'divehi':aim(p.locator('.key').filter(has_text=key).first)
-    hold(1);aim('.mixed-toggle');p.locator('.scratch').fill('mi report khulaasaa koh dhey')
- scene('keyboard',keyboard)
- finish('tools');c.close()
+    hold(.7)
+ scene('keys',keyboard)
+ if p.locator('.close').is_visible():aim('.close')
+ def chat():
+    aim(box);box.fill('')
+    for k in 'dOniwakI kobA?':
+        box.press('Shift+'+k.lower() if k.isupper() else 'Shift+/' if k=='?' else 'Space' if k==' ' else k);hold(.18)
+    box.press('Escape');hold(1.6);aim('#send')
+ scene('ask',chat)
+ def speaker():
+    aim('.thaana-voice-read',False);hold(1.4);aim('.voice-latest',False);hold(1.4)
+ scene('speaker',speaker)
+ finish('chat')
+ begin('studio',base+'studio.html')
+ src=p.locator('#source')
+ aim('#lang')
+ def install():
+    aim('#reader summary');hold(1);aim('#voiceInstall');p.locator('#voiceSample').wait_for(timeout=70000);mark('installed');aim('#voiceSample',False);hold(1)
+ scene('voice',install)
+ def read():
+    src.fill('ދޯނިއަކީ ދިވެހިންގެ ސަގާފަތީ އުޅަނދެކެވެ. ދިވެހިން ދޯނި ބޭނުންކުރީ މަސްބާނަންނާއި، ރަށެއްން ރަށަކަށް ދަތުރުކުރަންނެވެ.')
+    top();hold(1)
+    p.evaluate('''()=>{window.plays=[];document.addEventListener('playing',()=>{},true);const play=HTMLMediaElement.prototype.play;HTMLMediaElement.prototype.play=function(){this.addEventListener('playing',()=>plays.push(Date.now()),{once:true});return play.call(this)}}''')
+    aim('#voiceRead')
+    for _ in range(350):
+      if p.locator('#voicePause').inner_text()=='Resume':aim('#voicePause')
+      if p.locator('#voiceSave').is_enabled():break
+      hold(.2)
+    p.screenshot(path=out/'voice-state.png');print('VOICE',p.locator('#voiceStatus').inner_text(),flush=True)
+    if not p.locator('#voiceSave').is_enabled():return
+    for _ in range(200):
+      if p.locator('#voicePause').inner_text()=='Replay':break
+      hold(.2)
+    now,plays=p.evaluate('[Date.now(),plays]')
+    (out/'timing.json').write_text(json.dumps([round(time.monotonic()-t+(play-now)/1000,3) for play in plays]))
+    with p.expect_download() as d:aim('#voiceSave')
+    d.value.save_as(out/'dhivehi.wav')
+ scene('read',read)
+ if p.locator('#reader').evaluate('e=>e.open'):aim('#reader summary')
+ def convert():
+    aim('#convert');aim(src);src.press_sequentially('dhivehi raajje',delay=180);hold(.5);scroll('#output')
+ scene('convert',convert)
+ def dictionary():
+    aim('#vocab');p.locator('#search').fill('ފަރުފަޅުތަކުގެ');scroll('#matches');hold(1.8);aim('#matches button')
+ scene('dict',dictionary)
+ if p.locator('#dictionary').evaluate('e=>e.open'):aim('#vocab')
+ top()
+ def proof():
+    aim('#write');src.fill('ދިވހި');scroll('#findings');hold(1.4);aim(p.locator('#findings button').last)
+ scene('proof',proof)
+ top()
+ def ai():
+    aim('#assist');p.select_option('#task','image');src.fill('އިރު އަރާ ހިނދު ރަށެއްގެ ފަޅުގައި ދުއްވާ ދިވެހި ދޯންޏެއް.');hold(.6);p.select_option('#ratio','16:9');scroll('#output')
+ scene('image',ai)
+ top()
+ def doc():
+    aim('#write');src.fill('އިޢުލާން\nގޮނޑުދޮށް ސާފުކުރުމުގެ ހަރަކާތް\n\nހުކުރު ދުވަހު ހެނދުނު ހަތް ގަޑީގައި\nއެއްވާ ތަނަކީ ބަނދަރު ކައިރި');hold(1.6);scroll('#docx')
+    with p.expect_download() as d:aim('#docx')
+    d.value.save_as(out/'notice.docx')
+ scene('doc',doc)
+ finish('studio');c.close()
