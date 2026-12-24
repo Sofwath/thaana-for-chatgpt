@@ -1,4 +1,4 @@
-# Thaana for ChatGPT 0.5.0
+# Thaana for ChatGPT 0.6.0
 
 ## ދިވެހިން ލިޔަމާ
 

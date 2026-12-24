@@ -722,6 +722,9 @@
       if(options?.enabled && event.target?.closest?.(COMPOSERS))composerState();
     },true);
     applySettings(await Settings.read());
+    const inline=globalThis.ThaanaInline?.attach({
+      getComposer, enabled:()=>options.enabled && options.suggestionsEnabled, personal:()=>userWords
+    });
     const resolveTarget=event=>{
       const el=event.composedPath()[0];
       if(!el?.closest || el.closest('[contenteditable="false"]'))return null;
@@ -740,6 +743,7 @@
       }});
     chrome.storage.onChanged.addListener((changes, area) => {
       if (area === "local" && changes[Settings.STORAGE_KEY]) applySettings(changes[Settings.STORAGE_KEY].newValue || {});
+      if(area==='local' && (changes[Settings.STORAGE_KEY] || changes.thaanaPersonalWords)) inline?.reset();
     });
     chrome.runtime.onMessage.addListener((message, sender, respond) => {
       if (sender.id !== chrome.runtime.id || (sender.url && !sender.url.startsWith(chrome.runtime.getURL(""))) || !message || typeof message !== "object") return false;

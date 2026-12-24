@@ -3,11 +3,11 @@
   'use strict';
   const STORAGE_KEY = 'thaanaSettings';
   const DEFAULTS = Object.freeze({
-    enabled: true, keyboardEnabled: true, replyLanguageEnabled: true,
+    enabled: true, keyboardEnabled: true, suggestionsEnabled: true, replyLanguageEnabled: true,
     translateUI: true, styleMessages: true, showToolbar: true,
     showEnglishHints: true, fontScale: 1.08, dictionaryOverrides: Object.freeze({})
   });
-  const booleanKeys = ['enabled', 'keyboardEnabled', 'replyLanguageEnabled', 'translateUI', 'styleMessages', 'showToolbar', 'showEnglishHints'];
+  const booleanKeys = ['enabled', 'keyboardEnabled', 'suggestionsEnabled', 'replyLanguageEnabled', 'translateUI', 'styleMessages', 'showToolbar', 'showEnglishHints'];
   function normalize(raw) {
     const input = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
     const value = { ...DEFAULTS, dictionaryOverrides: {} };

@@ -14,7 +14,7 @@ const { JSDOM, VirtualConsole } = require('jsdom');
 
 const ROOT = path.resolve(__dirname, '..');
 const fixture = fs.readFileSync(path.join(__dirname, 'chatgpt-fixture.html'), 'utf8');
-const scripts = new Map(['data.js', 'settings.js', 'keyboard.js', 'reply-language.js', 'content.js', 'popup.js', 'options.js', 'language.js', 'export.js', 'studio.js'].map(name => [name, fs.readFileSync(path.join(ROOT, name), 'utf8')]));
+const scripts = new Map(['data.js', 'settings.js', 'keyboard.js', 'reply-language.js', 'inline.js', 'content.js', 'popup.js', 'options.js', 'language.js', 'export.js', 'studio.js'].map(name => [name, fs.readFileSync(path.join(ROOT, name), 'utf8')]));
 const extensionId = 'thaana-test-extension';
 const THAANA = /[\u0780-\u07bf]/u;
 const delay = milliseconds => new Promise(resolve => setTimeout(resolve, milliseconds));
@@ -102,7 +102,7 @@ function environment(t) {
     return window;
   };
   env.chat = async () => {
-    const window = env.dom(fixture, 'https://chatgpt.com/', ['data.js', 'settings.js', 'keyboard.js', 'language.js', 'reply-language.js', 'content.js']);
+    const window = env.dom(fixture, 'https://chatgpt.com/', ['data.js', 'settings.js', 'keyboard.js', 'language.js', 'reply-language.js', 'inline.js', 'content.js']);
     for (const script of window.document.querySelectorAll('script:not([src])')) window.eval(script.textContent);
     await until(() => THAANA.test(window.document.querySelector('#settings-button span').textContent), 'initial label translation');
     return window;
@@ -706,4 +706,25 @@ test('Bundled vocabulary including nasal clusters produces no false missing-vowe
   const {words,review}=w.StudioLanguage;
   for (const value of Object.values(words)) assert.equal(review(value).length,0,value);
   assert.equal(review('ދިވހި')[0].fix,'ދިވެހި');
+});
+
+test('Dictionary forms, mixed-language context and protected English',async t=>{
+  const {w}=await studio(environment(t));
+  const {words,transliterate}=w.StudioLanguage;
+  assert.ok(Object.keys(words).length>=1400);
+  assert.equal(transliterate('rashuthakuge'),'ރަށުތަކުގެ');
+  assert.equal(transliterate('mi report at noon'),'މި report at noon');
+  assert.equal(transliterate('male voice dhivehi'),'male voice ދިވެހި');
+  assert.equal(transliterate('male ah dhanee'),'މާލެ އަށް ދަނީ');
+});
+
+test('Ranked completions and corrections respect personal vocabulary',async t=>{
+  const {w}=await studio(environment(t));
+  const {suggest}=w.StudioLanguage;
+  for(const input of ['dhi','ދި','ދިވހި','ދިވަހި']) assert.equal(suggest(input)[0],'ދިވެހި');
+  assert.equal(suggest('','ދިވެހި ')[0],'ރާއްޖެ');
+  assert.equal(suggest('noon','މި at ').length,0);
+  assert.equal(suggest('dhi','',{dhi:''}).length,0);
+  assert.equal(suggest('dhi','',{dhi:'ދީ'})[0],'ދީ');
+  assert.equal(suggest('API').length,0);
 });

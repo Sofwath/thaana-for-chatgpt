@@ -181,6 +181,190 @@
     rashu:'ރަށު', rah:'ރަށް', rasheh:'ރަށެއް', reethi:'ރީތި', mas:'މަސް',
     maadhamaa:'މާދަމާ', masakkai:'މަސައްކަތް', beynun:'ބޭނުން', bunebala:'ބުނެބަލަ'
   };
+  // Common noun stems with productive possessive, locative and plural forms.
+  const stems = `
+adhadhu އަދަދު
+atholhu އަތޮޅު
+rashu ރަށު
+kandu ކަނޑު
+falhu ފަޅު
+dhoni ދޯނި
+boatu ބޯޓު
+lanchi ލޯންޗި
+gaadiyaa ގާޑިޔާ
+baiskalu ބައިސްކަލު
+kaaru ކާރު
+magu މަގު
+binaa ބިނާ
+kothari ކޮޓަރި
+balukani ބަލުކަނި
+mezu މޭޒު
+gondi ގޮނޑި
+samaanu ސާމާނު
+fenuboshi ފެނުބޮށި
+gudhanu ގުދަނު
+dhoru ދޮރު
+buri ބުރި
+furaalhu ފުރާޅު
+gamu ގަމު
+isakoolu އިސްކޫލު
+iskoolu އިސްކޫލު
+madharusaa މަދަރުސާ
+jaamiaa ޖާމިޢާ
+kulliyyaa ކުއްލިއްޔާ
+dharivaru ދަރިވަރު
+mudharrisu މުދައްރިސު
+usthaazu އުސްތާޛު
+usthaazaa އުސްތާޛާ
+maadhdhaa މާއްދާ
+safhaa ސަފްޙާ
+baabu ބާބު
+fothu ފޮތު
+galamu ގަލަމު
+noatu ނޯޓު
+akuru އަކުރު
+fili ފިލި
+lafzu ލަފްޒު
+jumula ޖުމުލަ
+vaahaka ވާހަކަ
+raivaru ރައިވަރު
+maana މާނަ
+bahaai ބަހާއި
+bahuruva ބަހުރުވަ
+tharujamaa ތަރުޖަމާ
+suruhee ސުރުޚީ
+sitee ސިޓީ
+suvaalu ސުވާލު
+javaabu ޖަވާބު
+nukuthaa ނުކުތާ
+khabaru ޚަބަރު
+majallaa މަޖައްލާ
+faahaga ފާހަގަ
+fotoa ފޮޓޯ
+photoa ފޮޓޯ
+foato ފޮޓޯ
+foatoo ފޮޓޯ
+foanu ފޯނު
+fonu ފޯނު
+kampiyutaru ކަމްޕިޔުޓަރު
+kompiyutaru ކޮމްޕިޔުޓަރު
+failu ފައިލު
+linku ލިންކު
+koadu ކޯޑު
+veedioa ވީޑިއޯ
+veediyoa ވީޑިއޯ
+thafaaseelu ތަފާސީލު
+namoonaa ނަމޫނާ
+khayaalu ޚިޔާލު
+fiyavalhu ފިޔަވަޅު
+badhalu ބަދަލު
+masala މައްސަލަ
+massala މައްސަލަ
+hallu ޙައްލު
+maqsadhu މަޤްޞަދު
+sababu ސަބަބު
+natheejaa ނަތީޖާ
+masdharu މަސްދަރު
+mashvaraa މަޝްވަރާ
+jalsaa ޖަލްސާ
+yaumiyyaa ޔައުމިއްޔާ
+idhaaraa އިދާރާ
+ofeehu އޮފީހު
+ministree މިނިސްޓްރީ
+kaunsilu ކައުންސިލު
+majilihu މަޖިލިހު
+gaumu ގައުމު
+qaanoonu ޤާނޫނު
+gaanoonu ގާނޫނު
+gavaaidhu ގަވާއިދު
+vazeefaa ވަޒީފާ
+muvazzafu މުވައްޒަފު
+kuni ކުނި
+kunfuni ކުންފުނި
+viyafaari ވިޔަފާރި
+fihaara ފިހާރަ
+baazaaru ބާޒާރު
+agu އަގު
+laari ލާރި
+rufiyaa ރުފިޔާ
+dholaru ޑޮލަރު
+bajetu ބަޖެޓު
+kharadhu ޚަރަދު
+faidhaa ފައިދާ
+aamdhanee އާމްދަނީ
+foaru ފޯރު
+hotaa ހޮޓާ
+hotalu ހޮޓަލު
+resortu ރިސޯޓު
+risoatu ރިސޯޓު
+asfandhiyaaru އަސްފަންޑިޔާރު
+dhakutharu ޑަކުތަރު
+bali ބަލި
+haalu ހާލު
+haalathu ޙާލަތު
+aailaa އާއިލާ
+dharifulhu ދަރިފުޅު
+dholhi ދޮޅި
+bappa ބައްޕަ
+mamma މަންމަ
+manma މަންމަ
+kaiveni ކައިވެނި
+dhuvahu ދުވަހު
+mahu މަހު
+aharu އަހަރު
+gadi ގަޑި
+minetu މިނެޓު
+sikunthu ސިކުންތު
+hafthaa ހަފްތާ
+thaareekhu ތާރީޚު
+vaguthu ވަގުތު
+moosumu މޫސުމު
+vai ވައި
+vilaa ވިލާ
+thari ތަރި
+handhu ހަނދު
+iru އިރު
+bimu ބިމު
+gahu ގަހު
+maa މާ
+malu މަލު
+athu އަތު
+kulhi ކުޅި
+veli ވެލި
+fushi ފުށި
+maali މާލި
+bai ބައި
+faru ފަރު
+keyolhu ކެޔޮޅު
+masveriyaa މަސްވެރިޔާ
+dhoani ދޯނި
+faanu ފާނު
+thashi ތަށި
+kaanaa ކާނާ
+sai ސައި
+kaashi ކާށި
+roshi ރޮށި
+garudhiya ގަރުދިޔަ
+falho ފަޅޯ
+karaa ކަރާ
+faani ފާނި
+keyo ކެޔޮ
+kula ކުލަ
+kulhivaru ކުޅިވަރު
+boalha ބޯޅަ
+dhathuru ދަތުރު
+thajuribaa ތަޖުރިބާ
+fursathu ފުރުޞަތު
+inaamu އިނާމު
+nanbaru ނަންބަރު
+`.trim().split('\n');
+  for (const line of stems) {
+    const [key,base]=line.split(' ');
+    words[key] ??= base;
+    for (const [suffix,ending] of [['ge','ގެ'],['gai','ގައި'],['thah','ތައް'],['thakuge','ތަކުގެ'],['thakugai','ތަކުގައި'],['thakah','ތަކަށް']]) {
+      words[key+suffix] ??= base+ending;
+    }
+  }
   const consonants = {dh:'ދ',th:'ތ',sh:'ށ',lh:'ޅ',ch:'ޗ',ny:'ޏ',kh:'ޚ',gh:'ޣ',ng:'ނގ',
     b:'ބ',d:'ޑ',f:'ފ',g:'ގ',h:'ހ',j:'ޖ',k:'ކ',l:'ލ',m:'މ',n:'ނ',p:'ޕ',q:'ޤ',r:'ރ',s:'ސ',t:'ޓ',v:'ވ',w:'ވ',y:'ޔ',z:'ޒ'};
   const vowels = {aa:'ާ',ee:'ީ',ii:'ީ',oo:'ޫ',uu:'ޫ',ey:'ޭ',oa:'ޯ',a:'ަ',e:'ެ',i:'ި',o:'ޮ',u:'ު'};
@@ -206,6 +390,67 @@
   // Do not guess English spellings when the user mixes scripts.
   const ambiguous = new Set(['male','noon','hey','bas','ge','ga','ah','kon','mas','rah','eh','dhan','addu']);
   const tokenPattern = /```[\s\S]*?(?:```|$)|`[^`\n]*`|(?:https?:\/\/|www\.)\S+|[\w.+-]{1,128}@[\w.-]+|[@#][\w.-]+|[\w-]+(?:[./'’][\w-]+)+|[\p{L}\p{M}\d_]+/giu;
+  const phrases = {
+    dhivehi:['raajje','bas','bahun'], koh:['dhey','dhee','dheebala'], rasmee:['sitee'],
+    mi:['sitee','jalsaa','dhuvas'], gaafu:['dhaalu'], khulaasaa:['koh','kurey'],
+    tharujamaa:['koh','kurey'], varah:['rangalhu','reethi'], baajjaveri:['hendhunu','haveeru'],
+    assalaamu:['alaikum'], alhugandu:['beynun'], miadhu:['haveeru','hendhunu']
+  };
+  const nextWords=new Map();
+  for(const [key,list] of Object.entries(phrases)){
+    nextWords.set(key,list);
+    nextWords.set(words[key],list);
+  }
+  function shouldKeep(key,left,right,context) {
+    if(!ambiguous.has(key)) return false;
+    const before=left.toLowerCase().trimEnd(), after=right.toLowerCase().trimStart();
+    if(key==='noon' && (/\b(at|by|before|after|until|around|past)$/.test(before) || /^(today|tomorrow|on)\b/.test(after))) return true;
+    if(key==='male' && (/\b(a|the|female|adult|one)$/.test(before) || /^(and|or|female|voice|patient|name|person|model|teacher)\b/.test(after))) return true;
+    if(key==='hey' && /^\s*[,!]/.test(right)) return true;
+    return !context;
+  }
+  const uniqueWords=new Set(Object.values(words));
+  const rankedKeys=[...new Set(['dhivehi','raajje','shukuriyyaa',...Object.keys(words)])].filter(k=>Object.hasOwn(words,k));
+  function suggest(prefix, left='', personal={}) {
+    const key=prefix.toLowerCase(), result=[];
+    const previous=left.trimEnd().split(/\s+/).pop().toLowerCase();
+    const next=nextWords.get(previous)||[];
+    if (!prefix && !next.length) return [];
+    if (/^[A-Z]{2,}$|[a-z][A-Z]/.test(prefix) || personal[key]==='') return [];
+    const add=value=>{if(value && value!==prefix && !result.includes(value) && result.length<3) result.push(value);};
+    const latin=/^[a-z]+$/.test(key);
+    const matches=(k,v)=>latin?k.startsWith(key):v.startsWith(key);
+    if (latin && Object.hasOwn(personal,key)) add(personal[key]);
+    if (latin && !Object.hasOwn(personal,key) && Object.hasOwn(words,key)) {
+      if(shouldKeep(key,left,'',/[ހ-ޥ]/.test(left)||next.includes(key))) return [];
+      add(words[key]);
+    }
+    for (const k of next) {
+      const v=personal[k]??words[k];
+      if(v && matches(k,v)) add(v);
+    }
+    if(!prefix) return result;
+    if(!latin && !uniqueWords.has(prefix)) {
+      const issue=review(prefix)[0];
+      if(issue?.fix) add(issue.fix);
+      if(prefix.length>=5 && prefix.length<=30) {
+        const skeleton=prefix.replace(/[ަ-ް]/g,'');
+        for(const word of uniqueWords) {
+          if(word.length!==prefix.length || word.replace(/[ަ-ް]/g,'')!==skeleton) continue;
+          let changes=0;
+          for(let i=0;i<word.length;i++) if(word[i]!==prefix[i]) changes++;
+          if(changes===1) add(word);
+        }
+      }
+    }
+    for(const [k,v] of Object.entries(personal)) if(matches(k,v)) add(v);
+    for(const k of rankedKeys) {
+      if(result.length===3) break;
+      if(Object.hasOwn(personal,k)||k===key) continue;
+      if(matches(k,words[k])) add(words[k]);
+    }
+    return result;
+  }
   function transliterate(text, policy='mixed', personal={}) {
     // Keep fenced code verbatim, even across lines.
     return text.split(/(```[\s\S]*?(?:```|$))/).map((block,index)=>{
@@ -216,11 +461,11 @@
           const key=raw.toLowerCase();
           return Object.hasOwn(words,key) && !ambiguous.has(key) && !/^[A-Z]+$/.test(raw);
         });
-        return line.replace(tokenPattern, raw=>{
+        return line.replace(tokenPattern, (raw,index)=>{
           if (!/^[a-z]+$/i.test(raw) || /^[A-Z]{2,}$/.test(raw) || /[a-z][A-Z]/.test(raw)) return raw;
           const key=raw.toLowerCase();
           if (Object.hasOwn(personal,key)) return personal[key] || raw;
-          if (policy==='mixed' && (!Object.hasOwn(words,key) || (ambiguous.has(key) && !context))) return raw;
+          if (policy==='mixed' && (!Object.hasOwn(words,key) || shouldKeep(key,line.slice(Math.max(0,index-50),index),line.slice(index+raw.length,index+raw.length+50),context))) return raw;
           return convert(raw);
         });
       }).join('');
@@ -285,5 +530,5 @@
     if (!['image','extract','en'].includes(task)) parts.push(dv ? 'ދިވެހިން ތާނަ އަކުރުން ލިޔޭ. ނަންތަކާއި ތާރީޚުތަކާއި އަދަދުތަކާއި ލިންކްތަކާއި ކޯޑު ބަދަލުނުކުރާތި.' : 'Write in Dhivehi using Thaana. Preserve names, dates, numbers, links and code.');
     return [...parts,...fields,text].filter(Boolean).join('\n\n');
   }
-  globalThis.StudioLanguage = {tasks,prompt,transliterate,words,review};
+  globalThis.StudioLanguage = {tasks,prompt,transliterate,words,review,suggest};
 })();

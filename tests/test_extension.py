@@ -25,6 +25,7 @@ THAANA = re.compile(r"[\u0780-\u07bf]")
 DEFAULTS = {
     "enabled": True,
     "keyboardEnabled": True,
+    "suggestionsEnabled": True,
     "replyLanguageEnabled": False,
     "translateUI": True,
     "styleMessages": True,
@@ -540,6 +541,75 @@ class ExtensionIntegration(unittest.TestCase):
             page.locator("#vocab").click()
         page.locator("#matches button").click()
         expect(page.locator("#output")).to_have_value("island")
+
+    def test_29_latin_click_and_next_word(self):
+        self.update_settings(keyboardEnabled=False)
+        box = self.page.locator("#prompt-textarea")
+        row = self.page.locator("#thaana-inline")
+        box.press_sequentially("dhi")
+        row.get_by_role("button", name="ދިވެހި", exact=True).click(timeout=4000)
+        expect(box).to_have_text("ދިވެހި")
+        box.press("Space")
+        expect(row.get_by_role("button", name="ރާއްޖެ", exact=True)).to_be_visible()
+        box.press("Alt+1")
+        expect(box).to_have_text("ދިވެހި ރާއްޖެ")
+        self.assertEqual(self.page.evaluate("fixture.submits"), 0)
+
+    def test_30_spelling_fix_is_opt_in(self):
+        box = self.page.locator("#prompt-textarea")
+        box.focus()
+        self.page.keyboard.insert_text("ދިވހި")
+        fix = self.page.locator("#thaana-inline").get_by_role("button", name="ދިވެހި", exact=True)
+        expect(fix).to_be_visible()
+        expect(box).to_have_text("ދިވހި")
+        fix.click()
+        expect(box).to_have_text("ދިވެހި")
+        self.assertEqual(self.page.evaluate("fixture.submits"), 0)
+
+    def test_31_phonetic_escape_and_disable(self):
+        box = self.page.locator("#prompt-textarea")
+        row = self.page.locator("#thaana-inline")
+        box.press_sequentially("di")
+        expect(row).to_be_visible()
+        box.press("Escape")
+        expect(row).to_have_count(0)
+        expect(box).to_have_text("ދި")
+        box.press("v")
+        expect(row).to_be_visible()
+        self.update_settings(suggestionsEnabled=False)
+        expect(row).to_have_count(0)
+        box.press_sequentially("ehi")
+        expect(box).to_have_text("ދިވެހި")
+
+    def test_32_textarea_caret_preserves_suffix(self):
+        box = self.page.locator("#prompt-textarea")
+        box.evaluate("""node => {
+            const field = document.createElement('textarea');
+            field.id = node.id;
+            node.replaceWith(field);
+            field.value = "before dhi after";
+            field.focus();
+            field.setSelectionRange(10,10);
+        }""")
+        expect(self.page.locator("#thaana-inline")).to_be_visible()
+        box.press("Alt+1")
+        expect(box).to_have_value("before ދިވެހި after")
+
+    def test_33_suppress_selection_composition_and_links(self):
+        box = self.page.locator("#prompt-textarea")
+        row = self.page.locator("#thaana-inline")
+        box.fill("dhi")
+        expect(row).to_be_visible()
+        box.dispatch_event("compositionstart")
+        expect(row).to_have_count(0)
+        box.dispatch_event("compositionend")
+        expect(row).to_be_visible()
+        box.press("Shift+ArrowLeft")
+        expect(row).to_have_count(0)
+        box.fill("https://example.org/dhi")
+        self.page.wait_for_timeout(150)
+        expect(row).to_have_count(0)
+        expect(box).to_have_text("https://example.org/dhi")
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

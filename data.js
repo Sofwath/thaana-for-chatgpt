@@ -324,7 +324,7 @@
 
   const INSTRUCTIONS = 'އެހެން ބަހަކުން ޖަވާބަށް ނޭދޭހާ ހިނދަކު، ފަސޭހަ ދިވެހިން ތާނައަކުރުން ޖަވާބުދީ. ނަންތައް، ކޯޑު، އަދަދުތަކާއި ލިންކްތައް ބަދަލުނުކުރާތި.';
 
-  globalThis.ThaanaData = Object.freeze({ VERSION: '0.5.0', UI, PROMPTS, INSTRUCTIONS });
+  globalThis.ThaanaData = Object.freeze({ VERSION: '0.6.0', UI, PROMPTS, INSTRUCTIONS });
 })();
 
 globalThis.localizeTools = enabled => {
@@ -342,7 +342,7 @@ globalThis.localizeTools = enabled => {
   "Open ChatGPT ↗": "ChatGPT ހުޅުވާ",
   "Your language. Your words.": "ތިބާގެ ބަސް",
   "Choose how ChatGPT looks, set your reply preference, and make the wording feel familiar.": "ފެންނާނެ ގޮތާއި ޖަވާބު ބޭނުންވާ ބަސް ހޮވާ.",
-  "v0.5.0 · Desktop extension": "ކޮމްޕިއުޓަރަށް · 0.5.0",
+  "v0.6.0 · Desktop extension": "ކޮމްޕިއުޓަރަށް · 0.6.0",
   "Changes save automatically and apply to open ChatGPT tabs.": "ބަދަލުތައް އޮޓޯއިން ރައްކާވެ، ހުޅުވާފައިވާ ޓެބްތަކަށް ހިނގާނެ.",
   "Switch off for English.": "އިނގިރޭސިއަށް ބަދަލުވުމަށް އޮފްކުރޭ.",
   "Use Dhivehi for recognized menus and controls.": "މެނޫތަކާއި ބަޓަންތައް ދިވެހިން ދައްކާ.",

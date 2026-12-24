@@ -1,0 +1,105 @@
+// Keep suggestions out of the host editor. Recheck the caret before any edit.
+(() => {
+  'use strict';
+  function attach({getComposer,enabled,personal}) {
+    const host=document.createElement('div');
+    host.id='thaana-inline';
+    host.setAttribute('data-thaana-root','true');
+    const shadow=host.attachShadow({mode:'open'});
+    const style=document.createElement('style');
+    style.textContent=`
+      :host{position:fixed;z-index:2147483646;max-width:calc(100vw - 16px);color-scheme:light dark}
+      section{display:flex;align-items:center;gap:4px;border-radius:15px;background:light-dark(#fff,#202a27);
+        padding:5px;box-shadow:0 3px 18px #061a1826;border:1px solid #73998b66;overflow:auto}
+      button{font:16px/1.8 "Thaana Local",sans-serif;cursor:pointer;white-space:nowrap;border:0;
+        background:light-dark(#edf6f1,#263e36);color:light-dark(#144d3a,#d0f6e7);border-radius:10px;padding:3px 10px}
+      button:hover,button:focus-visible{background:#18604e;color:white}
+      button:last-child{background:transparent;color:CanvasText;font:18px system-ui}
+    `;
+    const row=document.createElement('section');
+    row.dir='rtl';
+    row.setAttribute('aria-label','ބަސްތައް · Thaana suggestions');
+    shadow.append(style,row);
+    let composing=false,timer,active=null,dismissed=null;
+    function close(){host.remove();active=null;}
+    function read() {
+      const box=document.activeElement;
+      if (!enabled() || composing || !box || box!==getComposer()) return null;
+      let node=box,offset,content;
+      if(box instanceof HTMLTextAreaElement || box instanceof HTMLInputElement){
+        if(box.selectionStart!==box.selectionEnd)return null;
+        offset=box.selectionStart;content=box.value;
+      } else {
+        const sel=getSelection();
+        if(!sel?.isCollapsed || !box.contains(sel.anchorNode))return null;
+        node=sel.anchorNode;offset=sel.anchorOffset;
+        if(node.nodeType!==3 || node.parentElement.closest('pre,code,a,[contenteditable=false]'))return null;
+        content=node.data;
+      }
+      const left=content.slice(0,offset);
+      if(/[a-zA-Zހ-ޱ0-9_]/.test(content[offset]||'') || (left.match(/`/g)||[]).length%2)return null;
+      const prefix=left.match(/(?:^|[\s(،,؟])([a-zA-Z]+|[ހ-ޱ]+)$/)?.[1]||'';
+      if(!prefix && !/\s$/.test(left))return null;
+      return {box,node,offset,prefix,left,content};
+    }
+    const same=(a,b)=>a && b && a.node===b.node && a.offset===b.offset && a.content===b.content;
+    function position(){
+      if(!active)return;
+      const r=active.box.getBoundingClientRect();
+      if(!r.width || r.bottom<0 || r.top>innerHeight){close();return;}
+      host.style.left=Math.max(8,Math.min(innerWidth-host.offsetWidth-8,r.right-host.offsetWidth))+'px';
+      host.style.top=Math.max(6,Math.min(innerHeight-host.offsetHeight-6,r.top>host.offsetHeight+10?r.top-host.offsetHeight-6:r.bottom+6))+'px';
+    }
+    function accept(state,word){
+      if(!same(state,read())){close();return;}
+      const {node,offset,prefix,box}=state;
+      const start=offset-prefix.length;
+      close();
+      if(node===box)box.setSelectionRange(start,offset);
+      else {
+        const range=document.createRange();
+        range.setStart(node,start);range.setEnd(node,offset);
+        const sel=getSelection();sel.removeAllRanges();sel.addRange(range);
+      }
+      ThaanaKeyboard.insertAtSelection(box,word);
+      dismissed=read();
+    }
+    function refresh(){
+      const state=read();
+      if(!state || same(dismissed,state)){close();return;}
+      dismissed=null;
+      if(same(active,state))return;
+      const list=StudioLanguage.suggest(state.prefix,state.left.slice(0,state.offset-state.prefix.length),personal());
+      if(!list.length){close();return;}
+      active=state;
+      row.replaceChildren();
+      for(const word of [...list,'×']){
+        const button=document.createElement('button');
+        button.textContent=word;
+        button.tabIndex=-1;
+        button.onmousedown=e=>e.preventDefault();
+        if(word==='×') button.setAttribute('aria-label','Dismiss');
+        button.onclick=()=>{if(word==='×'){dismissed=state;close();}else accept(state,word);};
+        row.append(button);
+      }
+      if(!host.isConnected)document.body.append(host);
+      position();
+    }
+    function schedule(){clearTimeout(timer);timer=setTimeout(refresh,40);}
+    for(const name of ['input','selectionchange','focusin','focusout'])document.addEventListener(name,schedule,true);
+    document.addEventListener('compositionstart',()=>{composing=true;close();},true);
+    document.addEventListener('compositionend',()=>{composing=false;schedule();},true);
+    window.addEventListener('keydown',e=>{
+      if(!active || composing || e.isComposing)return;
+      if(e.key==='Escape'){dismissed=active;close();return;}
+      if(e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && /^Digit[123]$/.test(e.code) && same(active,read())){
+        const b=row.children[Number(e.code.at(-1))-1];
+        if(b && b!==row.lastChild){e.preventDefault();e.stopImmediatePropagation();b.click();}
+      }
+    },true);
+    window.addEventListener('resize',position);
+    window.addEventListener('scroll',position,true);
+    return {reset(){close();schedule();}};
+  }
+  globalThis.ThaanaInline={attach};
+})();
