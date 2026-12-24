@@ -1,0 +1,19 @@
+name: Dhivehi dictation
+on:
+  push:
+    branches: [feature/thaana-0.9.0]
+permissions:
+  contents: read
+jobs:
+  models:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          python - <<'PY'
+          import requests
+          for query in ['dhivehi','div-asr','thaana']:
+            for item in requests.get('https://huggingface.co/api/models',params={'search':query,'limit':300,'full':'true'}).json():
+              files=[s['rfilename'] for s in item.get('siblings',[])]
+              if any(n.endswith('onnx') for n in files) or item['id']=='alakxender/wav2vec2-base-960h-dhivehi':
+                print('MODEL',item['id'],item['sha'],files[:20])
+          PY
