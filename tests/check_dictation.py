@@ -60,6 +60,34 @@ try:
         captions.set_input_files("#file",wav)
         expect(captions.locator("#note")).to_contain_text("Review",timeout=100000)
         assert "ދވހ" in re.sub("[ަ-ް]", "", captions.input_value("#captions"))
+        # Exercise the streaming recorder with the same speech and a simulated share picker.
+        captions.fill('#captions','')
+        captions.evaluate("""async base64=>{
+          const audio=new AudioContext();
+          await audio.resume();
+          const source=audio.createBufferSource();
+          source.buffer=await audio.decodeAudioData(Uint8Array.from(atob(base64),c=>c.charCodeAt(0)).buffer);
+          const dest=audio.createMediaStreamDestination();
+          source.connect(dest);
+          const canvas=document.createElement('canvas');
+          const stream=canvas.captureStream();
+          stream.getVideoTracks()[0].getSettings=()=>({displaySurface:'browser'});
+          stream.addTrack(dest.stream.getAudioTracks()[0]);
+          window.testStream=stream;
+          navigator.mediaDevices.getDisplayMedia=async()=>{
+            source.start(audio.currentTime+.12);
+            return stream;
+          };
+        }""",base64.b64encode(wav.read_bytes()).decode())
+        captions.click('#share')
+        expect(captions.locator('#note')).to_contain_text('Sharing')
+        captions.wait_for_timeout(9600)
+        captions.click('#stop')
+        expect(captions.locator('#note')).to_contain_text('Review',timeout=150000)
+        assert captions.evaluate('testStream.getTracks().every(t=>t.readyState==="ended")')
+        live=captions.input_value('#captions')
+        assert '-->' in live and re.search('[ހ-ޥ]',live),live
+        print('Live caption recorder and stream cleanup passed')
         page.click('#dictDiscard')
         expect(page.locator('#source')).to_have_value('ސަލާމް '+result)
         assert not Case.network, Case.network

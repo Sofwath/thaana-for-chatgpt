@@ -1,4 +1,28 @@
-# Thaana for ChatGPT 0.11.0
+# Thaana Toolkit for ChatGPT · 1.0.0 RC 1
+
+This branch is a test build. [Stable v0.11.0](https://github.com/Sofwath/thaana-for-chatgpt/releases/tag/v0.11.0) stays available. To test separately, use a fresh Chrome profile. Unzip the RC and load the inner **thaana-for-chatgpt** folder containing manifest.json from chrome://extensions in Developer mode. Keep one copy active per profile.
+
+### Try the new tools
+
+1. **Anywhere**. On a regular website, click the extension and choose **Type on this tab**. In a textarea type `dhivehi raajje`, wait for the suggestion and press Tab. Choose Fili Ghost for phonetic input and try `dvh rwj`. Pause, move or close the toolbar whenever needed. Reload ends activation. ChatGPT keeps its own controls.
+2. **Lens**. Choose **Capture visible tab** or open an image. Select the scan language and optionally Single line and Boost contrast. Click **Scan region** and drag around the heading. Escape cancels. Whole image resets the region for the next scan. Check the text and slider. Saving exports the complete image, including areas outside your selection.
+3. **Open Toolkit**. Paste `ދިވހި` to try the proofreader. Click a suggested change and Undo to check it. Grammar hints select text for review. Try Restore fili on `ދވހ ރއޖ`. **Phonetic keys** recovers text typed using the phonetic keyboard layout. It cannot decode arbitrary legacy fonts.
+4. **Personal words**. Search 28 place names in Latin or Thaana and click to insert. Import or export up to 200 Latin to Thaana spellings in JSON. Toolkit uses these locally. On ChatGPT enable Remember choices in Smart Latin. Other sites never receive the saved word list.
+5. **Dhives Akuru**. Enter `ތާނަ`, click Dhives Akuru, then Use as draft and Back to Thaana. This is an experimental transcription of modern spellings. Some vowel distinctions collapse. Unsupported signs can remain unchanged. Consult a specialist before using it for historical material.
+6. **Subtitles**. Open a short recording of Dhivehi speech (up to 5 minutes, 32 MB) or choose Caption tab audio, select one tab and enable audio. Stop to review and edit cues before saving SRT, VTT or plain text. The local recognizer uses approximate 10-second file chunks or 8-second live chunks. It may split words, miss speech, or lag on slower computers. Review the timings and language.
+
+### Permissions and limitations
+
+Chrome scripting runs the typing helpers in the current top-level tab after activation. No additional permanent site access. Changing mode stores that site's origin and mode locally outside private browsing. Password inputs, common payment and verification fields and password forms are excluded by heuristics. Do not enable on sensitive pages. A website can observe text typed into its editors. Embedded frames, canvas-based editors and complex rich-text apps may be incompatible.
+
+Tab captions request a browser share with audio. Only the selected tab's audio goes to the recognizer. Selecting a monitor or window stops the stream. Stop or close the page to end sharing. Nothing is auto-sent to ChatGPT.
+
+### Build from this branch
+
+Run the setup in .github/workflows/ci.yml, including `python tests/script_font.py`, `python tests/ocr_assets.py`, `python tests/voice_assets.py` and the ASR export. Run `python tests/build_release.py` for the extension. Run `python tests/build_core.py` to package the separate [JavaScript library](core/README.md) for Node and the browser.
+
+## Stable v0.11.0 guide
+
 
 [**Download v0.11.0 for Chrome**](https://github.com/Sofwath/thaana-for-chatgpt/releases/download/v0.11.0/Thaana_for_ChatGPT_v0.11.0.zip) · [Watch the Smart Latin demo (52 seconds)](https://raw.githubusercontent.com/Sofwath/thaana-for-chatgpt/v0.10.0/docs/Smart-Latin-v0.10.0.mp4) · [Release notes](https://github.com/Sofwath/thaana-for-chatgpt/releases/tag/v0.11.0)
 

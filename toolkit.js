@@ -65,6 +65,18 @@
     }catch{status('Could not load the local model. Check the extension files.');}
     finally{$('fili').disabled=false;}
   };
+  $('place').oninput=()=>{
+    const hits=Thaana.searchPlaces($('place').value);
+    $('matches').replaceChildren();
+    for(const [latin,word] of hits.slice(0,8)){
+      const button=document.createElement('button');
+      button.textContent=latin+' · '+word;
+      button.onclick=()=>edit(src.value+(src.value&&!/\s$/.test(src.value)?' ':'')+word);
+      $('matches').append(button);
+    }
+    if(!hits.length)$('matches').textContent='No matches in this starter list.';
+  };
+  $('place').oninput();
   const report=s=>$('wordsStatus').textContent=s;
   function show(words){
     personal=words;

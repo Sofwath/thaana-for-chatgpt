@@ -52,3 +52,8 @@ test('literal Dives Akuru pairs, lossy marks and unknown characters',()=>{
   assert.ok(api.toDives('ރޭ').warnings.length);
   assert.equal(api.toDives('އި ޢ 2026').value.slice(-6),'ޢ 2026');
 });
+test('search the place list in either script without forcing a change',()=>{
+  assert.deepEqual(api.searchPlaces('Vaadhoo'),[['vaadhoo','ވާދޫ']]);
+  assert.ok(api.searchPlaces('ވދ').some(([key])=>key==='vaadhoo'));
+  assert.deepEqual(api.searchPlaces('ކޮނޑޭ'),[['kondey','ކޮނޑޭ']]);
+});

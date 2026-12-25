@@ -9,3 +9,4 @@ input:not([type=checkbox],[type=file]){padding:11px;border:1px solid #abc5b8;bor
 section{min-width:0}h2{margin:0 0 10px}
 @font-face{font-family:Dives;src:url(fonts/NotoSerifDivesAkuru-Regular.ttf)}
 textarea{font-family:system-ui,Thaana,Dives}
+#matches button{font:16px/2 system-ui,Thaana}

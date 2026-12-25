@@ -49,3 +49,7 @@ The English collision filter uses an intersection with the [CMU Pronouncing Dict
 ### Lens OCR
 
 The extension package includes [Tesseract.js 6.0.1](https://github.com/naptha/tesseract.js), [Tesseract.js-core 6.0.0](https://github.com/naptha/tesseract.js-core) and English and Dhivehi tessdata via @tesseract.js-data/eng and /div 1.0.0 (4.0.0_best_int). See the Apache 2.0 license in lens/ocr/LICENSE and the pinned archive hashes in tests/ocr_assets.py.
+
+### Historical script preview
+
+Noto Serif Dives Akuru, Copyright 2022 The Noto Project Authors, is bundled under SIL Open Font License 1.1. The font and license are fetched by tests/script_font.py from https://github.com/google/fonts/tree/main/ofl/notoserifdivesakuru with digest checks. See fonts/Dives-OFL.txt in the built extension. The experimental character mapping follows the script chart at https://www.unicode.org/L2/L2018/18016r-dives-akuru.pdf.

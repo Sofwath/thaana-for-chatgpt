@@ -11,6 +11,7 @@ console.log(t.toLatin('ދިވެހި'));
 console.log(t.detectScript('ދިވެހި Zoom'));
 console.log(t.numberToWords(1250));
 console.log(t.keyboardText('divehi'));
+console.log(t.searchPlaces("ވދ"));
 console.log(t.toDives('ތާނަ'));
 ```
 

@@ -1708,5 +1708,13 @@ class ExtensionIntegration(unittest.TestCase):
         expect(p.locator('#note')).to_contain_text('Select a browser tab')
         self.assertTrue(p.evaluate("demoStream.getTracks().every(track=>track.readyState==='ended')"))
 
+    def test_103_island_search(self):
+        p=self.open_extension_page('toolkit.html')
+        p.fill('#place','ވދ')
+        p.locator('#matches button').filter(has_text='vaadhoo').click()
+        expect(p.locator('#source')).to_have_value('ވާދޫ')
+        p.click('#undo')
+        expect(p.locator('#source')).to_have_value('')
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
