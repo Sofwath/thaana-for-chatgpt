@@ -23,6 +23,12 @@ for(const p of [pattern.replace('noun','thing'),pattern.replace('=0 {None}',''),
 assert.equal(auditICU({x:pattern},{x:'{n, plural, one {x}}'})[0].kind,'target-syntax');
 assert.deepEqual(readYAML('home:\n  name: ތާނަ'),{home:{name:'ތާނަ'}});
 for(const data of ['x: a\nx: b','x: 123','x: &x abc\ny: *x','- item'])assert.throws(()=>readYAML(data));
+assert.throws(()=>readYAML('group: {label: one, "label": two}'),SyntaxError);
+assert.deepEqual(readYAML('a: {x: one}\nb: {x: two}'),{a:{x:'one'},b:{x:'two'}});
+assert.equal(readYAML('__proto__: ok').__proto__,'ok');
+const large=Array.from({length:40000},(_,i)=>'key'+i+': label').join('\n');
+assert.equal(Object.keys(readYAML(large)).length,40000);
+assert.throws(()=>readYAML(large+'\nkey0: repeated'),SyntaxError);
 const text='😀 Divehi ރަށުގެ https://test.test/Divehi `Divehi` މަގޭ ތާނަabc';
 const review=reviewDraft(text,{formal:true,terms:{divehi:'Dhivehi'}});
 const terms=review.issues.filter(i=>i.kind==='term');

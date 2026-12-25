@@ -1,21 +1,25 @@
 // Optional dependencies live behind this subpath so ordinary keyboard users pay no cost.
 import {IntlMessageFormat} from 'intl-messageformat';
-import {parseDocument} from 'yaml';
+import {isMap,isScalar,parseDocument} from 'yaml';
 
 export function readYAML(text){
-  const doc=parseDocument(text,{schema:'core',uniqueKeys:true});
+  const doc=parseDocument(text,{schema:'core',uniqueKeys:false});
   if(doc.errors.length || doc.warnings.length)throw SyntaxError('Invalid YAML or unsupported tag');
-  const value=doc.toJS({mapAsMap:true,maxAliasCount:0});
+  // The parser's duplicate check scans all prior keys. Check each mapping
+  // once, before conversion could collapse duplicate keys or expand aliases.
   function convert(node,depth){
     if(depth>64)throw RangeError('Catalog too deep');
-    if(depth && typeof node==='string')return node;
-    if(!(node instanceof Map))throw TypeError('Quote all non-string values');
-    return Object.fromEntries(Array.from(node,([key,v])=>{
-      if(typeof key!=='string')throw TypeError('Expected string key');
-      return [key,convert(v,depth+1)];
-    }));
+    if(depth && isScalar(node) && typeof node.value==='string')return node.value;
+    if(!isMap(node))throw TypeError('Expected a mapping or quoted string');
+    const entries=new Map();
+    for(const {key,value} of node.items){
+      if(!isScalar(key)||typeof key.value!=='string')throw TypeError('Expected string key');
+      if(entries.has(key.value))throw SyntaxError('Duplicate YAML key');
+      entries.set(key.value,convert(value,depth+1));
+    }
+    return Object.fromEntries(entries);
   }
-  return convert(value,0);
+  return convert(doc.contents,0);
 }
 export function compileMessage(pattern,locale='dv'){
   if(typeof pattern!=='string')throw TypeError('Expected a message string');
