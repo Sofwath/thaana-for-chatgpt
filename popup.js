@@ -35,7 +35,7 @@
     if (!target) {
       $('status-text').replaceChildren();
       const note = document.createElement('span');
-      note.textContent = 'Open ChatGPT to use the writing tools. ';
+      note.textContent = 'Select Type on this tab above, or open ChatGPT. ';
       const link = document.createElement('a');
       link.href = 'https://chatgpt.com/'; link.target = '_blank'; link.rel = 'noopener'; link.textContent = 'Open ChatGPT';
       $('status-text').append(note, link);

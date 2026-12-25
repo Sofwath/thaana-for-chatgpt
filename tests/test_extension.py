@@ -1677,10 +1677,36 @@ class ExtensionIntegration(unittest.TestCase):
 
     def test_100_cancel_share(self):
         p=self.open_extension_page('toolkit.html')
-        p.evaluate("navigator.mediaDevices.getDisplayMedia=async()=>{throw Error('cancelled')}")
+        p.evaluate("()=>{navigator.mediaDevices.getDisplayMedia=async()=>{throw Error('cancelled')}}")
         p.click('#share')
         expect(p.locator('#note')).to_contain_text('cancelled')
         expect(p.locator('#share')).to_be_enabled()
+
+    def test_101_script(self):
+        p=self.open_extension_page('toolkit.html')
+        p.fill('#source','ތާނަ')
+        p.click('#historic')
+        self.assertEqual(ord(p.input_value('#output')[0]),0x1191b)
+        p.click('#apply')
+        p.click('#modern')
+        expect(p.locator('#output')).to_have_value('ތާނަ')
+        self.assertTrue(p.evaluate("async()=> (await document.fonts.load('24px Dives')).length>0"))
+
+    def test_102_screen_privacy(self):
+        p=self.open_extension_page('toolkit.html')
+        p.evaluate("""()=>{
+          const c=document.createElement('canvas');
+          const stream=c.captureStream();
+          const video=stream.getVideoTracks()[0];
+          video.getSettings=()=>({displaySurface:'monitor'});
+          const context=new AudioContext();
+          stream.addTrack(context.createMediaStreamDestination().stream.getAudioTracks()[0]);
+          window.demoStream=stream;
+          navigator.mediaDevices.getDisplayMedia=async()=>stream;
+        }""")
+        p.click('#share')
+        expect(p.locator('#note')).to_contain_text('Select a browser tab')
+        self.assertTrue(p.evaluate("demoStream.getTracks().every(track=>track.readyState==='ended')"))
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

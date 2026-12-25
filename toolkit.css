@@ -7,3 +7,5 @@ input:not([type=checkbox],[type=file]){padding:11px;border:1px solid #abc5b8;bor
 #issues [data-kind=register]{border-color:#b099df}
 #words button{font:15px/2 system-ui,Thaana}
 section{min-width:0}h2{margin:0 0 10px}
+@font-face{font-family:Dives;src:url(fonts/NotoSerifDivesAkuru-Regular.ttf)}
+textarea{font-family:system-ui,Thaana,Dives}

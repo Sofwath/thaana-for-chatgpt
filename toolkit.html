@@ -7,7 +7,7 @@
 <script defer src="language.js"></script><script defer src="voice/speech.js"></script>
 <script defer src="smart/index.js"></script><script defer src="smart/latin.js"></script>
 <script defer src="fili/engine.js"></script><script defer src="core/thaana.js"></script>
-<script defer src="core/api.js"></script><script defer src="media.js"></script>
+<script defer src="core/script.js"></script><script defer src="core/api.js"></script><script defer src="media.js"></script>
 <script defer src="toolkit.js"></script><script defer src="captions.js"></script>
 </head><body><main>
 <header><img src="icons/icon48.png" alt=""><strong>Thaana Toolkit</strong><span lang="dv">ތާނަ</span>
@@ -16,8 +16,8 @@
 <div id="write" class="panes">
 <section><h2><label for="source">Draft</label><span lang="dv">ލިޔުން</span></h2>
 <textarea id="source" dir="auto" maxlength="30000" placeholder="Try dhivehi raajje or ދވހ ރއޖ" spellcheck="false"></textarea>
-<div class="tools"><button id="latin">Latin → Thaana</button><button id="fili">Restore fili</button><button id="roman">Thaana → Latin</button><button id="keys" title="Interpret Latin letters as phonetic key presses">Phonetic keys</button><button id="numbers">Numbers in words</button></div>
-<p>Phonetic keys interpret each letter as a keystroke. Use this for text typed with the wrong keyboard.</p></section>
+<div class="tools"><button id="latin">Latin → Thaana</button><button id="fili">Restore fili</button><button id="roman">Thaana → Latin</button><button id="historic">Dhives Akuru</button><button id="modern">Back to Thaana</button><button id="keys" title="Interpret Latin letters as phonetic key presses">Phonetic keys</button><button id="numbers">Numbers in words</button></div>
+<p>Dhives Akuru is an experimental letter mapping. Historical spellings need expert review.</p><p>Phonetic keys interpret each letter as a keystroke. Use this for text typed with the wrong keyboard.</p></section>
 <section><h2><label for="output">Editable preview</label><span lang="dv">މުރާޖަޢާ</span></h2>
 <textarea id="output" dir="auto" maxlength="60000"></textarea>
 <div class="tools"><button id="copy">Copy</button><button id="apply">Use as draft</button><button id="undo" disabled>Undo</button><button id="clear">Clear</button></div>

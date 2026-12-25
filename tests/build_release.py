@@ -14,7 +14,7 @@ settings.js studio.css studio.html studio.js ui.css fonts/LICENSE.txt
 fonts/NotoSansThaana-Regular.ttf README.md THIRD_PARTY_NOTICES.md""".split()
 paths.extend("voice/"+name for name in "engine.js dictation.js recognize.js recognition.json recognition.onnx ASR-LICENSE.txt player.js speech.js replies.js vocab.json LICENSE.txt ort.wasm.min.js ort-wasm-simd-threaded.mjs ort-wasm-simd-threaded.wasm".split())
 paths.extend('core/thaana.js fili/ghost.js lens.html lens/lens.js lens/lens.css lens/ocr/tesseract.min.js lens/ocr/worker.min.js lens/ocr/tesseract-core-lstm.wasm.js lens/ocr/LICENSE lens/ocr/div.traineddata.gz lens/ocr/eng.traineddata.gz'.split())
-paths.extend('toolkit.html toolkit.js toolkit.css launch.js anywhere.js core/api.js captions.js'.split())
+paths.extend('fonts/NotoSerifDivesAkuru-Regular.ttf fonts/Dives-OFL.txt core/script.js toolkit.html toolkit.js toolkit.css launch.js anywhere.js core/api.js captions.js'.split())
 paths.extend(manifest['icons'].values())
 output = Path('Thaana_for_ChatGPT_v1.0.0-rc1.zip')
 with zipfile.ZipFile(output, 'w', zipfile.ZIP_DEFLATED) as archive:

@@ -38,6 +38,12 @@
     try{await navigator.clipboard.writeText(out.value);status('Copied.');}
     catch{out.select();status('Press Ctrl+C or ⌘C.');}
   };
+  for(const [id,fn] of [['historic',Thaana.toDives],['modern',Thaana.fromDives]]){
+    $(id).onclick=()=>{
+      const result=fn(src.value);out.value=result.value;
+      status(result.warnings.join(' ')||'Literal script preview. Check the spelling.');
+    };
+  }
   const actions={
     latin:s=>Thaana.transliterate(s,personal),roman:Thaana.toLatin,keys:Thaana.keyboardText,
     numbers:s=>s.replace(/https?:\/\/\S+|\S+@\S+|\b\d+(?:\.\d+)?%?/g,x=>/^\d/.test(x)?Thaana.numberToWords(x):x),

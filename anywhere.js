@@ -19,7 +19,7 @@
   <button title="Pause typing">Pause</button><button title="Move toolbar">↕</button><button title="Close and stop typing">×</button></div>`;
   const select=root.querySelector('select'), [pause,move,close]=root.querySelectorAll('button');
   const key='thaanaMode:'+location.origin;
-  let running=false,personal={};
+  let running=false;
   function target(){
     if(!running || !host.isConnected)return null;
     const e=document.activeElement;
@@ -32,7 +32,7 @@
        /disc|circle|square/.test(getComputedStyle(e).webkitTextSecurity))return null;
     return e;
   }
-  const inline=ThaanaInline.attach({getComposer:target,enabled:()=>!!target(),mode:()=>select.value,personal:()=>personal});
+  const inline=ThaanaInline.attach({getComposer:target,enabled:()=>!!target(),mode:()=>select.value,personal:()=>({})});
   ThaanaKeyboard.attach(document,{isEnabled:()=>running&&select.value!=='latin',resolveTarget:event=>{
     const field=target();
     return field && (event.target===field || field.contains(event.target)) ? field : null;
@@ -45,10 +45,11 @@
   }
   const show=()=>{document.documentElement.append(host);enable(true);};
   globalThis.thaanaBar={show};
-  const prefs=await chrome.storage.local.get([key,'latinChoices']);
+  const privateTab=chrome.extension.inIncognitoContext;
+  const prefs=privateTab?{}:await chrome.storage.local.get([key]);
   if([...select.options].some(o=>o.value===prefs[key]))select.value=prefs[key];
-  personal=prefs.latinChoices||{};
-  select.onchange=()=>{inline.reset();chrome.storage.local.set({[key]:select.value});};
+  // Keep personal spellings inside the extension and trusted ChatGPT origin.
+  select.onchange=()=>{inline.reset();if(!privateTab)chrome.storage.local.set({[key]:select.value});};
   pause.onclick=()=>enable(!running);
   close.onclick=()=>{enable(false);host.remove();};
   move.onclick=()=>host.style.inset=host.style.top==='12px'?'auto 12px 12px auto':'12px 12px auto auto';

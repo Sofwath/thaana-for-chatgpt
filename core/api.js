@@ -29,7 +29,7 @@
     return Object.freeze({...api,restoreFili:text=>restoreFili(engine,text),
       predictMarks:(text,right)=>ThaanaCore.ghost(engine,text,right)});
   }
-  const api=Object.freeze({create,detectScript,spellcheck,keyboardText,toLatin:ThaanaCore.latin,
+  const api=Object.freeze({...ThaanaScripts,create,detectScript,spellcheck,keyboardText,toLatin:ThaanaCore.latin,
     transliterate:(text,personal={})=>SmartLatin.convert(text,personal),
     numberToWords:value=>ThaanaSpeech.normalize(String(value)).trim()});
   globalThis.Thaana=api;

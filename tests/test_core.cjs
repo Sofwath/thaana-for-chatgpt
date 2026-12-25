@@ -44,3 +44,11 @@ test('issues preserve original offsets and exclude code and links',()=>{
   assert.deepEqual(flags.map(f=>f.kind),['repeat','missing']);
   for(const f of flags)assert.equal(text.slice(f.start,f.end),f.raw);
 });
+test('literal Dives Akuru pairs, lossy marks and unknown characters',()=>{
+  const raw='ކަ ތާނަ އު ދިވެހި ފަ ޕަ';
+  const out=api.toDives(raw);
+  assert.equal(out.value.codePointAt(0),0x1190c);
+  assert.equal(api.fromDives(out.value).value,raw);
+  assert.ok(api.toDives('ރޭ').warnings.length);
+  assert.equal(api.toDives('އި ޢ 2026').value.slice(-6),'ޢ 2026');
+});
