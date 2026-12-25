@@ -11,6 +11,7 @@ function withFili(model){
   });
 }
 const baseAPI=Object.freeze({...Thaana,...unicode,
+  ...extras,
   create:withFili,
   suggest:StudioLanguage.suggest,
   nextWords:text=>StudioLanguage.predict(text.trim().split(/\s+/u).slice(-3)),

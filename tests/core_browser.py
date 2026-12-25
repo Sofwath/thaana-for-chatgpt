@@ -6,7 +6,7 @@ from playwright.sync_api import sync_playwright,expect
 from urllib.parse import urlsplit
 import gzip
 with TemporaryDirectory() as tmp,sync_playwright() as pw:
-    with ZipFile("Thaana-Core-1.0.0-rc2.zip") as z:z.extractall(tmp)
+    with ZipFile("Thaana-Core-1.0.0-rc3.zip") as z:z.extractall(tmp)
     root=Path(tmp)/'thaana-core'
     browser=pw.chromium.launch(executable_path=pw.chromium.executable_path)
     page=browser.new_page()
@@ -35,6 +35,19 @@ with TemporaryDirectory() as tmp,sync_playwright() as pw:
       const t=await loadFili('/fili/model.json.gz?decoded');
       return t.restoreFili('ދވހ ރއޖ');
     }""")=='ދިވެހި ރާއްޖެ'
+    page.set_content('<textarea lang="en" dir="ltr"></textarea>')
+    page.evaluate("""async()=>{window.ctrl=(await import('/localize.mjs')).bindInput(document.querySelector('textarea'))}""")
+    field=page.locator('textarea')
+    field.press_sequentially('divehi')
+    expect(field).to_have_value('ދިވެހި')
+    field.select_text()
+    page.evaluate("ctrl.setLayout('typewriter')")
+    field.press_sequentially('p')
+    expect(field).to_have_value('ހ')
+    page.evaluate('ctrl.destroy()')
+    field.press_sequentially('hi')
+    expect(field).to_have_value('ހhi')
+    expect(field).to_have_attribute('dir','ltr')
     assert not errors,errors
     browser.close()
     print('Playground, browser ESM, gzipped and decoded models passed offline')

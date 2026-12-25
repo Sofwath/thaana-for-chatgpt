@@ -26,6 +26,12 @@ export interface Unicode {
   applyEdits(text:string,edits:readonly Edit[]):string;
 }
 export interface Basic extends Unicode {
+  findAtolls(query?:string):{code:string,dvCode:string|null,name:string,dv:string,official:string,officialDv:string,iso:string}[];
+  findIslands(query?:string,atoll?:string):{code:string,atoll:string,name:string|null,dv:string|null,category:string,capital:boolean}[];
+  adminTerms(query?:string):[string,string][];
+  recoverLegacy(text:string,order:"logical"|"visual"):ScriptResult;
+  morphology(word:string):{stem:string,suffix:string,role:string}[];
+  reviewSentence(text:string):(Issue | (Edit & {kind:"spacing"}))[];
   create(model:FiliModel):Toolkit;
   detectScript(text:string):'thaana'|'mixed'|'latin'|'other';
   keyboardText(text:string):string;

@@ -7,10 +7,10 @@ All functions are synchronous except the browser loader. Inputs are JavaScript s
 | Entry | Exports | Data loaded |
 |---|---|---|
 | thaana-core/unicode | 10 Unicode functions, individually and as default | No corpus or Fili model |
-| thaana-core/browser | 30 basic functions plus named loadFili | Dictionaries only until loadFili |
-| thaana-core in Node | 35 functions, individually and as default | Fili loaded synchronously on first model call |
+| thaana-core/browser | 36 basic functions plus named loadFili | Dictionaries only until loadFili |
+| thaana-core in Node | 41 functions, individually and as default | Fili loaded synchronously on first model call |
 | thaana.js | Thaana global with basic functions and loadFili | Same as browser |
-| await loadFili(url) | Object containing all 35 functions | Caller-supplied model |
+| await loadFili(url) | Object containing all 41 functions | Caller-supplied model |
 
 Bundlers can select the browser condition for the root import. Use the explicit browser path for portable web code. TypeScript declarations cover ESM and CommonJS. Use NodeNext or Bundler resolution. Full record shapes are provided in the distributed index.d.mts and browser.d.mts files.
 
@@ -73,3 +73,16 @@ Personal dictionaries map lowercase Latin keys to preferred Thaana words. In Sma
 | `reviewFili(text,explore=false)` | Reading[] with raw, start, end, options, pick, reason, evidence and share. Empty pick means abstention. Explore permits more missing marks. Evidence counts contextual support. Share is a ranking score, not a calibrated probability. |
 
 Only load the model once per worker. In Node the first full call may block the event loop. Warm a worker with known('ދިވެހި') before serving traffic. The basic API never needs the Fili asset.
+
+## Register and review
+
+| Call | Result |
+| --- | --- |
+| `findAtolls(query='')` | Administrative records with code, dvCode, iso, name, dv, official and officialDv. Malé has no dvCode. |
+| `findIslands(query='', atoll='')` | Matches code or name. Each result has code, atoll, name, dv, category and capital. Filter by exact atoll code, e.g. GDh. Keep the feature code as the ID because names repeat and both name fields can be null. |
+| `adminTerms(query='')` | English and Dhivehi pairs for common administrative labels. This glossary needs local review before official use. |
+| `recoverLegacy(text,order)` | Returns value and validation warnings for selected ASCII Divehi phonetic runs. Choose logical for divehi or visual for ihevid. Visual order reverses each line while keeping decimal runs together. Rejects Unicode input. English in the selection will also convert. Other key layouts need their own maps. |
+| `morphology(word)` | Literal suffix hypotheses with stem, suffix and role. Multiple results are possible. A surface stem can differ from the dictionary form. |
+| `reviewSentence(text)` | Spellcheck plus detached suffix hints of kind spacing. Show the exact raw span and ask before accepting a fix. Suggestions can overlap. |
+
+Both register searches match substrings and ignore fili, accents and case. Empty queries return all records. See DATA.md for attribution.

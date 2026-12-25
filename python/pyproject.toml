@@ -1,0 +1,13 @@
+[build-system]
+requires=["setuptools>=68","wheel"]
+build-backend="setuptools.build_meta"
+[project]
+name="thaana-core"
+version="1.0.0rc3"
+description="Local Dhivehi toolkit bindings for Node 20+ with native Python Unicode helpers"
+requires-python=">=3.10"
+readme="README.md"
+[tool.setuptools]
+packages=["thaana_core","thaana_core.smart","thaana_core.fili"]
+[tool.setuptools.package-data]
+thaana_core=["*.cjs","*.md","LICENSE","fili/*","smart/*"]

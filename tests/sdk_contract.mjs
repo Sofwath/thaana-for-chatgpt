@@ -7,6 +7,7 @@ const prior=new Set(Object.keys(globalThis));
 const esm=await import('thaana-core'),t=esm.default,cjs=require('thaana-core');
 const web=await import('thaana-core/browser'),u=await import('thaana-core/unicode');
 const args={
+  findAtolls:["haa"],findIslands:["vaadhoo"],adminTerms:["city"],recoverLegacy:["ihevid","visual"],morphology:["ރަށުގެ"],reviewSentence:["ރަށު ގެ"],
   normalizeDigits:['١۲3'],searchKey:['ދިވެހި ٢٠٢٦'],hasThaana:['ތާނަ'],stripFili:['ދިވެހި'],
   direction:['23 ދިވެހި'],isolate:['ދިވެހި'],tokenize:['abcދިވެހި123 📌'],graphemes:['ދިވެހި'],
   validate:['ިދިި'],applyEdits:['ދިވހި',[{raw:'ދިވހި',start:0,end:5,fix:'ދިވެހި'}]],
@@ -53,4 +54,30 @@ const isolated=vm.createContext({});
 vm.runInContext(fs.readFileSync('node_modules/thaana-core/thaana.js','utf8'),isolated);
 assert.deepEqual(Object.keys(isolated),['Thaana']);
 assert.equal(isolated.Thaana.toLatin('ދިވެހި'),'dhivehi');
-console.log('35 API contracts, Unicode subset, documentation, ESM, CommonJS and classic isolation passed');
+console.log('41 API contracts, Unicode subset, documentation, ESM, CommonJS and classic isolation passed');
+assert.equal(t.findAtolls().length,21);
+assert.equal(t.findIslands().length,1560);
+assert.equal(t.findIslands().filter(x=>!x.name).length,429);
+assert.equal(t.findIslands('Vaadhoo','gdh')[0].dv,'ވާދޫ');
+assert.equal(t.findIslands('ވދ').some(x=>x.name==='Vaadhoo'),true);
+assert.equal(t.recoverLegacy('2026 ihevid','visual').value,'ދިވެހި 2026');
+assert.throws(()=>t.recoverLegacy('ދ','logical'));
+assert.equal(t.morphology('ރަށުގެ')[0].stem,'ރަށު');
+assert.ok(t.reviewSentence('ރަށު ގެ').some(x=>x.fix==='ރަށުގެ'));
+const {createStripper}=await import('thaana-core/wasm');
+const strip=await createStripper();
+for(const s of ['','ދިވެހި','📌ހްޱަ'.repeat(18000),'\ufeffތަ'])assert.equal(strip(s),t.stripFili(s));
+const loc=await import('thaana-core/localize');
+assert.ok(Object.keys(loc.labels).length>200);
+assert.equal(loc.mapInput('divehi'),'ދިވެހި');
+assert.equal(loc.mapInput('a','phonetic-hh'),'އ');
+assert.equal(loc.mapInput('p','typewriter'),'ހ');
+assert.equal(loc.mapInput('ދިވެހި 123'),'ދިވެހި 123');
+assert.deepEqual(loc.audit({a:'{x}',b:'B',c:'C'},{a:'{z}',c:'\u202e',d:'D'}).map(x=>x.kind),['placeholders','missing','bidi','extra']);
+const tr=loc.translator({a:'{x}', 'n.one':'one','n.other':'other'},{a:'{z}'});
+assert.equal(tr('a',{x:'ހ\u2069'}),'\u2068ހ\u2069');
+assert.throws(()=>tr('a'));
+assert.equal(tr('n',{count:1}),'one');
+assert.equal(tr('n',{count:2}),'other');
+assert.equal(loc.formatDate(new Date('2026-12-31T20:00Z')),'1 ޖެނުއަރީ 2027');
+assert.ok(loc.formatMVR(1000).includes('1,000.00'));

@@ -53,3 +53,7 @@ The extension package includes [Tesseract.js 6.0.1](https://github.com/naptha/te
 ### Historical script preview
 
 Noto Serif Dives Akuru, Copyright 2022 The Noto Project Authors, is bundled under SIL Open Font License 1.1. The font and license are fetched by tests/script_font.py from https://github.com/google/fonts/tree/main/ofl/notoserifdivesakuru with digest checks. See fonts/Dives-OFL.txt in the built extension. The experimental character mapping follows the script chart at https://www.unicode.org/L2/L2018/18016r-dives-akuru.pdf.
+
+## Developer modules
+
+The separate developer package adapts [JTK 4.2.2](https://github.com/jawish/jtk) keyboard tables under MIT, copyright 2014 Jawish Hameed (jawish.org). See JTK-LICENSE.md in the SDK. Place data is adapted from Javaabu Locations. See DATA.md and Javaabu-LICENSE.md in the SDK. Contains information licensed under Data Usage License – Geomatics Department of Ministry of Infrastructure, Housing and Urban Development (https://readme.onemap.mv/pdf/Data%20Usage%20License.pdf).

@@ -2,7 +2,7 @@
 
 ## Distribution
 
-This is a local evaluation package. The original source does not yet declare a general reuse license. Ask the maintainer before distributing modified versions. Third-party material retains its own notices and terms. See [third-party notices](THIRD_PARTY_NOTICES.md), [Fili attribution](fili/NOTICE.md) and [CMU notice](smart/CMU-LICENSE.txt). The SDK does not bundle the extension's fonts, speech weights, OCR engine or Mac companion.
+The original code is MIT licensed. Third-party material retains its own notices and terms. See [third-party notices](THIRD_PARTY_NOTICES.md), [Fili attribution](fili/NOTICE.md) and [CMU notice](smart/CMU-LICENSE.txt). The SDK does not bundle the extension's fonts, speech weights, OCR engine or Mac companion.
 
 ## Language resources
 
@@ -21,7 +21,7 @@ The Fili ranker filters by compatible typed marks and weighs word frequency and 
 
 Core functions operate on supplied text in-process. No telemetry, account, Chrome permissions or remote inference. The browser loader makes one request per call to a model URL chosen by the app. Do not put user text in that URL. Store dictionaries and logs only with consent. Use trusted package assets. The browser playground serves local assets and never needs an external service.
 
-Target Node 20 or later with Intl.Segmenter, or recent browsers with ES modules and Unicode property escapes. The gzip loader uses fetch, Blob.stream, Response and DecompressionStream. Test other engines on your target platform. No mobile or native bindings are included. Avoid blocking the UI with long documents.
+Target Node 20 or later with Intl.Segmenter, or recent browsers with ES modules and Unicode property escapes. The gzip loader uses fetch, Blob.stream, Response and DecompressionStream. Test other engines on your target platform. See the separate mobile source samples for native Unicode helpers. Avoid blocking the UI with long documents.
 
 ## Compatibility and evaluation
 
@@ -34,3 +34,9 @@ Use a short, nonprivate failing example. Include the API name, input, returned v
 ## RC 2 changes
 
 The portable SDK adds explicit Node, browser and Unicode entries, a lazy Node model, gzip-aware browser loader, TypeScript declarations, a CLI, the local playground and packaging tests. For the previous classic-script integration use thaana.js and globalThis.Thaana. Use the documented package exports instead of importing the old internal files.
+
+## Register provenance
+
+Contains information licensed under Data Usage License – Geomatics Department of Ministry of Infrastructure, Housing and Urban Development (https://readme.onemap.mv/pdf/Data%20Usage%20License.pdf).
+
+Adapted from [Javaabu Locations](https://github.com/Javaabu/locations/tree/1345b473a58717119cded03cbdf2badb67bd7e14) under [its MIT notice](Javaabu-LICENSE.md). We selected codes, names, categories and capital flags, omitted coordinates and restructured the data. To reproduce run `python core/import_places.py /path/to/locations/database/data` from the repository root. Keep this notice with derivatives. Of 1,560 features, 429 have no recorded name. This snapshot includes 21 areas with Malé and does not track subsequent boundary changes. The administrative glossary is a separate starter list.

@@ -1,12 +1,16 @@
 # Thaana · Dhivehi tools for developers
 
-**[SDK quick start](core/README.md) · [All 35 functions](core/API.md) · [Integration recipes](core/RECIPES.md) · [Data and limitations](core/DATA.md) · [Examples](core/examples/)**
+**[Localization and keyboard guide](core/INTEGRATIONS.md) · [Python and local API](python/README.md) · [Media SDK](media-sdk/README.md) · [Mobile](mobile/README.md) · [External evaluation](bench/README.md)**
 
-Build a Dhivehi search field, review missing fili or add Smart Latin to your editor. The SDK runs locally in Node, a browser or a worker. The extension is the companion app for Chrome. The development branch contains SDK RC 2 and Chrome RC 1. No npm registry install or new stable release is implied.
+Original code uses the [MIT license](LICENSE). Third-party material has [separate terms](THIRD_PARTY_NOTICES.md). Keep the [data notice](core/DATA.md), [Javaabu license](core/Javaabu-LICENSE.md) and [JTK notice](core/JTK-LICENSE.md) with their respective components.
+
+**[SDK quick start](core/README.md) · [All 41 functions](core/API.md) · [Integration recipes](core/RECIPES.md) · [Data and limitations](core/DATA.md) · [Examples](core/examples/)**
+
+Build a Dhivehi search field, review missing fili or add Smart Latin to your editor. The SDK runs locally in Node, a browser or a worker. The extension is the companion app for Chrome. The development branch contains SDK RC 3 and Chrome RC 1. No npm registry install or new stable release is implied.
 
 ```sh
 python3 tests/build_core.py
-unzip -o Thaana-Core-1.0.0-rc2.zip
+unzip -o Thaana-Core-1.0.0-rc3.zip
 node thaana-core/cli.cjs fili 'ދވހ ރއޖ'
 ```
 
