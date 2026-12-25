@@ -15,7 +15,7 @@ document.querySelector('#image').onchange = async event => {
 </script>
 ```
 
-Use recognize(fileOrCanvas, language, oneLine) with div, eng or div+eng. The result contains text and Tesseract confidence. Review both. Crop large photos before calling. For OCR alone ship media.mjs, the ocr folder and notices. For audio alone use media.mjs, voice and notices. Workers load per request. Process clips sequentially to limit memory.
+Use recognize(fileOrCanvas, language, oneLine) with div, eng, ara, tam, sin, eng+div or div+eng. The result contains text and Tesseract confidence. Review both. Crop large photos before calling. For OCR alone ship media.mjs, the ocr folder and notices. For audio alone use media.mjs, voice and notices. Workers load per request. Process clips sequentially to limit memory.
 
 ```js
 import {transcribe,voiceStatus,installVoice,speak,removeVoice} from './media.mjs';

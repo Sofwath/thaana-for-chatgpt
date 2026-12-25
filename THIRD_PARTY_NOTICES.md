@@ -57,3 +57,5 @@ Noto Serif Dives Akuru, Copyright 2022 The Noto Project Authors, is bundled unde
 ## Developer modules
 
 The separate developer package adapts [JTK 4.2.2](https://github.com/jawish/jtk) keyboard tables under MIT, copyright 2014 Jawish Hameed (jawish.org). See JTK-LICENSE.md in the SDK. Place data is adapted from Javaabu Locations. See DATA.md and Javaabu-LICENSE.md in the SDK. Contains information licensed under Data Usage License – Geomatics Department of Ministry of Infrastructure, Housing and Urban Development (https://readme.onemap.mv/pdf/Data%20Usage%20License.pdf).
+
+The additional Arabic, Sinhala and Tamil models come from @tesseract.js-data/ara, /sin and /tam 1.0.0 (4.0.0_best_int), Apache 2.0. The PDF renderer uses [PDF.js](https://github.com/mozilla/pdf.js) from pdfjs-dist 4.10.38 under Apache 2.0. See lens/pdf/LICENSE. Hashes are pinned in tests/ocr_assets.py.

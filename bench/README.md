@@ -23,3 +23,22 @@ python bench/prepare.py div_sentences.tsv.bz2 | node bench/eval.cjs thaana-core
 ```
 
 We take every 14th story starting at row zero, all 58 Tatoeba rows and deduplicate exact sentence token sequences per source. We skip sentences with either explicit demonstration sequence. We score only words of at least two fully marked letter pairs. Every word in a sentence loses marks simultaneously in the two masked conditions. Abstentions count as errors there. Intact words test preservation. This selection excludes irregular originals and the score measures exact words, not mark accuracy. Review proposals before applying them to names or official text.
+
+## Printed OCR diagnostic
+
+Run from the root with Tesseract 5, Pillow with RAQM and prepared OCR data.
+
+```sh
+python bench/ocr.py | node bench/score.mjs
+```
+
+The development fixture contains 20 authored lines at 20, 32 and 48 px in Noto Sans Thaana. We use native single-line recognition with the same div data as Lens. The metric is total Unicode code point edit distance divided by the number of reference code points, including spaces and fili. The second pass uses the known font size to resize to 20 px. It does not estimate the size automatically.
+
+| Font size | Characters | Original errors | Resized errors | After all proposed edits |
+|---|---:|---:|---:|---:|
+| 20 | 355 | 42 | 42 | 42 |
+| 32 | 355 | 58 | 37 | 33 |
+| 48 | 355 | 80 | 40 | 39 |
+| Total | 1,065 | 180 (16.9%) | 119 (11.2%) | 114 (10.7%) |
+
+Resizing was selected after experimenting on these fixtures. Browser interpolation and Tesseract WASM can produce different readings. Accepting every suggestion made four lines worse than resizing alone. Always show users the original and require individual review. Handwriting, multilingual scans, perspective distortion, faded pages, tables, speed and held-out accuracy are unmeasured here.

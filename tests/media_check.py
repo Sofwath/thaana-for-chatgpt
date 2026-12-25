@@ -9,16 +9,16 @@ with TemporaryDirectory() as tmp,sync_playwright() as pw:
     browser=pw.chromium.launch(executable_path=pw.chromium.executable_path)
     page=browser.new_page()
     blocked=[]
-    def route(r):
-        u=urlsplit(r.request.url)
-        path=(Path(tmp)/u.path.lstrip('/')).resolve()
-        if u.hostname!='example.test' or not path.is_relative_to(tmp):
-            blocked.append(r.request.url)
-            return r.abort()
-        if u.path=='/':return r.fulfill(body='<script src="/ocr/tesseract.min.js"></script>',content_type='text/html')
-        r.fulfill(path=str(path),content_type={'.mjs':'text/javascript','.js':'text/javascript','.wasm':'application/wasm'}.get(path.suffix,'application/octet-stream'))
-    page.context.route('**/*',route)
-    page.goto('https://example.test/')
+    from http.server import ThreadingHTTPServer,SimpleHTTPRequestHandler
+    from functools import partial
+    from threading import Thread
+    Path(tmp,'index.html').write_text('<script src="/ocr/tesseract.min.js"></script>')
+    server=ThreadingHTTPServer(('127.0.0.1',0),partial(SimpleHTTPRequestHandler,directory=tmp))
+    Thread(target=server.serve_forever,daemon=True).start()
+    url=f'http://127.0.0.1:{server.server_port}/'
+    page.context.on('request',lambda r:blocked.append(r.url) if r.url.startswith(('https:','http:')) and not r.url.startswith(url) else None)
+    page.on('console',lambda msg:print(msg.text[:150],flush=True))
+    page.goto(url)
     clip=subprocess.check_output([imageio_ffmpeg.get_ffmpeg_exe(),'-loglevel','error','-ss','47','-i','docs/Thaana-Dhivehi-Showcase.mp4','-t','9.4','-ar','16000','-ac','1','-f','f32le','-'])
     status,ocr,words=page.evaluate("""async raw=>{
       const m=await import('/media.mjs');
@@ -30,3 +30,5 @@ with TemporaryDirectory() as tmp,sync_playwright() as pw:
     }""",base64.b64encode(clip).decode())
     assert not status and 'MALDIVES' in ocr.upper() and len(words)>22 and not blocked,(status,ocr,words,blocked)
     browser.close()
+    server.shutdown()
+    server.server_close()

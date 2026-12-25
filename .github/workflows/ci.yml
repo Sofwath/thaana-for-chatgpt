@@ -58,7 +58,7 @@ jobs:
           python -m pip install imageio-ffmpeg==0.6.0
           python tests/check_dictation.py
           python tests/build_media.py
-          python tests/media_check.py
+          timeout 240 python tests/media_check.py
       - run: python tests/build_release.py
       - uses: actions/upload-artifact@v4
         with:
@@ -71,7 +71,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: thaana-${{ github.sha }}
-          path: Thaana_for_ChatGPT_v1.0.0-rc1.zip
+          path: Thaana_for_ChatGPT_v1.0.0-rc2.zip
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:

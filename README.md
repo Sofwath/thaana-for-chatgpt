@@ -6,7 +6,7 @@ Original code uses the [MIT license](LICENSE). Third-party material has [separat
 
 **[SDK quick start](core/README.md) · [All 41 functions](core/API.md) · [Integration recipes](core/RECIPES.md) · [Data and limitations](core/DATA.md) · [Examples](core/examples/)**
 
-Build a Dhivehi search field, review missing fili or add Smart Latin to your editor. The SDK runs locally in Node, a browser or a worker. The extension is the companion app for Chrome. The development branch contains SDK RC 3 and Chrome RC 1. No npm registry install or new stable release is implied.
+Build a Dhivehi search field, review missing fili or add Smart Latin to your editor. The SDK runs locally in Node, a browser or a worker. The extension is the companion app for Chrome. The development branch contains SDK RC 3 and Chrome RC 2. No npm registry install or new stable release is implied.
 
 ```sh
 python3 tests/build_core.py
@@ -24,7 +24,13 @@ console.log(searchKey('ދިވެހި ٢٠٢٦'));  // ދވހ 2026
 console.log(graphemes('ދިވެހި'));        // ['ދި', 'ވެ', 'ހި']
 ```
 
-## Chrome extension · 1.0.0 RC 1
+## Document scanning
+
+Open Thaana Lens, select Dhivehi, English, mixed English and Dhivehi, Arabic, Sinhala or Tamil. Choose an image and scan it, or choose Scan PDF for automatic local rasterization and recognition. PDF scans support up to 25 MB, 25 pages and 30,000 characters. Use unencrypted files. Check every page for missing text. For large printed image text try selecting its approximate pixel size. Reset to Original for small text.
+
+Review fili offers individual vowel changes in Preview. The original stays visible. Export TSV estimates column boundaries from gaps between words in raw image scans. It excludes manual edits. Verify cell order, especially for mixed scripts. The PDF path returns plain text. For stamps, handwriting and complex tables verify every field manually. [See evaluation methods](bench/README.md).
+
+## Chrome extension · 1.0.0 RC 2
 
 
 This branch is a test build. [Stable v0.11.0](https://github.com/Sofwath/thaana-for-chatgpt/releases/tag/v0.11.0) stays available. To test separately, use a fresh Chrome profile. Unzip the RC and load the inner **thaana-for-chatgpt** folder containing manifest.json from chrome://extensions in Developer mode. Keep one copy active per profile.

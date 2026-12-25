@@ -1716,5 +1716,47 @@ class ExtensionIntegration(unittest.TestCase):
         p.click('#undo')
         expect(p.locator('#source')).to_have_value('')
 
+    def test_104_lens_fili_review(self):
+        p=self.open_extension_page('lens.html')
+        p.fill('#source','ދިވާހި')
+        p.fill('#output','ދިވާހި')
+        p.click('#review')
+        p.locator('#proposals button').first.click(timeout=12000)
+        expect(p.locator('#output')).to_have_value('ދިވެހި')
+        expect(p.locator('#source')).to_have_value('ދިވާހި')
+        self.assertFalse(self.network)
+
+    def test_105_lens_pdf_pages(self):
+        import pymupdf
+        p=self.open_extension_page('lens.html')
+        with pymupdf.open() as doc:
+            for word in ['MALDIVES','ISLANDS']:
+                page=doc.new_page(width=420,height=150)
+                with pymupdf.open() as template:
+                    original=template.new_page(width=420,height=150)
+                    original.insert_text((35,95),word,fontsize=42)
+                    page.insert_image(page.rect,stream=original.get_pixmap(dpi=160).tobytes('png'))
+            data=doc.tobytes()
+        p.set_input_files('#pdfFile',dict(name='two.pdf',mimeType='application/pdf',buffer=data))
+        expect(p.locator('#status')).to_contain_text('PDF scanned',timeout=45000)
+        self.assertRegex(p.input_value('#source').upper(),r'MALDIVES\s+ISLANDS')
+        self.assertFalse(self.network)
+
+    def test_106_lens_tables_and_languages(self):
+        p=self.lens_scan('eng','MALDIVES')
+        self.assertTrue({'div','eng','ara','sin','tam'}<=set(p.locator('#lang option').evaluate_all('opts=>opts.map(x=>x.value)')))
+        with p.expect_download() as result:p.click('#table')
+        self.assertIn('MALDIVES',result.value.path().read_text().upper())
+        self.assertFalse(self.network)
+
+    def test_107_scaled_image(self):
+        p=self.lens_scan('eng','Important announcement')
+        p.select_option('#size','32')
+        p.once('dialog',lambda d:d.accept())
+        p.click('#scan')
+        expect(p.locator('#scan')).to_be_enabled(timeout=30000)
+        expect(p.locator('#status')).to_contain_text('detected')
+        self.assertFalse(self.network)
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

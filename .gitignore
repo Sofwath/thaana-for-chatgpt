@@ -21,3 +21,5 @@ voice/recognition.json
 
 /fonts/NotoSerifDivesAkuru-Regular.ttf
 /fonts/Dives-OFL.txt
+/lens/pdf/
+*.whl

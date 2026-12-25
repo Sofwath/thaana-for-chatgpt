@@ -3,6 +3,7 @@
   const $=id=>document.getElementById(id),status=s=>$('status').textContent=s;
   const source=$('source'),output=$('output'),original=$('original'),edited=$('edited');
   const ctx=edited.getContext('2d'),translate=ThaanaCore.glossary(ThaanaData.UI);
+  let table=null,reviewer;
   let selecting=false,region=null;
   let boxes=[],revision=0,worker=null,link=null,drag=null,draw=false,ready=false;
   const lines=s=>s.split(/\r?\n/);
@@ -40,6 +41,7 @@
     return fits;
   }
   function reset(){
+    table=null;$('table').disabled=true;$('proposals').replaceChildren();
     selecting=false;region=null;
     $('whole').disabled=true;$('region').setAttribute('aria-pressed','false');
     revision++;link=null;ready=false;boxes=[];drag=null;draw=false;
@@ -124,6 +126,15 @@
     if((source.value||output.value)&&!confirm('Replace current lines with a fresh scan?'))return;
     toolsOff();
     const area=region, input=scanInput(area,$('contrast').checked);
+    const scale=20/Number($('size').value);
+    let scan=input;
+    if(scale!==1){
+      scan=document.createElement('canvas');
+      scan.width=Math.max(1,Math.round(input.width*scale));scan.height=Math.max(1,Math.round(input.height*scale));
+      const ctx=scan.getContext('2d');ctx.imageSmoothingQuality='high';
+      ctx.drawImage(input,0,0,scan.width,scan.height);
+    }
+    const lang=$('lang').value;
     const id=++revision;
     $('scan').disabled=true;
     const local=path=>new URL('lens/ocr/'+path,location.href).href;
@@ -138,15 +149,73 @@
       if(id!==revision)return;
       worker=task;
       if($('oneLine').checked)await task.setParameters({tessedit_pageseg_mode:'7'});
-      const {data}=await task.recognize(input,{}, {blocks:true,text:true});
+      const {data}=await task.recognize(scan,{}, {blocks:true,text:true});
       if(id!==revision)return;
       const items=(data.blocks||[]).flatMap(b=>b.paragraphs.flatMap(p=>p.lines)).filter(l=>l.text.trim());
       if(!items.length || items.length>250 || data.text.length>30000){
         status('No usable lines or the image is too dense. Crop it or draw a box.');return;
       }
-      boxes=items.map(({bbox:b,text})=>({x:b.x0+(area?.x||0),y:b.y0+(area?.y||0),w:b.x1-b.x0,h:b.y1-b.y0,initial:text.trim().replace(/[\r\n]+/g,' ')}));
+      const {tableText}=await import('./documents.mjs');
+      if(id!==revision)return;
+      table=tableText(items,['div','ara'].includes(lang));
+      $('table').disabled=false;$('proposals').replaceChildren();
+      boxes=items.map(({bbox:b,text})=>({x:b.x0/scale+(area?.x||0),y:b.y0/scale+(area?.y||0),w:(b.x1-b.x0)/scale,h:(b.y1-b.y0)/scale,initial:text.trim().replace(/[\r\n]+/g,' ')}));
       populate();status(boxes.length+(boxes.length===1?' line':' lines')+' detected. Review the OCR before translating.');
     }catch{if(id===revision)status('Scan failed. Try another image or draw a box manually.');}
+    finally{task?.terminate();if(id===revision){worker=null;$('scan').disabled=!ready;}}
+  };
+  $('table').onclick=()=>{
+    if(!table)return;
+    const safe=table.replace(/(^|[\t\n])(?= *[=+@-])/g,"$1'");
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(new Blob([safe],{type:'text/tab-separated-values;charset=utf-8'}));
+    a.download='Lens-raw.tsv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+    status('Exported estimated columns from raw OCR. Verify rows and numbers.');
+  };
+  $('review').onclick=async()=>{
+    const text=output.value;
+    if(!/[ހ-ޱ]/u.test(text)){status('Add Dhivehi text to Preview first.');return;}
+    try{
+      if(!reviewer){
+        const {createReviewer}=await import('./review.mjs');
+        const r=await fetch(chrome.runtime.getURL('fili/model.json.gz'));
+        reviewer=createReviewer(await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).json());
+      }
+      if(text!==output.value)return;
+      const edits=reviewer(text);
+      $('proposals').replaceChildren();
+      for(const edit of edits.slice(0,20)){
+        const button=document.createElement('button');
+        button.textContent=edit.raw+' → '+edit.fix;
+        button.onclick=()=>{
+          if(output.value!==text)return;
+          output.setRangeText(edit.fix,edit.start,edit.end,'select');
+          output.dispatchEvent(new Event('input'));$('review').click();
+        };
+        $('proposals').append(button);
+      }
+      status(edits.length?'Choose a suggestion to update Preview. Original stays unchanged.':'No high-confidence fili suggestions. Verify the text manually.');
+    }catch{status('Could not open the local language data.');}
+  };
+  $('pdfFile').onchange=async()=>{
+    const file=$('pdfFile').files[0];$('pdfFile').value='';
+    if(!file||worker)return;
+    if((ready||source.value||output.value)&&!confirm('Replace this workspace after a successful PDF scan?'))return;
+    const id=++revision;
+    const local=path=>new URL('lens/ocr/'+path,location.href).href;
+    let task;
+    try{
+      status('Loading PDF scanner…');$('scan').disabled=true;
+      const {scanPDF}=await import('./documents.mjs');
+      task=await Tesseract.createWorker($('lang').value,1,{workerPath:local('worker.min.js'),
+        corePath:local('tesseract-core-lstm.wasm.js'),langPath:local('').slice(0,-1),workerBlobURL:false,cacheMethod:'none'});
+      if(id!==revision)return;
+      worker=task;
+      const text=await scanPDF(file,task,(i,n)=>{if(id===revision)status('Scanning page '+i+' of '+n);},()=>id!==revision);
+      if(id!==revision)return;
+      worker=null;reset();source.value=output.value=text;
+      status('PDF scanned locally. Check each page before using the text.');
+    }catch(e){if(id===revision)status('PDF scan failed. '+String(e.message).slice(0,120));}
     finally{task?.terminate();if(id===revision){worker=null;$('scan').disabled=!ready;}}
   };
   $('mix').oninput=()=>edited.style.clipPath='inset(0 '+(100-Number($('mix').value))+'% 0 0)';
@@ -211,7 +280,7 @@
   for(const id of ['dv','en','latin'])$(id).onclick=()=>change(id);
   $('example').onclick=()=>{reset();source.value='Government of Maldives\nMinistry of Education\nImportant announcement';change('dv');};
   source.oninput=()=>{link=null;render();};
-  output.oninput=render;
+  output.oninput=()=>{$('proposals').replaceChildren();render();};
   $('reset').onclick=()=>{output.value=boxes.length?boxes.map(b=>b.initial).join('\n'):source.value;render();};
   $('copy').onclick=async()=>{
     try{await navigator.clipboard.writeText(output.value);status('Copied the preview.');}

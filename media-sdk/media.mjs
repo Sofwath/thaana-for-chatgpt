@@ -29,7 +29,7 @@ export async function speak(text){
   return (await request('engine.js',{action:'speak',text})).pcm;
 }
 export async function recognize(image,language='div',oneLine=false){
-  if(!['div','eng','div+eng'].includes(language))throw new RangeError('Unsupported OCR language');
+  if(!['div','eng','div+eng','eng+div','ara','tam','sin'].includes(language))throw new RangeError('Unsupported OCR language');
   if(!(image instanceof Blob||image instanceof HTMLCanvasElement))throw new TypeError('Use a local file or canvas');
   const engine=globalThis.Tesseract;
   if(!engine)throw new Error('Include ocr/tesseract.min.js first');
