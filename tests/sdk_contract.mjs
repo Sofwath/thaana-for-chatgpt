@@ -105,3 +105,11 @@ for(const s of ['%ld files','%(name)s left','{} left','{0:.2f} MVR','%lu bytes']
 assert.equal(kinds('Costs $5 today','އަގަކީ 5 ޑޮލަރު'),'');
 assert.equal(kinds('{count, plural, one {{count} file} other {{count} files}}','{count, plural, other {{count} ފައިލް}}'),'');
 assert.equal(kinds('{count, plural, one {# file} other {# files}}','{count} ފައިލް'),'placeholders');
+// A draft that is one unbroken run, or has no spaces around an address, is reviewed in linear time.
+{
+  const {reviewDraft}=await import('thaana-core/writing');
+  const began=Date.now();
+  reviewDraft('a'.repeat(100000));reviewDraft('ދ'.repeat(30000));
+  assert.ok(Date.now()-began<2000,'reviewDraft took '+(Date.now()-began)+' ms');
+  assert.equal(reviewDraft('me a@b.mv now').issues.length,0);
+}

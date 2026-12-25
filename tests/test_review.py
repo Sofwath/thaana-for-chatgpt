@@ -78,3 +78,34 @@ class CatalogFiles(unittest.TestCase):
             self.assertEqual(read(path),{'save':'ރައްކާކުރޭ'})
         for ext in ('.xlf','.xml'):
             with self.assertRaises(ValueError):dump({'k':'a\x0bb'},ext)
+
+
+class Documents(unittest.TestCase):
+    def test_compare_sees_line_endings_and_stays_fast(self):
+        import time
+        from thaana_core.documents import compare
+        self.assertEqual(len(compare('a\r\nb','a\nb')),1)
+        self.assertEqual(len(compare('a','a\n')),1)
+        self.assertEqual(compare('ދިވެހި\n123','ދިވެހި\n123'),[])
+        self.assertEqual(compare('ދިވހި\n123','ދިވެހި\n123')[0]['added'],['ދިވެހި'])
+        began=time.monotonic()
+        self.assertTrue(compare('a\n'*2000,'a\nb\n'*1000))
+        self.assertLess(time.monotonic()-began,5)
+
+    def test_a_blank_page_stays_an_image(self):
+        try:import pymupdf as pdf
+        except ImportError:self.skipTest('pymupdf not installed')
+        from thaana_core.documents import searchable
+        with tempfile.TemporaryDirectory() as tmp:
+            source=Path(tmp)/'scan.pdf'
+            with pdf.open() as doc:
+                doc.new_page(width=200,height=100);doc.new_page(width=200,height=100)
+                doc.save(source)
+            line=dict(text='ދިވެހި ރާއްޖެ',bbox=dict(x0=20,y0=20,x1=180,y1=50))
+            pages=[dict(page=1,width=200,height=100,lines=[line]),dict(page=2,width=200,height=100,lines=[])]
+            searchable(source,pages,Path(tmp)/'out.pdf')
+            with pdf.open(Path(tmp)/'out.pdf') as out:
+                self.assertEqual(len(out),2)
+                self.assertIn('ދިވެހި',out[0].get_text())
+            for bad in ({'page':1,'width':200,'height':100},{'page':1,'width':200,'height':100,'lines':[{'text':'a','bbox':'x'}]}):
+                with self.assertRaises(ValueError):searchable(source,[bad,pages[1]],Path(tmp)/'bad.pdf')

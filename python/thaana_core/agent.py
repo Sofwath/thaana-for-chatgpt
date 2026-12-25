@@ -66,6 +66,7 @@ class Analysis(BaseModel):
     direction: str
     search_key: str
     warnings: list[WarningSpan]
+    truncated: bool = False
     offset_unit: Literal['utf16'] = 'utf16'
 
 
@@ -105,7 +106,7 @@ def analyze_text(text: Text) -> Analysis:
     """Detect script, direction, a normalized search key and Unicode issues. Preserve display text."""
     script, direction, key, issues = batch([[name,text] for name in
         ('detectScript','direction','searchKey','validate')])
-    return Analysis(script=script,direction=direction,search_key=key,warnings=issues)
+    return Analysis(script=script,direction=direction,search_key=key,warnings=issues[:100],truncated=len(issues)>100)
 
 
 @server.tool(annotations=readonly)
