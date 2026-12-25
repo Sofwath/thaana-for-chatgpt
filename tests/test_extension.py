@@ -1347,7 +1347,7 @@ class ExtensionIntegration(unittest.TestCase):
         expect(self.page.locator('#thaana-inline [data-fili=smart]')).to_contain_text('ދިވެހި')
         box.press('Tab')
         expect(box).to_have_text('ދިވެހި')
-        box.press('Control+z')
+        box.press('ControlOrMeta+z')
         expect(box).to_have_text('ދިވހި')
         self.assertEqual(self.page.evaluate('fixture.submits'),0)
 
@@ -1429,7 +1429,7 @@ class ExtensionIntegration(unittest.TestCase):
         expect(b).to_contain_text('މާދަމާ 10 ގައި Zoom meeting އެއް އޮންނާނެ')
         box.press('Tab')
         expect(box).to_have_text('މާދަމާ 10 ގައި Zoom meeting އެއް އޮންނާނެ')
-        box.press('Control+z')
+        box.press('ControlOrMeta+z')
         expect(box).to_have_text(raw)
         self.assertEqual(self.page.evaluate('fixture.submits'),0)
 
@@ -1510,7 +1510,7 @@ class ExtensionIntegration(unittest.TestCase):
         expect(b).to_contain_text('ދިވެހި ރާއްޖެ')
         box.press('Tab')
         expect(box).to_have_text('ދިވެހި ރާއްޖެ')
-        box.press('Control+z')
+        box.press('ControlOrMeta+z')
         expect(box).to_have_text('ދވހ ރއޖ')
 
     def ghost(self,raw):
@@ -1528,7 +1528,7 @@ class ExtensionIntegration(unittest.TestCase):
         box.press('Tab')
         expect(box).to_have_text('ދިވެހި ރާއްޖެ')
         expect(self.page.locator('#thaana-ghost')).to_have_count(0)
-        box.press('Control+z')
+        box.press('ControlOrMeta+z')
         expect(box).to_have_text('ދވހ ރއޖ')
 
     def test_88_ghost_cancel(self):
