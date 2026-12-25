@@ -20,15 +20,19 @@
   const select=root.querySelector('select'), [pause,move,close]=root.querySelectorAll('button');
   const key='thaanaMode:'+location.origin;
   let running=false;
+  const secret=new WeakSet();
   function target(){
     if(!running || !host.isConnected)return null;
     const e=document.activeElement;
+    // A password field stays excluded after a show-password control turns it into text.
+    if(e?.type==='password')secret.add(e);
+    if(e && secret.has(e))return null;
     if(!e || !(e.matches('textarea,input[type=text],input:not([type]),input[type=search]') ||
           e.isContentEditable && e!==document.body))return null;
     if(e.disabled||e.readOnly||e.closest('code,pre,[inert],[aria-disabled=true],[aria-readonly=true],[data-1p-ignore],.monaco-editor,.cm-editor,.CodeMirror')||
        e.form?.querySelector('input[type=password]')||e.closest('form')?.querySelector('input[type=password]'))return null;
     const meta=['type','autocomplete','name','id','aria-label','placeholder','inputmode'].map(k=>e.getAttribute(k)||'').join(' ');
-    if(/passw|passcode|password|one.time|otp|security.code|credit|card|cc-|cvc|cvv|iban|account|secret|token|pin\b|login|user.name|username|e.?mail|phone|numeric|decimal|tel\b|url\b|verification|auth.code/i.test(meta)||
+    if(/(?:^|[^a-z])(?:pass|pwd|ssn|mfa|2fa|totp|code|answer)(?:$|[^a-z])|api.?key|private.?key|seed|phrase|recovery|captcha|passw|passcode|password|one.time|otp|security.code|credit|card|cc-|cvc|cvv|iban|account|secret|token|pin\b|login|user.name|username|e.?mail|phone|numeric|decimal|tel\b|url\b|verification|auth.code/i.test(meta)||
        /disc|circle|square/.test(getComputedStyle(e).webkitTextSecurity))return null;
     return e;
   }

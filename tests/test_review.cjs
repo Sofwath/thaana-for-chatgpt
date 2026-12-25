@@ -40,3 +40,41 @@ test('fili restore handles long runs, repeated spaces and tabs',()=>{
   }
   for(const s of ['a@ރއޖ.com https://x/ރއޖ `ރއޖ`','ދިވެހި ރާއްޖެ',''])assert.equal(T.restoreFili(s),s);
 });
+test('subtitle import accepts cue settings, notes and one-digit hours',()=>{
+  require('../media.js');
+  const {parse}=ThaanaMedia;
+  const vtt='WEBVTT\n\nNOTE made by hand\n\nSTYLE\n::cue{color:red}\n\n1\n00:00:01.000 --> 00:00:02.000 align:start position:10%\nދިވެހި\n';
+  assert.deepEqual(parse(vtt),[{start:1000,end:2000,text:'ދިވެހި'}]);
+  assert.deepEqual(parse('1\n1:00:01,000 --> 1:00:02,500\nރާއްޖެ\n'),[{start:3601000,end:3602500,text:'ރާއްޖެ'}]);
+  for(const bad of ['1\n00:00:02.000 --> 00:00:01.000\nx\n','1\n00:00:01.000 -> 00:00:02.000\nx\n','1\n00:61:01.000 --> 00:62:02.000\nx\n'])
+    assert.throws(()=>parse(bad));
+});
+test('typing on a tab skips revealed passwords and other secret fields',async()=>{
+  const fs=require('node:fs'),path=require('node:path'),{JSDOM}=require('jsdom');
+  const names=['pwd','pass','user_pass','ssn','answer','code','auth_code','recovery_phrase','private_key','mfa','api_key'];
+  const html='<body>'+names.map(n=>'<input type=text name='+n+'>').join('')+
+    '<input id=shown type=password name=field><input id=open type=text name=q><textarea id=note name=message></textarea></body>';
+  const dom=new JSDOM(html,{url:'https://example.com/',runScripts:'outside-only',pretendToBeVisual:true});
+  const w=dom.window,sent=[];
+  w.chrome={extension:{inIncognitoContext:false},storage:{local:{get:async()=>({}),set:async()=>{}}},
+    runtime:{id:'x',getURL:x=>x,sendMessage:async m=>{sent.push(m);return null;}}};
+  for(const f of ['keyboard.js','corpus.js','language.js','voice/speech.js','smart/index.js','smart/latin.js','fili/ghost.js','inline.js','anywhere.js'])
+    w.eval(fs.readFileSync(path.join(__dirname,'..',f),'utf8'));
+  await new Promise(r=>setTimeout(r,50));
+  const select=w.document.getElementById('thaana-anywhere').shadowRoot.querySelector('select');
+  select.value='standard';select.onchange();
+  const press=el=>{
+    el.focus();
+    const e=new w.KeyboardEvent('keydown',{key:'a',bubbles:true,cancelable:true,composed:true});
+    el.dispatchEvent(e);return e.defaultPrevented;
+  };
+  for(const n of names)assert.equal(press(w.document.querySelector('[name='+n+']')),false,n);
+  const shown=w.document.getElementById('shown');
+  assert.equal(press(shown),false);
+  shown.type='text';
+  assert.equal(press(shown),false,'a revealed password stays excluded');
+  assert.equal(press(w.document.getElementById('open')),true);
+  assert.equal(press(w.document.getElementById('note')),true);
+  assert.deepEqual(sent,[]);
+  w.close();
+});

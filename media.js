@@ -8,15 +8,16 @@
     return pad(Math.floor(ms/3600000))+':'+pad(Math.floor(ms/60000)%60)+':'+pad(Math.floor(ms/1000)%60)+'.'+String(ms%1000).padStart(3,'0');
   };
   function millis(value){
-    const m=/^(?:(\d{2,3}):)?([0-5]\d):([0-5]\d)[.,](\d{3})$/.exec(value);
+    const m=/^(?:(\d{1,3}):)?([0-5]\d):([0-5]\d)[.,](\d{3})$/.exec(value);
     if(!m)throw Error();
     return ((Number(m[1]||0)*60+Number(m[2]))*60+Number(m[3]))*1000+Number(m[4]);
   }
   function parse(raw){
-    return raw.replace(/^\uFEFF/,'').replace(/\r\n?/g,'\n').replace(/^WEBVTT[^\n]*\n/,'').trim().split(/\n[ \t]*\n+/).map(block=>{
+    return raw.replace(/^\uFEFF/,'').replace(/\r\n?/g,'\n').replace(/^WEBVTT[^\n]*\n/,'').trim().split(/\n[ \t]*\n+/)
+      .filter(block=>!/^(?:NOTE|STYLE|REGION)(?:[ \t\n]|$)/.test(block)).map(block=>{
       const lines=block.split('\n');
       if(!lines[0].includes('-->'))lines.shift();
-      const range=/^(\S+)\s+-->\s+(\S+)\s*$/.exec(lines.shift());
+      const range=/^(\S+)\s+-->\s+(\S+)(?:[ \t]+\S.*)?[ \t]*$/.exec(lines.shift());
       if(!range)throw Error();
       const start=millis(range[1]),end=millis(range[2]),text=lines.join('\n').trim();
       if(start>=end||!text)throw Error();
