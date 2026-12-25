@@ -109,3 +109,46 @@ class Documents(unittest.TestCase):
                 self.assertIn('ދިވެހި',out[0].get_text())
             for bad in ({'page':1,'width':200,'height':100},{'page':1,'width':200,'height':100,'lines':[{'text':'a','bbox':'x'}]}):
                 with self.assertRaises(ValueError):searchable(source,[bad,pages[1]],Path(tmp)/'bad.pdf')
+
+
+class AgentMedia(unittest.TestCase):
+    def setUp(self):
+        try:import pymupdf
+        except ImportError:self.skipTest('pymupdf not installed')
+
+    def test_a_slow_page_stops_at_the_deadline(self):
+        import time,zlib
+        from thaana_core.media_agent import render,SLOW
+        body=zlib.compress(b'0 0 m 600 800 l 0 800 l 300 0 l h f*\n'*400000)
+        parts=[b'<</Type/Catalog/Pages 2 0 R>>',b'<</Type/Pages/Kids[3 0 R]/Count 1>>',
+               b'<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]/Contents 4 0 R>>',
+               b'<</Length %d/Filter/FlateDecode>>stream\n'%len(body)+body+b'\nendstream']
+        pdf=b'%PDF-1.4\n'+b''.join(b'%d 0 obj\n'%(i+1)+p+b'\nendobj\n' for i,p in enumerate(parts))+b'trailer<</Root 1 0 R/Size 5>>\n%%EOF'
+        self.assertLess(len(pdf),100000)
+        with tempfile.TemporaryDirectory() as tmp:
+            began=time.monotonic()
+            with self.assertRaisesRegex(ValueError,SLOW):render(pdf,tmp,timeout=2)
+            self.assertLess(time.monotonic()-began,10)
+
+    def test_pages_render_in_order_and_jpeg_pages_are_smaller(self):
+        import pymupdf as pdf,random
+        from thaana_core.media_agent import render
+        from thaana_core.documents import searchable
+        with tempfile.TemporaryDirectory() as tmp:
+            random.seed(7)
+            # Paper grain, as a scanner produces: costly to store losslessly, cheap as JPEG.
+            noise=pdf.Pixmap(pdf.csGRAY,400,560,bytes(205+random.randrange(40) for _ in range(400*560)),False)
+            with pdf.open() as doc:
+                for _ in range(2):doc.new_page(width=400,height=560).insert_image(pdf.Rect(0,0,400,560),pixmap=noise)
+                data=doc.tobytes()
+            source,files=render(data,tmp)
+            self.assertEqual([f.name for f in files],['1.png','2.png'])
+            pages=[dict(page=i,width=400,height=560,lines=[]) for i in (1,2)]
+            searchable(source,pages,Path(tmp)/'png.pdf')
+            searchable(source,pages,Path(tmp)/'jpg.pdf',jpeg=80)
+            self.assertLess((Path(tmp)/'jpg.pdf').stat().st_size,(Path(tmp)/'png.pdf').stat().st_size)
+        with tempfile.TemporaryDirectory() as tmp:
+            with self.assertRaisesRegex(ValueError,'one to three'):
+                with pdf.open() as doc:
+                    for _ in range(4):doc.new_page()
+                    render(doc.tobytes(),tmp)

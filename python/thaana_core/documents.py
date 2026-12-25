@@ -17,7 +17,7 @@ def compare(before, after):
             for kind, i, j, a, b in matcher.get_opcodes() if kind != 'equal']
 
 
-def searchable(source, pages, output):
+def searchable(source, pages, output, jpeg=None):
     """Rasterize each input page before adding its matching Lens text."""
     import pymupdf as pdf
     if not isinstance(pages, list) or not 1 <= len(pages) <= 25:
@@ -40,7 +40,8 @@ def searchable(source, pages, output):
                 raise ValueError('Check page order, dimensions and cropping')
             target = result.new_page(width=width, height=height)
             pixels = page.get_pixmap(matrix=pdf.Matrix(width/page.rect.width, height/page.rect.height))
-            target.insert_image(target.rect, pixmap=pixels, keep_proportion=False)
+            if jpeg:target.insert_image(target.rect, stream=pixels.tobytes('jpeg', jpg_quality=jpeg), keep_proportion=False)
+            else:target.insert_image(target.rect, pixmap=pixels, keep_proportion=False)
             # A page with no lines, such as a blank side of a scan, stays an image.
             lines = info['lines']
             order = info.get('order', list(range(len(lines))))
@@ -76,10 +77,11 @@ def main():
     parser.add_argument('first',type=Path)
     parser.add_argument('second',type=Path)
     parser.add_argument('output',type=Path)
+    parser.add_argument('--jpeg',type=int,choices=range(40,96),metavar='40-95',help='store page images as JPEG at this quality')
     args = parser.parse_args()
     second = args.second.read_text(encoding='utf8')
     if args.command == 'searchable':
-        searchable(args.first,json.loads(second),args.output)
+        searchable(args.first,json.loads(second),args.output,args.jpeg)
     else:
         changes = compare(args.first.read_text(encoding='utf8'),second)
         with args.output.open('x',encoding='utf8') as handle:
