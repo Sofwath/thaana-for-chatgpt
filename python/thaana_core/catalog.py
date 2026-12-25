@@ -146,8 +146,13 @@ def dump(messages,ext):
     return ET.tostring(root,encoding='unicode')
 
 def audit(source,target):
+    # Template, format, printf and ICU argument forms. An ICU message may use fewer
+    # plural branches in the translation, so its arguments are compared as a set.
+    form=re.compile(r'\{\{\s*\w+\s*\}\}|\$\{\w+\}|\{\w*(?:![rsa])?(?::[^{}]*)?\}|\{\s*\w+\s*,\s*(?:plural|select|selectordinal|number|date|time)\b'
+                    r'|%(?:\(\w+\))?(?:\d+\$)?[-+0#]*(?:\d+|\*)?(?:\.\d+)?(?:hh|h|ll|l|L|z|j|t|q)?[sdiuoxXfFeEgGcp@]|\$[A-Za-z_]\w*')
     def slots(s):
-        return Counter(re.findall(r'\{\{?\w+\}?\}|%(?:\d+\$)?[-+0-9.]*[sdfi@]|\$\w+',s.replace('%%','')))
+        found=[re.sub(r'\s','',m) for m in form.findall(s.replace('%%',''))]
+        return set(found) if re.search(r'\{\s*\w+\s*,\s*(?:plural|select)',s) else Counter(found)
     issues=[]
     for k in sorted(source.keys()|target.keys()):
         if k not in source:issues.append([k,'extra'])

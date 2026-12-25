@@ -47,3 +47,18 @@ class Speakers(unittest.TestCase):
         self.assertIsNone(half[0]['speaker'])
 
 if __name__=='__main__':unittest.main()
+
+
+class Placeholders(unittest.TestCase):
+    def test_common_forms_are_compared(self):
+        from thaana_core.catalog import audit
+        kinds=lambda s,t:[k for _,k in audit({'k':s},{'k':t})]
+        for source in ('%ld files','%(name)s left','{} left','{0:.2f} MVR','%5.1f%%','%lu bytes','{name!r}'):
+            self.assertEqual(kinds(source,'ފައިލް'),['placeholders'],source)
+            self.assertEqual(kinds(source,'ފައިލް '+source.split()[0]),[],source)
+        self.assertEqual(kinds('Costs $5 today','އަގަކީ 5 ޑޮލަރު'),[])
+        self.assertEqual(kinds('50% done','50% ނިމިއްޖެ'),[])
+        plural='{count, plural, one {{count} file} other {{count} files}}'
+        self.assertEqual(kinds(plural,'{count, plural, other {{count} ފައިލް}}'),[])
+        self.assertEqual(kinds(plural,'{count} ފައިލް'),['placeholders'])
+        self.assertEqual(kinds(plural,'{total, plural, other {{total} ފައިލް}}'),['placeholders'])
