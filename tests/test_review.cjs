@@ -91,3 +91,27 @@ test('the source-tree command line reports usage for a command it cannot run',()
   assert.match(r.stderr,/^Usage: thaana </);
   assert.equal(run('fili','ދވހ ރއޖ').stdout.trim(),'ދިވެހި ރާއްޖެ');
 });
+test('recognition pieces end at a pause, or overlap when there is none',()=>{
+  require('../media.js');
+  const {chunks}=ThaanaMedia;
+  const tone=n=>Float32Array.from({length:n},(_,i)=>Math.sin(i*.3)*.3);
+  // No pause in 25 seconds: one second of overlap and a join in the middle of it.
+  assert.deepEqual(chunks(tone(400000)),[{start:0,end:160000,from:0,to:152000},
+    {start:144000,end:304000,from:152000,to:296000},{start:288000,end:400000,from:296000,to:400000}]);
+  // A pause at 9.0 to 9.2 seconds: cut inside it, no overlap.
+  const paused=tone(320000);paused.fill(0,144000,147200);
+  const [a,b]=chunks(paused);
+  assert.ok(a.end>=144000&&a.end<=147200&&a.to===a.end&&b.start===a.end&&b.from===a.end);
+  assert.deepEqual(chunks(tone(8000)),[{start:0,end:8000,from:0,to:8000}]);
+  assert.deepEqual(chunks(new Float32Array(0)),[]);
+});
+test('cues follow word times, seven words or five seconds at most',()=>{
+  const {cues,format}=ThaanaMedia;
+  const words=Array.from({length:10},(_,i)=>({text:'w'+i,start:i*.5,end:i*.5+.4}));
+  words.push({text:'late',start:9,end:9.4});
+  const rows=cues(words);
+  assert.deepEqual(rows,[{start:0,end:3400,text:'w0 w1 w2 w3 w4 w5 w6'},{start:3500,end:4900,text:'w7 w8 w9'},{start:9000,end:9400,text:'late'}]);
+  assert.match(format(rows,'srt'),/00:00:03,500 --> 00:00:04,900\nw7 w8 w9/);
+  assert.deepEqual(cues([{text:'a',start:1,end:1},{text:'b',start:1,end:1}]).map(r=>r.end>r.start),[true]);
+  assert.deepEqual(cues([]),[]);
+});
