@@ -6,11 +6,16 @@ Type `divehi` to get **ދިވެހި**, restore missing fili, check translations 
 
 ## Watch the v1 demo
 
-[![Play the Thaana v1 demo showing Latin input and Thaana output](docs/Thaana-v1-demo.png)](https://raw.githubusercontent.com/Sofwath/thaana-for-chatgpt/main/docs/Thaana-v1-demo.mp4)
+[![Watch the one-minute Thaana Toolkit tour covering writing, scanning and subtitles](docs/Thaana-Toolkit-tour.png)](https://raw.githubusercontent.com/Sofwath/thaana-for-chatgpt/main/docs/Thaana-Toolkit-tour.mp4)
 
-[Watch the captioned MP4](https://raw.githubusercontent.com/Sofwath/thaana-for-chatgpt/main/docs/Thaana-v1-demo.mp4) · 35 seconds · 1080p · No audio
+[Watch the one-minute tour](https://raw.githubusercontent.com/Sofwath/thaana-for-chatgpt/main/docs/Thaana-Toolkit-tour.mp4) · 1080p · On-screen instructions and a Dhivehi speech sample
 
-See how to type `dhivehi raajje`, restore missing fili in `ދވހ ރއޖ`, and fix a mismatched translation placeholder. To follow along, open `Thaana-Handbook-v1.0.0.html` from the Agent Kit.
+- **0:03 · Write and proofread.** Type `dhivehi raajje`, restore missing fili, remove a repeated word and preview Dhives Akuru.
+- **0:22 · Scan a notice.** Lens extracts the text and replaces phrases that match the offline glossary.
+- **0:34 · Make subtitles.** Hear a Dhivehi recording alongside the recognizer’s draft captions. Review the spelling and timing before exporting.
+- **0:48 · Build with Thaana.** Run the Core CLI and see three phonetic inputs converted in a single MCP call.
+
+For a closer look at the offline handbook and translation checks, [watch the 35-second handbook demo](https://raw.githubusercontent.com/Sofwath/thaana-for-chatgpt/main/docs/Thaana-v1-demo.mp4).
 
 ## Choose a v1.0.0 download
 
