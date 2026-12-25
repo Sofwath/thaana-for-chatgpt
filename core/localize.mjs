@@ -75,3 +75,43 @@ export function formatMVR(value){
   if(!Number.isFinite(value))throw new TypeError('Expected a number');
   return '\u2066'+value.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})+'\u2069 ރުފިޔާ';
 }
+
+// JSON Pointer keeps literal dots, slashes and nested keys distinct.
+function catalogPaths(root){
+  const paths=new Map();
+  function visit(node,path,depth){
+    if(typeof node==='string' && depth){paths.set(path,node);return;}
+    if(depth>64 || !node || typeof node!=='object' || Array.isArray(node) ||
+       Object.prototype.toString.call(node)!=='[object Object]')
+      throw new TypeError('Expected a message object or string at '+(path||'root'));
+    for(const [key,value] of Object.entries(node)){
+      const segment=key.replace(/~/g,'~0').replace(/\//g,'~1');
+      visit(value,path+'/'+segment,depth+1);
+    }
+  }
+  visit(root,'',0);
+  return paths;
+}
+function tokens(text){
+  return JSON.stringify((text.replace(/%%/g,'').match(/\{\{\w+\}\}|\$\{\w+\}|\{\w+\}|%(?:\d+\$)?[-+0-9.]*[sdfi@]|\$\w+/g)||[]).sort());
+}
+export function inspectCatalog(source,target,previous){
+  const en=catalogPaths(source),dv=catalogPaths(target);
+  const old=previous===undefined?null:catalogPaths(previous);
+  const issues=[];
+  let clean=0;
+  for(const [path,text] of en){
+    const value=dv.get(path);
+    const before=issues.length;
+    if(!value?.trim())issues.push({path,kind:'missing'});
+    else {
+      if(old?.has(path)&&old.get(path)!==text)issues.push({path,kind:'changed'});
+      if(tokens(text)!==tokens(value))issues.push({path,kind:'placeholders'});
+      if(/[\u202a-\u202e\u2066-\u2069]/u.test(value))issues.push({path,kind:'bidi'});
+      if(/(?<![ހ-ޥޱ])[ަ-ް]/u.test(value))issues.push({path,kind:'mark'});
+    }
+    if(issues.length===before)clean++;
+  }
+  for(const path of dv.keys())if(!en.has(path))issues.push({path,kind:'extra'});
+  return {total:en.size,clean,issues};
+}

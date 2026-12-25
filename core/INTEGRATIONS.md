@@ -62,3 +62,37 @@ console.log(strip('ދިވެހި')); // ދވހ
 ```
 
 One instance reuses linear memory. The embedded WebAssembly kernel removes U+07A6 through U+07B0. Free the function reference after a large batch. Environments that block WebAssembly can import stripFili from thaana-core/unicode. The WAT source is included. No speedup is assumed.
+
+## Check nested JSON catalogs
+
+Use `inspectCatalog` from `thaana-core/localize` for a read-only check of parsed JSON objects. The existing `audit` and `translator` functions still accept flat dictionaries.
+
+```js
+import {inspectCatalog} from 'thaana-core/localize';
+const previous = {account: {action: 'Save'}};
+const source = {account: {action: 'Delete'}};
+const target = {account: {action: 'ސޭވްކުރޭ'}};
+const report = inspectCatalog(source, target, previous);
+console.log(report.issues); // [{path:'/account/action',kind:'changed'}]
+```
+
+Supply the previous source only when comparing revisions. A changed message stays flagged until you review its translation and advance the baseline. The tool never edits catalogs.
+
+| Field | Meaning |
+| --- | --- |
+| total | Number of source strings |
+| clean | Source strings without detected issues. Extra target keys are reported separately. |
+| issues | One entry per finding, including multiple findings for the same path |
+| path | JSON Pointer. A slash in a key becomes ~1 and a tilde becomes ~0. A dot stays literal. |
+| kind | missing, extra, changed, placeholders, bidi or mark |
+
+Run the following from the extracted SDK directory.
+
+```sh
+node examples/check-catalog.mjs en.json dv.json
+node examples/check-catalog.mjs en.json dv.json previous-en.json
+```
+
+Exit code 0 means no issues, 1 means review the JSON report and 2 means the files or arguments were invalid. Reports omit message values. Paths can still contain sensitive information. For a visual review, choose **Check JSON** in the offline handbook and save a report before editing again.
+
+Use objects with unique keys and string leaves. Empty groups contribute zero messages. Arrays, nulls, other scalar values and objects nested beyond 64 levels are rejected. Duplicate keys collapse during standard JSON parsing. The check compares simple named braces, double braces, dollar variables and common printf tokens by count. It does not parse ICU expressions or verify positional meaning, grammar or translation accuracy. Review directional controls and detached or repeated fili manually.

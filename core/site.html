@@ -30,6 +30,32 @@ table{border-collapse:collapse;width:100%;font-size:15px}th{background:#e1e9df}t
 <div class="bar"><h2>Developer reference</h2><input id="search" type="search" placeholder="Filter API rows…" aria-label="Filter API rows"></div>
 <nav id="toc"></nav>
 <!--CHAPTERS-->
+<article id="catalog" hidden data-name="Check JSON">
+<h1>Check a Dhivehi translation</h1>
+<p>Paste flat or nested JSON. Checks run locally. Edit the example to see which messages need review.</p>
+<div class="grid">
+<label>Source JSON<textarea id="sourceJSON" spellcheck="false">{
+  "home": {
+    "hello": "Hello {name}",
+    "language": "Dhivehi"
+  }
+}</textarea></label>
+<label>Dhivehi JSON<textarea id="targetJSON" spellcheck="false">{
+  "home": {
+    "hello": "ސަލާމް {user}",
+    "language": "ދިވެހި"
+  }
+}</textarea></label>
+</div>
+<details><summary>Compare with previous source JSON</summary>
+<label>Previous source (optional)<textarea id="previousJSON" spellcheck="false"></textarea></label></details>
+<div class="bar"><button id="checkJSON">Check translations</button>
+<button id="saveJSON" disabled>Save report</button>
+<span id="checkStatus" role="status"></span></div>
+<table id="catalogTable" hidden><thead><tr><th>Message path</th><th>Review</th></tr></thead><tbody id="catalogRows"></tbody></table>
+<p>A clean check cannot verify meaning or fluency. Reports include message paths and issue types. Use unique keys in each object.</p>
+</article>
+
 <article id="review" hidden data-name="Review labels">
 <h1>Dhivehi translation review</h1>
 <p>Review each English label against the Dhivehi proposal. Approve only text you have checked in context. No changes leave this page. Save your work before closing.</p>
@@ -136,6 +162,51 @@ $('resume').onchange=async e=>{
  finally{e.target.value='';}
 };
 displayReview();
+const checks={
+ missing:'Add a translation',extra:'No matching source message',
+ changed:'Source changed. Confirm the translation.',
+ placeholders:'Match source placeholders and their counts',
+ mark:'Check a detached or repeated fili',bidi:'Check directional controls'
+};
+let report;
+function clearReport(){
+ report=null;
+ $('saveJSON').disabled=true;
+ $('catalogRows').replaceChildren();
+ $('catalogTable').hidden=true;
+ $('checkStatus').textContent='';
+}
+for(const id of ['sourceJSON','targetJSON','previousJSON'])$(id).oninput=clearReport;
+$('checkJSON').onclick=()=>{
+ clearReport();
+ function parse(id,name){
+   try{return JSON.parse($(id).value.trim());}
+   catch{throw Error('Invalid '+name+' JSON');}
+ }
+ try{
+   report=inspectCatalog(parse('sourceJSON','source'),parse('targetJSON','Dhivehi'),
+      $('previousJSON').value.trim()?parse('previousJSON','previous source'):undefined);
+   const {total,clean,issues}=report;
+   $('checkStatus').textContent=clean+' of '+total+' source messages clear · '+issues.length+' issues';
+   for(const issue of issues.slice(0,200)){
+      const row=$('catalogRows').insertRow();
+      row.insertCell().textContent=issue.path;
+      row.insertCell().textContent=checks[issue.kind];
+   }
+   if(issues.length>200)$('checkStatus').textContent+=' · showing first 200';
+   $('catalogTable').hidden=!issues.length;
+   $('saveJSON').disabled=false;
+ }catch(e){$('checkStatus').textContent=e.message;}
+};
+$('saveJSON').onclick=()=>{
+ if(!report)return;
+ const link=document.createElement('a');
+ link.href=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:'application/json'}));
+ link.download='dv-catalog-report.json';
+ link.click();
+ setTimeout(()=>URL.revokeObjectURL(link.href),2000);
+};
+$('checkJSON').click();
 const sections=[...document.querySelectorAll('article')];
 function select(id){
  if(!sections.some(a=>a.id===id))id='start';

@@ -81,3 +81,18 @@ assert.equal(tr('n',{count:1}),'one');
 assert.equal(tr('n',{count:2}),'other');
 assert.equal(loc.formatDate(new Date('2026-12-31T20:00Z')),'1 ޖެނުއަރީ 2027');
 assert.ok(loc.formatMVR(1000).includes('1,000.00'));
+
+const {inspectCatalog}=await import('thaana-core/localize');
+const source={'a.b':'{n} {n}',a:{b:'%1$s'},name:'{{name}}',button:'Show',brand:'ދިވެހި'};
+const target={'a.b':'{n}',a:{b:'%1$s'},name:'{name}',button:'ަ\u202e',brand:'ދިވެހި'};
+assert.deepEqual(inspectCatalog(source,target,{button:'Share'}),{
+  total:5,clean:2,issues:[
+    {path:'/a.b',kind:'placeholders'},{path:'/name',kind:'placeholders'},
+    {path:'/button',kind:'changed'},{path:'/button',kind:'bidi'},{path:'/button',kind:'mark'}
+  ]
+});
+const special=JSON.parse('{"__proto__":{"x/y~z":"hello"}}');
+assert.deepEqual(inspectCatalog(special,{}).issues,[{path:'/__proto__/x~1y~0z',kind:'missing'}]);
+for(const invalid of [[],null,3,{key:[]},{a:{b:false}},'string'])assert.throws(()=>inspectCatalog(invalid,{}),TypeError);
+assert.deepEqual(inspectCatalog({a:'{x} %1$s'},{a:'%1$s {x}'}).issues,[]);
+assert.equal(inspectCatalog({a:'${x}'},{a:'{x}'}).issues[0].kind,'placeholders');

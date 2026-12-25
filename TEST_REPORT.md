@@ -1,4 +1,15 @@
-# Thaana for ChatGPT 0.8.0 candidate
+# Thaana toolkit test coverage
+
+Stable Chrome is [v0.11.0](https://github.com/Sofwath/thaana-for-chatgpt/releases/tag/v0.11.0). This development branch tests Chrome 1.0.0 RC 4 and SDK 1.0.0 RC 5. Use [Actions](https://github.com/Sofwath/thaana-for-chatgpt/actions) to check the exact revision before installing.
+
+## Developer checks
+
+- Build the SDK with `python tests/build_core.py`. Run `python tests/check_core.py` with TypeScript available. This installs a packed consumer, tests API contracts and checks the catalog command on clean, stale, missing and malformed inputs.
+- Build the handbook with `python tests/build_site.py` and run `node tests/site.cjs` with the tests dependencies available. The suite covers interactive examples, label review and nested JSON checks.
+- Run `npm test --prefix tests` after installing the test dependencies. The Fili worker tests cover recovery after a missing model, simultaneous Smart and Fast requests and reuse of the local model.
+- Use [the complete workflow](.github/workflows/ci.yml) for Chromium, local speech, OCR, Python, native adapters and the Mac companion. These checks do not certify real-world recognition accuracy.
+
+## Extension checks
 
 See the Extension checks run for the exact commit and results. The browser gate fails on skipped tests and incomplete runs.
 
@@ -18,9 +29,9 @@ The fixed corpus has 5,260 held-out sequences and 33,874 positions. One previous
 
 Chromium checks cover typing in the 1255 × 788 layout, a moving bottom composer, a 390 px viewport, in-page demo mode and plain form placeholder restoration. Verify the live page separately before recording.
 
-0.8.0 adds upgrade and opt-in tests, checks studio prompts, and measures the prediction strip against the composer during typing and page transforms. Live site appearance still requires an on-device check.
+The suite includes upgrade and opt-in tests, checks studio prompts, and measures the prediction strip against the composer during typing and page transforms. Live site appearance still requires an on-device check.
 
-## 0.8.0 media checks
+## Media checks
 
 The browser suite tests subtitle import, round trip, invalid cues, draft protection, no connection on file selection, and a mocked companion request. The companion unit suite tests PPTX, authorization, limits, a vision stub and speaker alignment. Validate Chrome permission prompts, local voice availability and real inference on supported hardware before release.
 

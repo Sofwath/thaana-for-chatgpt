@@ -2,9 +2,7 @@
 
 Build Dhivehi search, typing, spelling review and text conversion into a website, Node service or editor. The JavaScript SDK has zero runtime package dependencies. The [Chrome extension](https://github.com/Sofwath/thaana-for-chatgpt/tree/qa/thaana-toolkit-1.0) is a separate application.
 
-[Localization, input, React and WebAssembly](INTEGRATIONS.md)
-
-[API reference](API.md) · [Integration recipes](RECIPES.md) · [Data and limitations](DATA.md) · [Examples](examples/)
+[Localization, JSON checks, React and WebAssembly](INTEGRATIONS.md) · [API reference](API.md) · [Integration recipes](RECIPES.md) · [Data and limitations](DATA.md) · [Examples](examples/)
 
 ## Try it without installing anything
 
