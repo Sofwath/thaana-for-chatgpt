@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Thaana Core · Playground</title>
+<style>
+body{margin:6vh auto;padding:0 20px;max-width:850px;font:16px/1.6 system-ui;background:#eff5f3;color:#153d37}
+header{display:flex;align-items:center;justify-content:space-between}h1{font-size:clamp(28px,5vw,46px);letter-spacing:-1.5px}
+textarea,output,pre{display:block;width:100%;box-sizing:border-box;background:white;padding:20px;border:1px solid #b4c8c0;border-radius:14px;font:24px/2 system-ui;margin:8px 0 18px;min-height:98px;overflow-wrap:anywhere;white-space:pre-wrap}
+button{cursor:pointer;padding:10px 13px;border-radius:20px;background:#fff;color:#123c33;border:1px solid #98afa8;font:inherit;margin:0 6px 7px 0}
+button[aria-pressed=true]{background:#124f41;color:white}
+pre{font:14px/1.6 monospace;background:#113733;color:#c1efde}small{color:#45685e}
+</style>
+<header><h1>Thaana Core</h1><small>1.0 RC · Local playground</small></header>
+<p>Choose a function to load an example. Edit the input to try your own words.</p>
+<nav id="buttons"></nav><p><label for="input">Input</label></p>
+<textarea id="input" dir="auto" spellcheck="false" maxlength="2000"></textarea>
+<strong id="label">Result</strong><output dir="auto" for="input" id="result"></output>
+<pre id="code"></pre><small id="hint"></small>
+<script type="module" src="./browser.mjs"></script></html>

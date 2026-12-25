@@ -1,0 +1,56 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+import {createRequire} from 'node:module';
+const require=createRequire(import.meta.url);
+const prior=new Set(Object.keys(globalThis));
+const esm=await import('thaana-core'),t=esm.default,cjs=require('thaana-core');
+const web=await import('thaana-core/browser'),u=await import('thaana-core/unicode');
+const args={
+  normalizeDigits:['١۲3'],searchKey:['ދިވެހި ٢٠٢٦'],hasThaana:['ތާނަ'],stripFili:['ދިވެހި'],
+  direction:['23 ދިވެހި'],isolate:['ދިވެހި'],tokenize:['abcދިވެހި123 📌'],graphemes:['ދިވެހި'],
+  validate:['ިދިި'],applyEdits:['ދިވހި',[{raw:'ދިވހި',start:0,end:5,fix:'ދިވެހި'}]],
+  detectScript:['ދިވެހި Zoom'],spellcheck:['ދިވހި'],toLatin:['ދިވެހި'],transliterate:['dhivehi raajje'],
+  keyboardText:['divehi'],mapKey:['d'],toDives:['ތާނަ'],fromDives:['𑤛𑤰𑤟'],numberToWords:[1250],
+  amountToWords:['MVR 500.25'],suggest:['ދިވެ'],nextWords:['ދިވެހި ރާއްޖޭގެ'],preview:['dhivehi'],
+  normalizeSpeech:['ގަޑި 12'],splitSpeech:['ދިވެހި ރާއްޖެ',8],searchPlaces:['ވދ'],
+  parseCaptions:['1\n00:00:01,000 --> 00:00:02,000\nތާނަ'],formatCaptions:[[{start:1,end:100,text:'ތާނަ'}],'srt'],
+  restoreFili:['ދވހ ރއޖ'],predictMarks:['ދވހ ރއޖ'],candidates:['ދިވހި'],known:['ދިވެހި'],reviewFili:['ދިވހި']
+};
+assert.deepEqual(Object.keys(t).sort(),[...Object.keys(args),'create','glossary'].sort());
+const bytes=fs.readFileSync(require.resolve('thaana-core/fili/model.json.gz'));
+const fetch0=globalThis.fetch;
+let full;
+try{
+  globalThis.fetch=async()=>new Response(bytes);
+  full=await web.loadFili('test');
+  globalThis.fetch=async()=>new Response('',{status:404});
+  await assert.rejects(web.loadFili('missing'),/404/);
+}finally{globalThis.fetch=fetch0;}
+const docs=fs.readFileSync('node_modules/thaana-core/API.md','utf8');
+for(const key of Object.keys(t)){
+  assert.ok(docs.includes('`'+key+'('),key);
+  assert.equal(typeof esm[key],'function',key);
+  assert.equal(typeof full[key],'function',key);
+  assert.equal(typeof cjs[key],'function',key);
+  if(key in args)assert.deepEqual(esm[key](...args[key]),full[key](...args[key]),key);
+}
+assert.equal(t.glossary()('Welcome','dv'),'މަރުޙަބާ');
+assert.equal(t.restoreFili('ދވހ ރއޖ'),'ދިވެހި ރާއްޖެ');
+assert.equal(t.nextWords('ދިވެހި ރާއްޖޭގެ')[0],'ގައުމީ');
+assert.equal(t.searchKey(...args.searchKey),'ދވހ 2026');
+assert.deepEqual(t.graphemes('ދިވެހި'),['ދި','ވެ','ހި']);
+assert.deepEqual(t.tokenize(...args.tokenize).map(x=>x.type),['word','thaana','number','space','symbol']);
+assert.equal(t.validate('ިދިި').length,2);
+assert.equal(t.normalizeDigits('١۲3'),'123');
+assert.throws(()=>t.applyEdits('📌',[{raw:'📌'[0],start:0,end:1,fix:''}]),RangeError);
+assert.throws(()=>t.applyEdits('x',args.applyEdits[1]),RangeError);
+assert.throws(()=>t.splitSpeech('ދިވެހި',0),RangeError);
+assert.throws(()=>t.formatCaptions([],'txt'));
+for(const key of Object.keys(u.default))assert.deepEqual(u[key](...args[key]),t[key](...args[key]));
+assert.deepEqual(Object.keys(globalThis).filter(k=>!prior.has(k)),[]);
+const isolated=vm.createContext({});
+vm.runInContext(fs.readFileSync('node_modules/thaana-core/thaana.js','utf8'),isolated);
+assert.deepEqual(Object.keys(isolated),['Thaana']);
+assert.equal(isolated.Thaana.toLatin('ދިވެހި'),'dhivehi');
+console.log('35 API contracts, Unicode subset, documentation, ESM, CommonJS and classic isolation passed');

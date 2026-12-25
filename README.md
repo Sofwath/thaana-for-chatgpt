@@ -1,4 +1,27 @@
-# Thaana Toolkit for ChatGPT · 1.0.0 RC 1
+# Thaana · Dhivehi tools for developers
+
+**[SDK quick start](core/README.md) · [All 35 functions](core/API.md) · [Integration recipes](core/RECIPES.md) · [Data and limitations](core/DATA.md) · [Examples](core/examples/)**
+
+Build a Dhivehi search field, review missing fili or add Smart Latin to your editor. The SDK runs locally in Node, a browser or a worker. The extension is the companion app for Chrome. The development branch contains SDK RC 2 and Chrome RC 1. No npm registry install or new stable release is implied.
+
+```sh
+python3 tests/build_core.py
+unzip -o Thaana-Core-1.0.0-rc2.zip
+node thaana-core/cli.cjs fili 'ދވހ ރއޖ'
+```
+
+Expected output is **ދިވެހި ރާއްޖެ**. For a browser demo run `python3 -m http.server 8080 --bind 127.0.0.1 --directory thaana-core` and visit [the local playground](http://127.0.0.1:8080/examples/browser.html).
+
+After installing the local package per the quick start, try the Unicode helpers without loading the dictionaries.
+
+```js
+import {searchKey, graphemes} from 'thaana-core/unicode';
+console.log(searchKey('ދިވެހި ٢٠٢٦'));  // ދވހ 2026
+console.log(graphemes('ދިވެހި'));        // ['ދި', 'ވެ', 'ހި']
+```
+
+## Chrome extension · 1.0.0 RC 1
+
 
 This branch is a test build. [Stable v0.11.0](https://github.com/Sofwath/thaana-for-chatgpt/releases/tag/v0.11.0) stays available. To test separately, use a fresh Chrome profile. Unzip the RC and load the inner **thaana-for-chatgpt** folder containing manifest.json from chrome://extensions in Developer mode. Keep one copy active per profile.
 
