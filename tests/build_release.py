@@ -8,7 +8,7 @@ root = Path(__file__).resolve().parents[1]
 manifest = json.loads((root / 'manifest.json').read_text())
 if manifest['version'] != '1.0.0':
     sys.exit('Expected version 1.0.0')
-paths = """LICENSE SMART_LATIN.md smart/CMU-LICENSE.txt smart/latin.js smart/index.js fili/service.js fili/engine.js fili/NOTICE.md fili/model.json.gz background.js content.css content.js corpus.js data.js export.js guide.html inline.js keyboard.js
+paths = """LICENSE CHROME.md docs/showcase.jpg SMART_LATIN.md smart/CMU-LICENSE.txt smart/latin.js smart/index.js fili/service.js fili/engine.js fili/NOTICE.md fili/model.json.gz background.js content.css content.js corpus.js data.js export.js guide.html inline.js keyboard.js
 language.js media.js manifest.json options.html options.js popup.html popup.js reply-language.js
 settings.js studio.css studio.html studio.js ui.css fonts/LICENSE.txt
 fonts/NotoSansThaana-Regular.ttf README.md THIRD_PARTY_NOTICES.md""".split()
