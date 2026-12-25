@@ -8,15 +8,16 @@
     return pad(Math.floor(ms/3600000))+':'+pad(Math.floor(ms/60000)%60)+':'+pad(Math.floor(ms/1000)%60)+'.'+String(ms%1000).padStart(3,'0');
   };
   function millis(value){
-    const m=/^(?:(\d{2,3}):)?([0-5]\d):([0-5]\d)[.,](\d{3})$/.exec(value);
+    const m=/^(?:(\d{1,3}):)?([0-5]\d):([0-5]\d)[.,](\d{3})$/.exec(value);
     if(!m)throw Error();
     return ((Number(m[1]||0)*60+Number(m[2]))*60+Number(m[3]))*1000+Number(m[4]);
   }
   function parse(raw){
-    return raw.replace(/^\uFEFF/,'').replace(/\r\n?/g,'\n').replace(/^WEBVTT[^\n]*\n/,'').trim().split(/\n[ \t]*\n+/).map(block=>{
+    return raw.replace(/^\uFEFF/,'').replace(/\r\n?/g,'\n').replace(/^WEBVTT[^\n]*\n/,'').trim().split(/\n[ \t]*\n+/)
+      .filter(block=>!/^(?:NOTE|STYLE|REGION)(?:[ \t\n]|$)/.test(block)).map(block=>{
       const lines=block.split('\n');
       if(!lines[0].includes('-->'))lines.shift();
-      const range=/^(\S+)\s+-->\s+(\S+)\s*$/.exec(lines.shift());
+      const range=/^(\S+)\s+-->\s+(\S+)(?:[ \t]+\S.*)?[ \t]*$/.exec(lines.shift());
       if(!range)throw Error();
       const start=millis(range[1]),end=millis(range[2]),text=lines.join('\n').trim();
       if(start>=end||!text)throw Error();
@@ -309,5 +310,40 @@
     $('mediaRun').onclick=()=>run(false);
     return render;
   }
-  globalThis.ThaanaMedia={attach,parse,format};
+  // Split 16 kHz samples into pieces for recognition. A piece ends at the quietest
+  // point in its last two seconds. When there is no pause the next piece starts one
+  // second early, and `from` and `to` say which part of each piece to keep, so a word
+  // at the join is read whole by one piece and is never cut or counted twice.
+  function chunks(samples,limit=160000){
+    const out=[];
+    for(let start=0,from=0;start<samples.length;){
+      let end=Math.min(start+limit,samples.length),to=end,next=end;
+      if(end<samples.length){
+        let lowest=Infinity,total=0,count=0,at=end;
+        for(let i=end-32000;i<=end-1600;i+=800){
+          let power=0;
+          for(let j=i;j<i+1600;j++)power+=samples[j]**2;
+          total+=power;count++;
+          if(power<lowest){lowest=power;at=i+800;}
+        }
+        if(lowest<total/count*.05)end=to=next=at;
+        else{next=end-16000;to=end-8000;}
+      }
+      out.push({start,end,from,to});
+      from=to;start=next;
+    }
+    return out;
+  }
+  // Words with times in seconds become cues of at most seven words or five seconds.
+  // A pause of more than 0.8 seconds starts a new cue.
+  function cues(words){
+    const rows=[];
+    for(const w of words){
+      const start=Math.round(w.start*1000),end=Math.max(start+1,Math.round(w.end*1000)),row=rows.at(-1);
+      if(row&&row.count<7&&end-row.start<=5000&&start-row.end<=800){row.text+=' '+w.text;row.end=Math.max(row.end,end);row.count++;}
+      else rows.push({start:row?Math.max(start,row.end):start,end:0,text:w.text,count:1}),rows.at(-1).end=Math.max(end,rows.at(-1).start+1);
+    }
+    return rows.map(({start,end,text})=>({start,end,text}));
+  }
+  globalThis.ThaanaMedia={attach,parse,format,chunks,cues};
 })();

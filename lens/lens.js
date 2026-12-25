@@ -258,13 +258,19 @@
         corePath:local('tesseract-core-lstm.wasm.js'),langPath:local('').slice(0,-1),workerBlobURL:false,cacheMethod:'none'});
       if(id!==revision)return;
       worker=task;
-      const pages=await scanPDF(file,task,(i,n)=>{if(id===revision)status('Scanning page '+i+' of '+n);},()=>id!==revision,true,['ara','div'].includes($('lang').value));
+      let pages,stopped='';
+      try{
+        pages=await scanPDF(file,task,(i,n)=>{if(id===revision)status('Scanning page '+i+' of '+n);},()=>id!==revision,true,['ara','div'].includes($('lang').value));
+      }catch(e){
+        if(!e.pages?.length)throw e;
+        pages=e.pages;stopped='Stopped before page '+e.stoppedAt+' of '+e.total+' at 30,000 characters. Split the PDF for the rest. ';
+      }
       if(id!==revision)return;
       worker=null;reset();setReport(pages);
       source.value=output.value=pages.map(p=>p.text).join('\n\n');
       table=pages.map(p=>p.tables[0]?.rows.map(r=>r.join('\t')).join('\n')||p.tsv).join('\n\n');
       $('table').disabled=!table.trim();
-      status('PDF scanned locally. Check each page before using the text.');
+      status(stopped+'PDF scanned locally. Check each page before using the text.');
     }catch(e){if(id===revision)status('PDF scan failed. '+String(e.message).slice(0,120));}
     finally{task?.terminate();if(id===revision){worker=null;$('scan').disabled=!ready;}}
   };

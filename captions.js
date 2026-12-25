@@ -33,7 +33,7 @@
     }
     return mono;
   }
-  async function caption(j,samples,start,end){
+  async function caption(j,samples,start,end,span){
     if(job!==j||samples.length<4000)return;
     const w=j.worker??=new Worker('voice/recognize.js');
     const data=await new Promise((resolve,reject)=>{
@@ -45,11 +45,17 @@
     clearTimeout(j.timeout);
     if(job!==j)return;
     if(data.error==='model')throw Error('Could not run the local model.');
-    if(data.text){
-      j.rows.push({start,end,text:data.text});
-      box.value=ThaanaMedia.format(j.rows,'srt');
-      box.scrollTop=box.scrollHeight;
-    }
+    if(!data.text)return;
+    // Keep the words whose middle falls in this piece's own span, then cue by word time.
+    const words=(data.words||[]).map(w=>({text:w.text,start:w.start+start/1000,end:w.end+start/1000}))
+      .filter(w=>!span||(w.start+w.end)/2>=span[0]&&(w.start+w.end)/2<span[1]);
+    if(data.words?.length){
+      j.words=(j.words||[]).concat(words);
+      j.rows=ThaanaMedia.cues(j.words);
+    }else j.rows.push({start,end,text:data.text});
+    if(!j.rows.length)return;
+    box.value=ThaanaMedia.format(j.rows,'srt');
+    box.scrollTop=box.scrollHeight;
   }
   const complete=j=>finish(j,j.rows.length?'Review the words and cue boundaries before export.':'No speech recognized.');
   $('file').onchange=async e=>{
@@ -58,10 +64,10 @@
     const j=begin();if(!j)return;
     try{
       const audio=await decode(f);
-      for(let i=0;i<audio.length&&job===j;i+=160000){
-        note('Transcribing '+Math.floor(i/16000)+' of '+Math.ceil(audio.length/16000)+' seconds…');
-        const part=audio.slice(i,i+160000);
-        await caption(j,part,i/16,Math.round((i+part.length)/16));
+      for(const {start,end,from,to} of ThaanaMedia.chunks(audio)){
+        if(job!==j)break;
+        note('Transcribing '+Math.floor(start/16000)+' of '+Math.ceil(audio.length/16000)+' seconds…');
+        await caption(j,audio.slice(start,end),start/16,Math.round(end/16),[from/16000,to/16000]);
       }
       complete(j);
     }catch(e){finish(j,e.message);}

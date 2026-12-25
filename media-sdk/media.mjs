@@ -1,20 +1,32 @@
 const asset=name=>new URL(name,import.meta.url).href;
+// One worker per engine stays open while it is in use, so the model loads once. It is
+// closed after 30 seconds without a request, and at once after a failure or timeout.
+// Requests to one engine run one at a time.
+const engines=new Map();
 function request(file,message,progress){
-  return new Promise((resolve,reject)=>{
-    const worker=new Worker(asset('voice/'+file));
-    const timer=setTimeout(()=>end(new Error('timeout')),180000);
-    function end(error,data){
+  const slot=engines.get(file)??{queue:Promise.resolve(),worker:null,idle:0};
+  engines.set(file,slot);
+  const run=()=>new Promise((resolve,reject)=>{
+    clearTimeout(slot.idle);
+    const worker=slot.worker??=new Worker(asset('voice/'+file));
+    const close=()=>{worker.terminate();if(slot.worker===worker)slot.worker=null;};
+    const timer=setTimeout(()=>end(new Error('timeout'),null,true),180000);
+    function end(error,data,broken){
       clearTimeout(timer);
-      worker.terminate();
+      worker.onmessage=worker.onerror=null;
+      if(broken)close();else slot.idle=setTimeout(close,30000);
       if(error)reject(error);else resolve(data);
     }
-    worker.onerror=()=>end(new Error('worker'));
+    worker.onerror=()=>end(new Error('worker'),null,true);
     worker.onmessage=({data})=>{
       if(data.percent!==undefined){progress?.(data.percent);return;}
       end(data.error?new Error(data.error):null,data);
     };
     worker.postMessage(message);
   });
+  const result=slot.queue.then(run,run);
+  slot.queue=result.catch(()=>{});
+  return result;
 }
 export async function transcribe(samples){
   return (await transcribeTimed(samples)).text;
@@ -27,9 +39,26 @@ export async function transcribeTimed(samples){
 export async function voiceStatus(){return (await request('engine.js',{action:'status'})).installed;}
 export async function installVoice(progress){await request('engine.js',{action:'install'},progress);}
 export async function removeVoice(){await request('engine.js',{action:'remove'});}
+// The voice reads Thaana letters and marks only, at most 160 in one pass. Longer text
+// is spoken in pieces cut at spaces and joined into one recording.
 export async function speak(text){
   if(typeof text!=='string'||!text.trim()||text.length>400)throw new RangeError('Expected 1 to 400 characters');
-  return (await request('engine.js',{action:'speak',text})).pcm;
+  if(!/[\u0780-\u07a5]/u.test(text))throw new RangeError('Expected Thaana text. Spell out numbers and other scripts first');
+  const parts=[];
+  let rest=text.trim();
+  while(rest.length>150){
+    let at=rest.lastIndexOf(' ',150);
+    if(at<50){at=150;while(at>1&&/[\u07a6-\u07b0]/u.test(rest[at]))at--;}
+    parts.push(rest.slice(0,at));rest=rest.slice(at).trim();
+  }
+  parts.push(rest);
+  const audio=[];
+  for(const part of parts)if(/[\u0780-\u07a5]/u.test(part))audio.push((await request('engine.js',{action:'speak',text:part})).pcm);
+  if(audio.length===1)return audio[0];
+  const pcm=new Int16Array(audio.reduce((n,a)=>n+a.length,0));
+  let at=0;
+  for(const a of audio){pcm.set(a,at);at+=a.length;}
+  return pcm;
 }
 async function openOCR(language){
   if(!['div','eng','div+eng','eng+div','ara','tam','sin','dvhand'].includes(language))throw new RangeError('Unsupported OCR language');
@@ -75,21 +104,29 @@ export async function transcribeTracks(tracks){
     if(typeof speaker!=='string'||!speaker.trim()||names.has(speaker))throw new TypeError('Use distinct track labels');
     names.add(speaker);
     if(!(samples instanceof Float32Array)||!samples.length)throw new TypeError('Expected mono Float32Array');
-    for(let start=0;start<samples.length;){
-      let end=Math.min(start+320000,samples.length);
+    // A piece ends at a pause in its last two seconds. With no pause the next piece
+    // starts one second early and each keeps the words on its own side of the join.
+    for(let start=0,from=0;start<samples.length;){
+      let end=Math.min(start+320000,samples.length),to=end,next=end;
       if(end<samples.length){
-        let lowest=Infinity;const limit=end;
-        for(let i=end-32000;i<=limit-1600;i+=800){
+        let lowest=Infinity,total=0,count=0,at=end;
+        for(let i=end-32000;i<=end-1600;i+=800){
           let power=0;
           for(let j=i;j<i+1600;j++)power+=samples[j]**2;
-          if(power<lowest){lowest=power;end=i+800;}
+          total+=power;count++;
+          if(power<lowest){lowest=power;at=i+800;}
         }
+        if(lowest<total/count*.05)end=to=next=at;
+        else{next=end-16000;to=end-8000;}
       }
       try{
         const result=await transcribeTimed(samples.slice(start,end));
-        for(const w of result.words)words.push({speaker,text:w.text,start:w.start+start/16000,end:w.end+start/16000});
+        for(const w of result.words){
+          const word={speaker,text:w.text,start:w.start+start/16000,end:w.end+start/16000},mid=(word.start+word.end)/2;
+          if(mid>=from/16000&&mid<to/16000)words.push(word);
+        }
       }catch(e){if(e.message!=='quiet')throw e;}
-      start=end;
+      from=to;start=next;
     }
   }
   return words.sort((a,b)=>a.start-b.start);

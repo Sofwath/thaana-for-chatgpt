@@ -356,13 +356,18 @@ async def api(task:str,request:Request):
     if not available[task]:
         raise HTTPException(503,'Model not configured')
     size=request.headers.get('content-length','')
-    if not size.isdecimal() or not 0<int(size)<= (65536 if task in ('video','slides','tts') else LIMIT):
+    cap=65536 if task in ('video','slides','tts') else LIMIT
+    if not size.isdecimal() or not 0<int(size)<=cap or 'transfer-encoding' in request.headers:
         raise HTTPException(413,'Invalid file size')
     if not lock.acquire(False):
         raise HTTPException(409,'Busy')
     try:
-        data=await request.body()
-        result=await run_in_threadpool(process,task,data)
+        # Count what arrives. The declared length alone is not a limit.
+        data=bytearray()
+        async for part in request.stream():
+            data+=part
+            if len(data)>cap:raise HTTPException(413,'Invalid file size')
+        result=await run_in_threadpool(process,task,bytes(data))
         usage[user,task]+=1
         return result
     except HTTPException:

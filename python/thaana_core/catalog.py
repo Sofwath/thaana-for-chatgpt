@@ -86,8 +86,12 @@ def read(path):
         if root.get('version')!='1.2':raise ValueError('Expected XLIFF 1.2')
         for unit in root.findall('.//{*}trans-unit'):
             field=unit.find('{*}target')
-            if field is None:field=unit.find('{*}source')
-            if field is None or len(field):raise ValueError('Expected plain translation')
+            # A unit with no target, or one still marked for translation, has no translation.
+            if field is None or field.get('state') in ('new','needs-translation'):
+                if unit.find('{*}source') is None:raise ValueError('Expected plain translation')
+                put(d,unit.get('id'),'')
+                continue
+            if len(field):raise ValueError('Expected plain translation')
             put(d,unit.get('id'),field.text or '')
     elif p.suffix=='.xml':
         root=ET.fromstring(src)

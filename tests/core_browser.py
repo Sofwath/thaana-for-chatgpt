@@ -7,7 +7,7 @@ from urllib.parse import urlsplit
 import gzip
 with TemporaryDirectory() as tmp,sync_playwright() as pw:
     with ZipFile("Thaana-Core-1.0.0-rc6.zip") as z:z.extractall(tmp)
-    root=Path(tmp)/'thaana-core'
+    root=(Path(tmp)/'thaana-core').resolve()
     browser=pw.chromium.launch(executable_path=pw.chromium.executable_path)
     page=browser.new_page()
     errors=[]

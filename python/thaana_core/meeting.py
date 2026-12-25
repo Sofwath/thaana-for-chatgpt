@@ -36,7 +36,7 @@ def transcribe(path,voice):
     options=ort.SessionOptions()
     options.intra_op_num_threads=2
     session=ort.InferenceSession(str(model),sess_options=options,providers=['CPUExecutionProvider'])
-    config=json.loads(vocab.read_text())
+    config=json.loads(vocab.read_text(encoding='utf8'))
     words=[]
     start=0
     while start<len(samples):
@@ -76,7 +76,9 @@ def subtitles(rows,fmt='vtt'):
     for i,row in enumerate(rows,1):
         if fmt=='srt':out.append(str(i))
         out.append(stamp(row['start'])+' --> '+stamp(row['end']))
-        out.append(html.escape(' '.join((row['name']+' — '+row['text']).split())))
+        line=' '.join((row['name']+' — '+row['text']).split()).replace('-->','→')
+        # WebVTT reads &amp; &lt; &gt;. SubRip has no entities, so its text stays as written.
+        out.append(html.escape(line,quote=False) if fmt=='vtt' else line)
         out.append('')
     return '\n'.join(out)+'\n'
 
@@ -94,7 +96,7 @@ def main():
     words=transcribe(args.wav,args.voice)
     turns=diarize(args.wav,*args.models,args.count) if args.models else []
     labeled=assign(words,turns)
-    rows=cues(labeled,json.loads(args.names.read_text()) if args.names else {})
+    rows=cues(labeled,json.loads(args.names.read_text(encoding='utf8')) if args.names else {})
     args.output.mkdir(mode=0o700)
     (args.output/'meeting.json').write_text(json.dumps(dict(words=labeled,turns=turns,cues=rows),ensure_ascii=False,indent=2),encoding='utf8')
     for fmt in ('vtt','srt'):(args.output/('meeting.'+fmt)).write_text(subtitles(rows,fmt),encoding='utf8')

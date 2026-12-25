@@ -21,12 +21,13 @@ jobs:
       - run: npm ci --prefix tests --ignore-scripts
       - run: npm test --prefix tests
       - run: node tests/layout.mjs
+      - run: node tests/media_sdk.mjs
       - run: python tests/voice_assets.py
       - run: python tests/ocr_assets.py
       - run: python tests/script_font.py
       - run: python tests/check_package.py
       - run: python -m pip install -r companion/requirements.txt pymupdf==1.26.6
-      - run: python -m unittest companion.test_server companion.test_pdf
+      - run: python -m unittest companion.test_server companion.test_pdf tests.test_review
       - run: python -m pip install playwright
       - run: python -m playwright install chromium
       - run: python tests/build_core.py
