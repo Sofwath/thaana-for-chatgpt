@@ -25,7 +25,13 @@ jobs:
           test "$(git rev-parse HEAD)" = "$SHA"
           api="repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID"
           test "$(gh api "$api" --jq .head_sha)" = "$SHA"
-          test "$(gh api "$api/jobs" --jq '.jobs[]|select(.name=="tests")|.conclusion')" = success
+          while true; do
+            case "$(gh api "$api/jobs" --jq '.jobs[]|select(.name=="tests")|(.conclusion // .status)')" in
+              success) break ;;
+              in_progress|queued) sleep 15 ;;
+              *) exit 1 ;;
+            esac
+          done
           mkdir dist
           for name in core thaana; do
             gh run download "$RUN_ID" -n "$name-$SHA" -D "incoming/$name"
