@@ -28,3 +28,34 @@ test('Smart Latin pair previews require two resolved spellings',()=>{
   assert.equal(engine.pair('ދިވެހި','ރއޖ'),'');
   assert.equal(engine.pair('ދވހ','ކކކކކކކކކ'),'');
 });
+
+test('Fili worker shares a local load, retries failure and isolates typing modes',async()=>{
+  const vm=require('node:vm');
+  const id='fixture', sender={id,tab:{id:1},frameId:0,url:'https://chatgpt.com/'};
+  const urls=[];
+  let listener;
+  const runtime={id,getURL:path=>'chrome-extension://fixture/'+path,
+    onMessage:{addListener:fn=>{listener=fn;}}};
+  vm.runInNewContext(fs.readFileSync(require.resolve('../fili/service.js'),'utf8'),{
+    chrome:{runtime},createFili,Response,DecompressionStream,
+    fetch:async url=>{
+      urls.push(url);
+      if(urls.length===1)return new Response(null,{status:404});
+      return new Response(fs.readFileSync(__dirname+'/../fili/model.json.gz'));
+    }
+  });
+  const base={type:'FILI_PREDICT',mode:'smart',left:'',raw:'ދިވހި',right:''};
+  for(const extra of [{mode:'standard'},{raw:'abc'},{raw:'އ'.repeat(37)}])
+    assert.equal(listener({...base,...extra},sender,assert.fail),false);
+  assert.equal(listener(base,{...sender,id:'other'},assert.fail),false);
+  assert.equal(urls.length,0);
+  const ask=extra=>new Promise(resolve=>{
+    assert.equal(listener({...base,...extra},sender,resolve),true);
+  });
+  assert.equal((await ask({})).unavailable,true);
+  const results=await Promise.all([{}, {raw:'ރއޖ'}, {mode:'fast',raw:'ރއޖ'},
+    {mode:'fast',raw:'ވނ',right:'އަހަރު'}, {mode:'fast',raw:'ވނ',right:'ޖެހޭނީ'},
+    {mode:'fast',raw:'ވނ'}, {raw:'ދިވެހި'}].map(ask));
+  assert.deepEqual(results.map(x=>x.pick),['ދިވެހި',undefined,'ރާއްޖެ','ވަނަ','ވާން',undefined,undefined]);
+  assert.deepEqual(urls,Array(2).fill(runtime.getURL('fili/model.json.gz')));
+});
