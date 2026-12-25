@@ -56,6 +56,7 @@
   }
   const api=Object.freeze({...ThaanaScripts,searchPlaces,create,detectScript,spellcheck,keyboardText,toLatin:ThaanaCore.latin,
     transliterate:(text,personal={})=>SmartLatin.convert(text,personal),
-    numberToWords:value=>ThaanaSpeech.normalize(String(value)).trim()});
+    // 1e21 prints in exponent form. Reading its digits aloud would be a wrong number.
+    numberToWords:value=>typeof value==='number'&&/e/.test(String(value))?'':ThaanaSpeech.normalize(String(value)).trim()});
   globalThis.Thaana=api;
 })();

@@ -30,7 +30,7 @@ src="'use strict';\nlet restoreText,"+','.join(bindings)+';\n'+src.replace('glob
 browser=src+core('browser-loader.js')
 pkg=dict(name='thaana-core',version='1.0.0-rc.5',private=True,description='Offline Dhivehi text utilities, spelling hints, Fili and script conversion',
          engines={'node':'>=20'},main='./index.cjs',types='./index.d.ts',bin={'thaana':'./cli.cjs','thaana-extract':'./extract.cjs'},
-         license='MIT')
+         license='MIT AND CC-BY-SA-3.0 AND CC-BY-4.0 AND BSD-2-Clause')
 pkg['exports']={
   '.':{'browser':{'types':'./browser.d.mts','default':'./browser.mjs'},'import':{'types':'./index.d.mts','default':'./index.mjs'},'require':{'types':'./index.d.cts','default':'./index.cjs'}},
   './browser':{'types':'./browser.d.mts','default':'./browser.mjs'},

@@ -78,3 +78,16 @@ test('typing on a tab skips revealed passwords and other secret fields',async()=
   assert.deepEqual(sent,[]);
   w.close();
 });
+test('exponent-form numbers are not read aloud as digits',()=>{
+  assert.equal(T.numberToWords(1e21),'');
+  assert.equal(T.numberToWords(1e-7),'');
+  assert.equal(T.numberToWords(25),'ފަންސަވީސް');
+});
+test('the source-tree command line reports usage for a command it cannot run',()=>{
+  const {spawnSync}=require('node:child_process');
+  const run=(...args)=>spawnSync(process.execPath,[__dirname+'/../core/cli.cjs',...args],{encoding:'utf8'});
+  const r=run('amount','MVR 5');
+  assert.equal(r.status,2);
+  assert.match(r.stderr,/^Usage: thaana </);
+  assert.equal(run('fili','ދވހ ރއޖ').stdout.trim(),'ދިވެހި ރާއްޖެ');
+});
