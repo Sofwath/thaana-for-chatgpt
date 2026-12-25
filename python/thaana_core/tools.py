@@ -16,6 +16,8 @@ from .catalog import audit
 
 Text = Annotated[str, Field(min_length=1, max_length=8000, strict=True)]
 Word = Annotated[str, Field(min_length=1, max_length=80, strict=True)]
+# A glossary is keyed by source text, which may be as long as a catalog value.
+Glossary = Annotated[dict[Annotated[str,Field(max_length=1000)],Annotated[str,Field(max_length=1000)]],Field(max_length=250)]
 Catalog = Annotated[dict[Annotated[str,Field(max_length=100)],Annotated[str,Field(max_length=1000)]],Field(max_length=250)]
 Payload = Annotated[str, Field(min_length=4, max_length=4000000, strict=True)]
 Language = Literal['div','eng','div+eng']
@@ -208,7 +210,7 @@ def register(server,readonly,review):
         return Artifact(**media.speak(text))
 
     @tool
-    def translate_catalog(source:Catalog, glossary:Catalog|None=None) -> Translation:
+    def translate_catalog(source:Catalog, glossary:Glossary|None=None) -> Translation:
         """Draft flat UI labels by exact match. Custom source-text glossary wins. Unknown or invalid entries stay blank."""
         translated={}
         for key,text in source.items():

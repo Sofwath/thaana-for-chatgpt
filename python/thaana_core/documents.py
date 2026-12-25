@@ -8,14 +8,16 @@ from pathlib import Path
 
 def compare(before, after):
     """Return line edits with zero-based half-open ranges. Preserve fili and whitespace."""
-    left, right = before.splitlines(), after.splitlines()
-    matcher = difflib.SequenceMatcher(None, left, right, autojunk=False)
+    # Split at line feeds only, so a changed line ending or final newline is an edit.
+    left, right = before.split('\n'), after.split('\n')
+    # Without the default heuristic, a long run of one repeated line takes minutes.
+    matcher = difflib.SequenceMatcher(None, left, right)
     return [dict(kind=kind, before=[i, j], after=[a, b],
                  removed=left[i:j], added=right[a:b])
             for kind, i, j, a, b in matcher.get_opcodes() if kind != 'equal']
 
 
-def searchable(source, pages, output):
+def searchable(source, pages, output, jpeg=None):
     """Rasterize each input page before adding its matching Lens text."""
     import pymupdf as pdf
     if not isinstance(pages, list) or not 1 <= len(pages) <= 25:
@@ -24,18 +26,28 @@ def searchable(source, pages, output):
         if original.needs_pass or not original.is_pdf or len(original) != len(pages):
             raise ValueError('Select the matching unencrypted PDF')
         for index, (page, info) in enumerate(zip(original, pages), 1):
-            width, height = info['width'], info['height']
+            try:
+                width, height, _ = info['width'], info['height'], info['page']
+                bounds = [[line['bbox'][key] for key in ('x0','y0','x1','y1')] for line in info['lines']]
+                if not all(isinstance(line['text'], str) for line in info['lines']) or \
+                        not all(isinstance(n, (int, float)) for box in bounds for n in box):
+                    raise TypeError
+            except (KeyError, TypeError, IndexError):
+                raise ValueError('Check page data: width, height, lines with text and bbox') from None
             if (info['page'] != index or info.get('area') or
                     not all(type(n) is int and 0 < n <= 2600 for n in (width, height)) or
                     abs((width / height) / (page.rect.width / page.rect.height) - 1) > .02):
                 raise ValueError('Check page order, dimensions and cropping')
             target = result.new_page(width=width, height=height)
             pixels = page.get_pixmap(matrix=pdf.Matrix(width/page.rect.width, height/page.rect.height))
-            target.insert_image(target.rect, pixmap=pixels, keep_proportion=False)
+            if jpeg:target.insert_image(target.rect, stream=pixels.tobytes('jpeg', jpg_quality=jpeg), keep_proportion=False)
+            else:target.insert_image(target.rect, pixmap=pixels, keep_proportion=False)
+            # A page with no lines, such as a blank side of a scan, stays an image.
             lines = info['lines']
             order = info.get('order', list(range(len(lines))))
-            if not lines or sorted(order) != list(range(len(lines))):
-                raise ValueError('Missing OCR lines or invalid reading order')
+            if (not isinstance(lines, list) or not isinstance(order, list) or
+                    not all(type(i) is int for i in order) or sorted(order) != list(range(len(lines)))):
+                raise ValueError('Invalid OCR lines or reading order')
             for i in order:
                 line = lines[i]
                 x, y, r, b = (line['bbox'][key] for key in ('x0','y0','x1','y1'))
@@ -65,10 +77,11 @@ def main():
     parser.add_argument('first',type=Path)
     parser.add_argument('second',type=Path)
     parser.add_argument('output',type=Path)
+    parser.add_argument('--jpeg',type=int,choices=range(40,96),metavar='40-95',help='store page images as JPEG at this quality')
     args = parser.parse_args()
     second = args.second.read_text(encoding='utf8')
     if args.command == 'searchable':
-        searchable(args.first,json.loads(second),args.output)
+        searchable(args.first,json.loads(second),args.output,args.jpeg)
     else:
         changes = compare(args.first.read_text(encoding='utf8'),second)
         with args.output.open('x',encoding='utf8') as handle:

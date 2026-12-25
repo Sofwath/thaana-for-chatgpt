@@ -96,3 +96,20 @@ assert.deepEqual(inspectCatalog(special,{}).issues,[{path:'/__proto__/x~1y~0z',k
 for(const invalid of [[],null,3,{key:[]},{a:{b:false}},'string'])assert.throws(()=>inspectCatalog(invalid,{}),TypeError);
 assert.deepEqual(inspectCatalog({a:'{x} %1$s'},{a:'%1$s {x}'}).issues,[]);
 assert.equal(inspectCatalog({a:'${x}'},{a:'{x}'}).issues[0].kind,'placeholders');
+// Format, printf and ICU arguments are compared; a price is not an argument.
+const kinds=(s,t)=>inspectCatalog({k:s},{k:t}).issues.map(i=>i.kind).join();
+for(const s of ['%ld files','%(name)s left','{} left','{0:.2f} MVR','%lu bytes']){
+  assert.equal(kinds(s,'ފައިލް'),'placeholders',s);
+  assert.equal(kinds(s,'ފައިލް '+s.split(' ')[0]),'',s);
+}
+assert.equal(kinds('Costs $5 today','އަގަކީ 5 ޑޮލަރު'),'');
+assert.equal(kinds('{count, plural, one {{count} file} other {{count} files}}','{count, plural, other {{count} ފައިލް}}'),'');
+assert.equal(kinds('{count, plural, one {# file} other {# files}}','{count} ފައިލް'),'placeholders');
+// A draft that is one unbroken run, or has no spaces around an address, is reviewed in linear time.
+{
+  const {reviewDraft}=await import('thaana-core/writing');
+  const began=Date.now();
+  reviewDraft('a'.repeat(100000));reviewDraft('ދ'.repeat(30000));
+  assert.ok(Date.now()-began<2000,'reviewDraft took '+(Date.now()-began)+' ms');
+  assert.equal(reviewDraft('me a@b.mv now').issues.length,0);
+}

@@ -62,6 +62,8 @@ try:
         captions.set_input_files("#file",wav)
         expect(captions.locator("#note")).to_contain_text("Review",timeout=100000)
         assert "ދވހ" in re.sub("[ަ-ް]", "", captions.input_value("#captions"))
+        words=lambda srt:[w for l in srt.splitlines() if re.search('[ހ-ޥ]',l) for w in l.split()]
+        whole=words(captions.input_value("#captions"))
         # Exercise the streaming recorder with the same speech and a simulated share picker.
         captions.fill('#captions','')
         captions.evaluate("""async base64=>{
@@ -89,6 +91,11 @@ try:
         assert captions.evaluate('testStream.getTracks().every(t=>t.readyState==="ended")')
         live=captions.input_value('#captions')
         assert '-->' in live and re.search('[ހ-ޥ]',live),live
+        # The recording crosses one hand-over between recorders: no words may be lost or said twice there.
+        heard=words(live)
+        print('WHOLE',len(whole),'LIVE',len(heard),' '.join(heard))
+        assert abs(len(heard)-len(whole))<=2 and all(a!=b for a,b in zip(heard,heard[1:])),(whole,heard)
+        assert not re.search('[ަ-ް]{2}',live),'A word was cut at the hand-over: '+live
         print('Live caption recorder and stream cleanup passed')
         page.click('#dictDiscard')
         expect(page.locator('#source')).to_have_value('ސަލާމް '+result)

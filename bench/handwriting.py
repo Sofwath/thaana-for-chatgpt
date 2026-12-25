@@ -44,4 +44,4 @@ if __name__=='__main__':
     parser=argparse.ArgumentParser()
     parser.add_argument('manifest',type=Path)
     with parser.parse_args().manifest.open(encoding='utf8') as handle:
-        print(json.dumps(evaluate(json.loads(line) for line in handle)))
+        print(json.dumps(evaluate(json.loads(line) for line in handle if line.strip())))

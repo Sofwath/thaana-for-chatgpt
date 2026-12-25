@@ -92,8 +92,12 @@ function catalogPaths(root){
   visit(root,'',0);
   return paths;
 }
+// Template, format, printf and ICU argument forms. An ICU message may use fewer
+// plural branches in the translation, so its arguments are compared as a set.
+const form=/\{\{\s*\w+\s*\}\}|\$\{\w+\}|\{\w*(?:![rsa])?(?::[^{}]*)?\}|\{\s*\w+\s*,\s*(?:plural|select|selectordinal|number|date|time)\b|%(?:\(\w+\))?(?:\d+\$)?[-+0#]*(?:\d+|\*)?(?:\.\d+)?(?:hh|h|ll|l|L|z|j|t|q)?[sdiuoxXfFeEgGcp@]|\$[A-Za-z_]\w*/g;
 function tokens(text){
-  return JSON.stringify((text.replace(/%%/g,'').match(/\{\{\w+\}\}|\$\{\w+\}|\{\w+\}|%(?:\d+\$)?[-+0-9.]*[sdfi@]|\$\w+/g)||[]).sort());
+  const found=(text.replace(/%%/g,'').match(form)||[]).map(m=>m.replace(/\s/g,'')).sort();
+  return JSON.stringify(/\{\s*\w+\s*,\s*(?:plural|select)/.test(text)?[...new Set(found)]:found);
 }
 export function inspectCatalog(source,target,previous){
   const en=catalogPaths(source),dv=catalogPaths(target);

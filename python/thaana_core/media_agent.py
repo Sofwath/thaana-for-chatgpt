@@ -6,12 +6,12 @@ import io
 import json
 import os
 import subprocess
+import sys
 import tempfile
 import wave
 from pathlib import Path
 
 from . import call
-from .documents import searchable
 from .meeting import transcribe
 
 MODELS = {
@@ -21,6 +21,7 @@ MODELS = {
 }
 VOICE_HASH = '7807eca0f74e787687098b029910b8a3471e7976b1766a2fef0cecdb4b0772a5'
 HERE = Path(__file__).parent
+VOICE = {}  # the verified voice session, loaded once per model file
 
 
 def media_root():
@@ -110,26 +111,63 @@ def page_result(png,width,height,lang,index,single=False):
     return dict(page=index,width=width,height=height,lines=lines,**layout)
 
 
+# A few kilobytes of drawing commands can take minutes to paint, so pages are
+# painted in a child process that is stopped at a deadline.
+RENDER='''
+import sys, pymupdf
+with pymupdf.open(sys.argv[1]) as doc:
+    if doc.needs_pass or not doc.is_pdf or not 1 <= len(doc) <= 3:
+        sys.exit(3)
+    for i, page in enumerate(doc, 1):
+        scale = min(3, 2000/max(page.rect.width, page.rect.height))
+        page.get_pixmap(matrix=pymupdf.Matrix(scale, scale), alpha=False).save(sys.argv[2]+'/%d.png' % i)
+'''
+SLOW='The PDF took too long to draw. Simplify or split it.'
+
+
+def render(payload,tmp,timeout=30):
+    source=Path(tmp)/'input.pdf'
+    source.write_bytes(payload)
+    try:
+        code=subprocess.run([sys.executable,'-c',RENDER,str(source),str(tmp)],timeout=timeout,
+                            capture_output=True).returncode
+    except subprocess.TimeoutExpired:
+        raise ValueError(SLOW) from None
+    if code==3:
+        raise ValueError('Use one to three unencrypted PDF pages')
+    pages=sorted(Path(tmp).glob('*.png'),key=lambda p:int(p.stem))
+    if code or not pages:
+        raise ValueError('Could not read the PDF')
+    return source,pages
+
+
 def document(data,lang,make_pdf=False):
-    import pymupdf
+    from PIL import Image
     payload=decode(data)
     if not payload.startswith(b'%PDF-'):
         raise ValueError('Expected PDF bytes')
-    pages=[]
-    with pymupdf.open(stream=payload,filetype='pdf') as doc:
-        if doc.needs_pass or not 1<=len(doc)<=3:
-            raise ValueError('Use one to three unencrypted PDF pages')
-        for i,page in enumerate(doc,1):
-            longest=max(page.rect.width,page.rect.height)
-            scale=min(3,2000/longest)
-            pix=page.get_pixmap(matrix=pymupdf.Matrix(scale,scale),alpha=False)
-            pages.append(page_result(pix.tobytes('png'),pix.width,pix.height,lang,i))
-    if not make_pdf:
-        return dict(pages=pages)
     with tempfile.TemporaryDirectory() as tmp:
-        source,out=Path(tmp)/'input.pdf',Path(tmp)/'output.pdf'
-        source.write_bytes(payload)
-        searchable(source,pages,out)
+        source,files=render(payload,tmp)
+        pages=[]
+        for i,file in enumerate(files,1):
+            png=file.read_bytes()
+            with Image.open(io.BytesIO(png)) as shot:
+                width,height=shot.size
+            pages.append(page_result(png,width,height,lang,i))
+        if not make_pdf:
+            return dict(pages=pages)
+        # Pages go in as JPEG: three lossless pages of a scan do not fit the result limit.
+        out,spec=Path(tmp)/'output.pdf',Path(tmp)/'pages.json'
+        spec.write_text(json.dumps(pages),encoding='utf8')
+        try:
+            done=subprocess.run([sys.executable,'-m','thaana_core.documents','searchable',str(source),str(spec),
+                                 str(out),'--jpeg','80'],timeout=60,capture_output=True,
+                                env={**os.environ,'PYTHONPATH':os.pathsep.join(
+                                    [str(HERE.parent),*filter(None,[os.getenv('PYTHONPATH')])])})
+        except subprocess.TimeoutExpired:
+            raise ValueError(SLOW) from None
+        if done.returncode or not out.is_file():
+            raise ValueError('Could not build the searchable PDF')
         return artifact(out.read_bytes(),'application/pdf')
 
 
@@ -147,15 +185,21 @@ def speak(text):
     if not os.getenv('THAANA_TTS_MODEL'):
         raise ValueError('Configure THAANA_TTS_MODEL for noncommercial speech')
     model=Path(os.environ['THAANA_TTS_MODEL'])
-    if model.stat().st_size!=114247128 or hashlib.sha256(model.read_bytes()).hexdigest()!=VOICE_HASH:
-        raise ValueError('Unexpected voice model revision')
+    # No path in the message: the client must not learn the operator's folders.
+    if not model.is_file():
+        raise ValueError('THAANA_TTS_MODEL does not point to a file')
+    stamp=(str(model),model.stat().st_size,model.stat().st_mtime_ns)
+    if VOICE.get('stamp')!=stamp:
+        if stamp[1]!=114247128 or hashlib.sha256(model.read_bytes()).hexdigest()!=VOICE_HASH:
+            raise ValueError('Unexpected voice model revision')
+        options=ort.SessionOptions()
+        options.intra_op_num_threads=2
+        VOICE.update(stamp=stamp,session=ort.InferenceSession(str(model),sess_options=options,providers=['CPUExecutionProvider']))
+    session=VOICE['session']
     vocab=json.loads((HERE/'vocab.json').read_text())
     normalized=call('normalizeSpeech',text)
     if not any('ހ'<=c<='ޥ' for c in normalized):
         raise ValueError('Supply speakable Thaana text')
-    options=ort.SessionOptions()
-    options.intra_op_num_threads=2
-    session=ort.InferenceSession(str(model),sess_options=options,providers=['CPUExecutionProvider'])
     output=io.BytesIO()
     with wave.open(output,'wb') as audio:
         audio.setparams((1,2,16000,0,'NONE',''))

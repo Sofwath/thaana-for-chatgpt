@@ -3,7 +3,8 @@
   const $=id=>document.getElementById(id),box=$('captions'),note=text=>$('note').textContent=text;
   let job;
   function release(j){
-    clearTimeout(j.timer);
+    j.timers?.forEach(clearTimeout);
+    j.live?.forEach(r=>{r.onstop=null;if(r.state==='recording')r.stop();});
     j.stream?.getTracks().forEach(t=>t.stop());
     j.worker?.terminate();
     clearTimeout(j.timeout);
@@ -72,35 +73,46 @@
       complete(j);
     }catch(e){finish(j,e.message);}
   };
+  // Each recorder overlaps the next by one second, so no audio falls between two
+  // pieces. A word heard in both is kept by the piece whose span holds its middle.
   function record(j,start){
     const chunks=[],r=j.recorder=new MediaRecorder(new MediaStream(j.stream.getAudioTracks()));
+    const live=j.live??=new Set(),timers=j.timers??=new Set();
+    let next=null;
+    live.add(r);
     r.ondataavailable=e=>chunks.push(e.data);
     r.onerror=()=>finish(j,'Recording interrupted.');
     r.onstop=()=>{
+      live.delete(r);
       if(job!==j)return;
-      clearTimeout(j.timer);
       const end=Math.round(performance.now()-j.started);
-      const more=!j.stopping&&end<300000&&j.stream.active;
+      // A successor cut short by Stop has too little audio to read: this piece keeps its tail.
+      if(next!==null&&end-next<1000)next=null;
+      const span=[start?start/1000+.5:0,next===null?Infinity:next/1000+.5];
       if(++j.pending>4)return finish(j,'Speech recognition fell behind. Try a shorter recording.');
       j.chain=j.chain.then(async()=>{
         if(job!==j||end-start<500)return;
         const data=await decode(new Blob(chunks,{type:r.mimeType}));
-        await caption(j,data,start,end);
+        await caption(j,data,start,end,span);
       }).catch(e=>finish(j,e.message)).finally(()=>j.pending--);
-      if(more){
-        try{record(j,end);}catch{finish(j,'Recording interrupted.');}
-      }else{
-        j.stream.getTracks().forEach(t=>t.stop());
-        note('Finishing subtitles…');j.chain.then(()=>complete(j));
-      }
+      if(live.size)return;
+      j.stream.getTracks().forEach(t=>t.stop());
+      note('Finishing subtitles…');j.chain.then(()=>complete(j));
     };
-    r.start();j.timer=setTimeout(()=>{if(r.state==='recording')r.stop();},8000);
+    const later=(run,ms)=>{const t=setTimeout(()=>{timers.delete(t);if(job===j&&r.state==='recording')run();},ms);timers.add(t);};
+    r.start();
+    later(()=>{
+      const now=Math.round(performance.now()-j.started);
+      if(j.stopping||now>=300000||!j.stream.active)return r.stop();
+      try{record(j,next=now);}catch{return finish(j,'Recording interrupted.');}
+      later(()=>r.stop(),1000);
+    },8000);
   }
   function stop(){
     const j=job;if(!j)return;
-    if(j.recorder&&!j.stopping){
+    if(j.live?.size&&!j.stopping){
       j.stopping=true;
-      if(j.recorder.state==='recording')j.recorder.stop();
+      for(const r of [...j.live])if(r.state==='recording')r.stop();
       j.stream.getTracks().forEach(t=>t.stop());
     }else finish(j,'Stopped. Completed captions remain available.');
   }

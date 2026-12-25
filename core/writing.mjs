@@ -11,7 +11,8 @@ export function reviewDraft(text,{formal=false,terms={}}={}){
   }
   const issues=[],words=[];
   // Split at code and addresses so context never crosses a protected span.
-  const skip=/```[\s\S]*?(```|$)|`[^`\n]*(?:`|$)|(?:https?:\/\/|www\.)\S+|\S+@\S+|\{\{?\w+\}?\}/g;
+  // An unbroken run of 200 characters is not a word. Checking one costs time that grows with its square.
+  const skip=/```[\s\S]*?(```|$)|`[^`\n]*(?:`|$)|(?:https?:\/\/|www\.)\S+|[^\s@]{1,64}@[^\s@]{1,255}|\{\{?\w+\}?\}|\S{200,}/g;
   let pos=0;
   function review(end){
     const run=text.slice(pos,end);
