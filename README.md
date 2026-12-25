@@ -2,7 +2,15 @@
 
 Type `divehi` to get **ދިވެހި**, restore missing fili, check translations or extract text from a scanned document. Use the SDK in your own app or try the Chrome extension.
 
-**[Download stable Chrome v1.0.0](https://github.com/Sofwath/thaana-for-chatgpt/releases/download/v1.0.0/Thaana_for_ChatGPT_v1.0.0.zip)** · [Installation and controls](CHROME.md) · [Watch the demo with Dhivehi speech](https://raw.githubusercontent.com/Sofwath/thaana-for-chatgpt/main/docs/Thaana-Dhivehi-Showcase.mp4)
+**[Download stable Chrome v1.0.0](https://github.com/Sofwath/thaana-for-chatgpt/releases/download/v1.0.0/Thaana_for_ChatGPT_v1.0.0.zip)** · [Installation and controls](CHROME.md) · [Earlier demo with Dhivehi speech](https://raw.githubusercontent.com/Sofwath/thaana-for-chatgpt/main/docs/Thaana-Dhivehi-Showcase.mp4)
+
+## Watch the v1 demo
+
+[![Play the Thaana v1 demo showing Latin input and Thaana output](docs/Thaana-v1-demo.png)](https://raw.githubusercontent.com/Sofwath/thaana-for-chatgpt/main/docs/Thaana-v1-demo.mp4)
+
+[Watch the captioned MP4](https://raw.githubusercontent.com/Sofwath/thaana-for-chatgpt/main/docs/Thaana-v1-demo.mp4) · 35 seconds · 1080p · No audio
+
+See how to type `dhivehi raajje`, restore missing fili in `ދވހ ރއޖ`, and fix a mismatched translation placeholder. To follow along, open `Thaana-Handbook-v1.0.0.html` from the Agent Kit.
 
 ## Choose a v1.0.0 download
 
