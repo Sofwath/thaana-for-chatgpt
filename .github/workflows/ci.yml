@@ -36,6 +36,17 @@ jobs:
       - run: PATH="$RUNNER_TEMP/ts/node_modules/.bin:$PATH" python tests/check_core.py
       - run: PATH="$RUNNER_TEMP/ts/node_modules/.bin:$PATH" python tests/bindings.py "$RUNNER_TEMP/ts"
       - run: python -m pip install setuptools wheel Babel==2.17.0 && python tests/build_python.py
+      - name: Test installed agent tools over stdio
+        run: |
+          python -m venv "$RUNNER_TEMP/agent"
+          "$RUNNER_TEMP/agent/bin/python" -m pip install thaana_core-*.whl mcp==1.30.0
+          "$RUNNER_TEMP/agent/bin/python" tests/agent_smoke.py
+          "$RUNNER_TEMP/agent/bin/thaana-mcp" --schema > build/thaana-tools.json
+      - name: Check the local catalog action
+        uses: ./
+        with:
+          source: tests/messages.json
+          target: tests/messages.json
       - run: python tests/core_browser.py
       - run: python tests/anywhere.py
       - name: Require every Chromium test to pass
@@ -67,15 +78,16 @@ jobs:
         with:
           name: core-${{ github.sha }}
           path: |
-            Thaana-Core-1.0.0-rc5.zip
-            build/Thaana-Handbook-RC5.html
-            Thaana-Media-1.0.0-rc5.zip
+            Thaana-Core-1.0.0-rc6.zip
+            build/thaana-tools.json
+            build/Thaana-Handbook-RC6.html
+            Thaana-Media-1.0.0-rc6.zip
             thaana_core-*.whl
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
           name: thaana-${{ github.sha }}
-          path: Thaana_for_ChatGPT_v1.0.0-rc4.zip
+          path: Thaana_for_ChatGPT_v1.0.0-rc5.zip
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:

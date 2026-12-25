@@ -96,3 +96,51 @@ node examples/check-catalog.mjs en.json dv.json previous-en.json
 Exit code 0 means no issues, 1 means review the JSON report and 2 means the files or arguments were invalid. Reports omit message values. Paths can still contain sensitive information. For a visual review, choose **Check JSON** in the offline handbook and save a report before editing again.
 
 Use objects with unique keys and string leaves. Empty groups contribute zero messages. Arrays, nulls, other scalar values and objects nested beyond 64 levels are rejected. Duplicate keys collapse during standard JSON parsing. The check compares simple named braces, double braces, dollar variables and common printf tokens by count. It does not parse ICU expressions or verify positional meaning, grammar or translation accuracy. Review directional controls and detached or repeated fili manually.
+
+## ICU, YAML and Flutter
+
+From the extracted thaana-core directory install the optional peers with `npm install --ignore-scripts --no-save intl-messageformat@10.7.18 yaml@2.8.2`. Run `node examples/check-messages.mjs en.yaml dv.arb`. Exit codes are 0 for a clean result, 1 for findings and 2 for invalid input. Files ending in .arb skip top-level @ metadata. Existing metadata remains untouched. Keep Flutter's own generator and analyzer checks in CI.
+
+```js
+import {compileMessage, auditICU, readYAML} from 'thaana-core/messages';
+const en = readYAML('hello: "Hello {name}"');
+const dv = {hello: 'ސަލާމް {name}'};
+console.log(auditICU(en, dv));
+console.log(compileMessage(dv.hello)({name: 'Ali'}));
+```
+
+YAML catalogs use string keys and leaves. Quote numeric-looking strings. Aliases, arrays and unsupported tags are rejected. ICU checks compare variable types, occurrence counts, branch names and plural offsets recursively. Require matching selectors even when locale rules differ. Review intentional locale-specific differences. The checker does not certify semantics, pound substitution or format styles. Use plain text output and isolate mixed-direction values in the UI.
+
+## React and Next.js
+
+In a Next.js client component put `'use client'` first, then import `useMessages` from `thaana-core/react`. Call `const t = useMessages(en, dv, 'dv-MV')` at component top level and render `<p lang="dv" dir="rtl">{t('hello', {name: 'Ali'})}</p>`. Pass serializable dictionaries across the server boundary. On the server use translator from the localize subpath directly. The hook uses flat simple templates. Use compileMessage for ICU.
+
+Call `inspectRTL(document.body)` from the localize subpath after fonts settle. It returns element references and flags for direct Thaana text with unexpected direction, physical left alignment or clipped width. Inspect at narrow widths and zoom levels. This heuristic cannot see every shadow root or rich editor.
+
+## Writing review
+
+```js
+import {reviewDraft, applyReviewed} from 'thaana-core/writing';
+const draft = 'Divehi ރަށުގެ';
+const result = reviewDraft(draft, {formal:true, terms:{Divehi:'Dhivehi'}});
+console.log(result.words, result.issues);
+// Populate from explicit reviewer selections only.
+const approved = [];
+const revised = applyReviewed(draft, approved);
+```
+
+Terms are case-insensitive single words. Review flags include mixed-script tokens, spelling, suffix spacing and selected tense, person and formal register rules. Morphology returns suffix hypotheses. Check meaning with a fluent reviewer. Edits use the unchanged draft's UTF-16 offsets. Overlapping, unresolved and mismatched edits throw. Only pass edits from the same draft revision.
+
+## GitHub Actions
+
+Use the repository's composite action after checkout with Node 24, Python 3.12 and unzip available. Pin a reviewed commit SHA in your workflow. The action uses plain JSON checks, no network installation, and writes temporary build files. Never put confidential information in catalog keys.
+
+```yaml
+- uses: Sofwath/thaana-for-chatgpt@REPLACE_WITH_REVIEWED_COMMIT_SHA
+  with:
+    source: locales/en.json
+    target: locales/dv.json
+    previous: baseline/en.json
+```
+
+Omit previous when no earlier source is available.

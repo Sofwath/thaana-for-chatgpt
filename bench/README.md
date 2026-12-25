@@ -15,7 +15,7 @@ Use [the pinned story parquet](https://huggingface.co/datasets/alakxender/dhiveh
 
 ```sh
 python tests/build_core.py
-unzip -o Thaana-Core-1.0.0-rc5.zip
+unzip -o Thaana-Core-1.0.0-rc6.zip
 python -m pip install pyarrow
 set -o pipefail
 python bench/prepare.py stories.parquet | node bench/eval.cjs thaana-core
@@ -50,3 +50,7 @@ See the experimental handwriting guide for the separate source-image split, raw-
 ## Independent linguistic evaluation
 
 Run `node bench/review.cjs build/thaana-core key.json` after extracting the SDK into build. This produces a small private diagnostic set spanning transliteration, administrative terms and grammar. It includes model predictions. Generate two blind packets with the Python review command before giving them to fluent reviewers. Expand the set with permission-cleared regional usage and domain examples before claiming general accuracy. Model predictions and synthetic test labels do not qualify as reviewed vocabulary.
+
+## Independent handwriting protocol
+
+Run `python bench/handwriting.py private-manifest.jsonl` locally. Use one JSON object per consented line with unique id, pseudonymous writer and split (train or test). Each test row also requires reference and prediction. An empty prediction counts as deletions. The evaluator rejects shared writer IDs, duplicate line IDs and empty splits. It reports aggregate code-point character error rate after whitespace normalization and the unweighted mean across writers. It cannot verify identity or consent. Keep raw data private and freeze the split before training. The archival experiment above lacks verified writer IDs and cannot supply this result.

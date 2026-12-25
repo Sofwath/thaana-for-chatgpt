@@ -115,3 +115,19 @@ export function inspectCatalog(source,target,previous){
   for(const path of dv.keys())if(!en.has(path))issues.push({path,kind:'extra'});
   return {total:en.size,clean,issues};
 }
+
+// Read-only layout diagnostics. Run after fonts and layout settle.
+export function inspectRTL(root){
+  const findings=[];
+  const view=root.ownerDocument.defaultView;
+  for(const element of [root,...root.querySelectorAll('*')]){
+    const style=view.getComputedStyle(element);
+    if(style.display==='none'||style.visibility==='hidden')continue;
+    const direct=Array.from(element.childNodes).some(n=>n.nodeType===3&&/[ހ-ޱ]/u.test(n.data));
+    if(direct&&style.direction!=='rtl')findings.push({element,kind:'direction'});
+    if(direct&&style.textAlign==='left')findings.push({element,kind:'alignment'});
+    if(element.clientWidth>0&&element.scrollWidth>element.clientWidth+1&&
+       ['clip','hidden'].includes(style.overflowX))findings.push({element,kind:'clipping'});
+  }
+  return findings;
+}

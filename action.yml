@@ -1,0 +1,30 @@
+name: Check Dhivehi translations
+description: Check nested JSON messages, placeholders, fili and source changes offline
+inputs:
+  source:
+    description: Source JSON path
+    required: true
+  target:
+    description: Dhivehi JSON path
+    required: true
+  previous:
+    description: Optional previous source JSON
+    required: false
+    default: ''
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        TOOLKIT: ${{ github.action_path }}
+        SOURCE: ${{ inputs.source }}
+        TARGET: ${{ inputs.target }}
+        PREVIOUS: ${{ inputs.previous }}
+      run: |
+        set -eu
+        work=$(mktemp -d)
+        trap 'rm -rf "$work"' EXIT
+        (cd "$work" && python3 "$TOOLKIT/tests/build_core.py" && unzip -q Thaana-Core-1.0.0-rc6.zip)
+        args=("$SOURCE" "$TARGET")
+        if [[ -n "$PREVIOUS" ]]; then args+=("$PREVIOUS"); fi
+        node "$work/thaana-core/examples/check-catalog.mjs" "${args[@]}"

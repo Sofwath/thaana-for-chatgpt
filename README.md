@@ -7,8 +7,30 @@ Type `divehi` to get **ދިވެހި**, restore missing fili, check translations 
 | Track | Version | Where to start |
 | --- | --- | --- |
 | Stable Chrome extension | [v0.11.0](https://github.com/Sofwath/thaana-for-chatgpt/releases/tag/v0.11.0) | Unzip the release, open `chrome://extensions`, enable Developer mode and load the folder containing `manifest.json`. |
-| Development SDK | 1.0.0 RC 5 | Build from this branch. See the [41 core functions](core/API.md) and [web integrations](core/INTEGRATIONS.md). |
-| Development extension | 1.0.0 RC 4 | Test the [new tools](#try-the-new-tools) in a separate Chrome profile. |
+| Development SDK | 1.0.0 RC 6 | Build from this branch. See the [41 core functions](core/API.md) and [web integrations](core/INTEGRATIONS.md). |
+| Development extension | 1.0.0 RC 5 | Test the [new tools](#try-the-new-tools) in a separate Chrome profile. |
+
+## Connect an agent
+
+Use the [agent guide](core/AGENT_GUIDE.md) to install the optional local MCP server. It exposes seven read-only tools for script detection, conversion, fili review, grammar hints, island lookup, translation checks and document comparison. The tools return structured results. Review proposed edits before applying them.
+
+From the directory containing the Python wheel, with Node on PATH
+
+```sh
+python3 -m venv .venv
+.venv/bin/python -m pip install './thaana_core-1.0.0rc6-py3-none-any.whl[agent]'
+.venv/bin/thaana-mcp --schema
+```
+
+Get the wheel and offline handbook from the core artifact of a successful [Extension checks run](https://github.com/Sofwath/thaana-for-chatgpt/actions/workflows/ci.yml). Run the server through your client's stdio transport. It needs no API key.
+
+## Developer preview
+
+- [ICU, YAML, ARB and React](core/INTEGRATIONS.md#icu-yaml-and-flutter) with placeholder checks and a GitHub Action for plain JSON.
+- [Draft review](core/INTEGRATIONS.md#writing-review) with personal terms, formal register hints and explicit approval of edits.
+- [Lens review](media-sdk/README.md#table-spans-and-review) with line confidence and merged-cell candidates.
+- [Searchable copies and text comparison](python/README.md#compare-documents-and-create-searchable-copies) for local document workflows.
+- [Evaluation methods](bench/README.md) and [test boundaries](TEST_REPORT.md). Human review and evaluation on unseen writers are still pending.
 
 ## Choose a starting point
 
@@ -30,7 +52,7 @@ Use Node 24 and Python 3.12 to match CI. The core example needs no Chrome instal
 git clone --branch qa/thaana-toolkit-1.0 --single-branch https://github.com/Sofwath/thaana-for-chatgpt.git
 cd thaana-for-chatgpt
 python3 tests/build_core.py
-unzip -o Thaana-Core-1.0.0-rc5.zip
+unzip -o Thaana-Core-1.0.0-rc6.zip
 node thaana-core/cli.cjs fili 'ދވހ ރއޖ'
 ```
 
@@ -59,7 +81,7 @@ Lens reads images and unencrypted PDFs up to 25 MB, 25 pages and 30,000 characte
 
 Studio dictation shows approximate word ranges. For longer recordings use the subtitle tools below. The optional Python workflow groups speech by speaker. Assign names only after confirming who spoke.
 
-## Chrome extension · 1.0.0 RC 4
+## Chrome extension · 1.0.0 RC 5
 
 
 This branch is a test build. [Stable v0.11.0](https://github.com/Sofwath/thaana-for-chatgpt/releases/tag/v0.11.0) stays available. To test separately, use a fresh Chrome profile. Unzip the RC and load the inner **thaana-for-chatgpt** folder containing manifest.json from chrome://extensions in Developer mode. Keep one copy active per profile.
@@ -85,7 +107,7 @@ Run the setup in .github/workflows/ci.yml, including `python tests/script_font.p
 
 ## Offline developer site
 
-After building the SDK run `python -m pip install Markdown==3.8.2` and `python tests/build_site.py`. Open build/Thaana-Handbook-RC5.html locally or serve it as a static page. The handbook embeds its own model, ten live examples, integration guides, evaluation notes, licensing and a searchable API. Its examples run locally. External reference links require a connection.
+After building the SDK run `python -m pip install Markdown==3.8.2` and `python tests/build_site.py`. Open build/Thaana-Handbook-RC6.html locally or serve it as a static page. The handbook embeds its own model, ten live examples, integration guides, evaluation notes, licensing and a searchable API. Its examples run locally. External reference links require a connection.
 
 ## Testing and contributions
 

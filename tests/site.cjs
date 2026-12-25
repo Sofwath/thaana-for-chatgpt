@@ -1,5 +1,5 @@
 const {JSDOM}=require('jsdom'),assert=require('node:assert/strict');
-const {window:w}=new JSDOM(require('fs').readFileSync('build/Thaana-Handbook-RC5.html','utf8'),{
+const {window:w}=new JSDOM(require('fs').readFileSync('build/Thaana-Handbook-RC6.html','utf8').replace('const modes=[','window.checkRTL=inspectRTL;const modes=['),{
   runScripts:'dangerously',beforeParse(w){Object.assign(w,{Blob,Response,DecompressionStream})}
 });
 (async()=>{
@@ -40,5 +40,12 @@ const {window:w}=new JSDOM(require('fs').readFileSync('build/Thaana-Handbook-RC5
  byId('targetJSON').value='[]';
  check();
  assert.match(byId('checkStatus').textContent,/Expected/);
+ const rtl=d.createElement('p');
+ rtl.textContent='ދިވެހި';
+ rtl.style.cssText='direction:ltr;text-align:left;overflow-x:hidden';
+ Object.defineProperties(rtl,{clientWidth:{value:30},scrollWidth:{value:50}});
+ d.body.append(rtl);
+ assert.deepEqual(Array.from(w.checkRTL(rtl),x=>x.kind),['direction','alignment','clipping']);
+ rtl.remove();
  w.close();
 })();

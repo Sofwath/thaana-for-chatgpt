@@ -1754,6 +1754,13 @@ class ExtensionIntegration(unittest.TestCase):
 
     def test_106_lens_tables_and_languages(self):
         p=self.lens_scan('eng','MALDIVES')
+        p.check('#confidence')
+        expect(p.locator('#confidenceMap')).to_be_visible()
+        p.click('#weakest')
+        expect(p.locator('#status')).to_contain_text('original OCR score')
+        self.assertIn('MALDIVES',p.locator('#output').evaluate('e=>e.value.slice(e.selectionStart,e.selectionEnd)').upper())
+        p.uncheck('#confidence')
+        expect(p.locator('#confidenceMap')).to_be_hidden()
         self.assertTrue({'div','dvhand','eng','ara','sin','tam'}<=set(p.locator('#lang option').evaluate_all('opts=>opts.map(x=>x.value)')))
         with p.expect_download() as result:p.click('#table')
         self.assertIn('MALDIVES',result.value.path().read_text().upper())

@@ -77,6 +77,50 @@ export function readingOrder(lines,width,rtl=false,grid=null){
   }
   flush();return order;
 }
+// Join neighboring cells only across a near-absent interior rule.
+// Reject nonrectangular shapes and never rewrite the raw rows.
+function spanCandidates(image,xs,ys,rtl){
+  const width=xs.length-1,height=ys.length-1;
+  const parents=Array.from({length:width*height},(_,i)=>i);
+  function root(i){
+    while(parents[i]!==i){parents[i]=parents[parents[i]];i=parents[i];}
+    return i;
+  }
+  function missing(axis,start,end,vertical){
+    if(end-start<12)return false;
+    const inset=Math.max(3,Math.floor((end-start)*.1));
+    let hits=0;
+    for(let i=start+inset;i<end-inset;i++){
+      for(let k=axis-1;k<=axis+1;k++){
+        if(k<0||k>=(vertical?image.width:image.height))continue;
+        const p=4*(vertical?i*image.width+k:k*image.width+i);
+        const d=image.data;
+        if(d[p+3]>128&&d[p]+d[p+1]+d[p+2]<420){hits++;break;}
+      }
+    }
+    return hits/(end-start-2*inset)<.12;
+  }
+  for(let y=0;y<height;y++)for(let x=0;x<width;x++){
+    const i=y*width+x;
+    if(x&&missing(xs[x],ys[y],ys[y+1],true))parents[root(i)]=root(i-1);
+    if(y&&missing(ys[y],xs[x],xs[x+1],false))parents[root(i)]=root(i-width);
+  }
+  const groups=new Map();
+  for(let i=0;i<parents.length;i++){
+    const key=root(i),r=Math.floor(i/width),c=i%width;
+    const g=groups.get(key)||{top:r,left:c,right:c,bottom:r,count:0};
+    g.left=Math.min(c,g.left);g.right=Math.max(c,g.right);g.bottom=r;g.count++;
+    groups.set(key,g);
+  }
+  const spans=[];
+  for(const {top,left,right,bottom,count} of groups.values()){
+    const rowSpan=bottom-top+1,colSpan=right-left+1;
+    if(count>1&&count===rowSpan*colSpan)
+      spans.push({row:top,column:rtl?width-1-right:left,rowSpan,colSpan});
+  }
+  return spans;
+}
+
 export function analyzeRaster(image,lines,rtl=false){
   const {xs,ys,stamps}=inkRegions(image);
   const ruled=xs.length>=3&&ys.length>=3&&xs.length*ys.length<=4096;
@@ -92,7 +136,7 @@ export function analyzeRaster(image,lines,rtl=false){
       }
     }
     const rows=cells.map(row=>(rtl?row.reverse():row).map(words=>words.join(' ')));
-    tables.push({xs,ys,rows});
+    tables.push({xs,ys,rows,spans:spanCandidates(image,xs,ys,rtl)});
   }
   return {stamps,tables,order,readingText:order.map(i=>lines[i].text.trim()).join('\n')};
 }

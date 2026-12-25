@@ -18,6 +18,29 @@
   let selecting=false,region=null;
   let boxes=[],revision=0,worker=null,link=null,drag=null,draw=false,ready=false;
   const lines=s=>s.split(/\r?\n/);
+  function showConfidence(){
+    const canvas=$('confidenceMap');
+    canvas.hidden=!$('confidence').checked;
+    canvas.width=canvas.hidden?1:original.width;
+    canvas.height=canvas.hidden?1:original.height;
+    if(canvas.hidden)return;
+    const overlay=canvas.getContext('2d');
+    for(const box of boxes){
+      if(!Number.isFinite(box.confidence))continue;
+      overlay.strokeStyle=box.confidence<80?'#df5300':'#007d6f';
+      overlay.lineWidth=Math.max(2,canvas.width/500);
+      overlay.strokeRect(box.x,box.y,box.w,box.h);
+    }
+  }
+  $('confidence').onchange=showConfidence;
+  $('weakest').onclick=()=>{
+    const ranked=boxes.map((box,i)=>({i,score:box.confidence})).filter(b=>Number.isFinite(b.score));
+    const first=ranked.sort((a,b)=>a.score-b.score)[0];
+    if(!first)return;
+    if(lines(output.value).length!==boxes.length)return status('Restore one line per box before reviewing.');
+    focusLine(first.i);
+    status('Line '+(first.i+1)+' · original OCR score '+Math.round(first.score)+'/100. Edit Preview to correct it.');
+  };
   function render(){
     if(!ready)return true;
     ctx.drawImage(original,0,0);
@@ -52,6 +75,9 @@
     return fits;
   }
   function reset(){
+    $('confidence').checked=false;
+    $('confidence').disabled=$('weakest').disabled=true;
+    showConfidence();
     setReport(null);table=null;$('table').disabled=true;$('proposals').replaceChildren();
     selecting=false;region=null;
     $('whole').disabled=true;$('region').setAttribute('aria-pressed','false');
@@ -177,7 +203,9 @@
       setReport([details]);
       table=details.tables[0]?.rows.map(r=>r.join('\t')).join('\n')||details.tsv;
       $('table').disabled=false;$('proposals').replaceChildren();
-      boxes=items.map(({bbox:b,text})=>({x:b.x0/scale+(area?.x||0),y:b.y0/scale+(area?.y||0),w:(b.x1-b.x0)/scale,h:(b.y1-b.y0)/scale,initial:text.trim().replace(/[\r\n]+/g,' ')}));
+      boxes=items.map(({bbox:b,text,confidence})=>({confidence,x:b.x0/scale+(area?.x||0),y:b.y0/scale+(area?.y||0),w:(b.x1-b.x0)/scale,h:(b.y1-b.y0)/scale,initial:text.trim().replace(/[\r\n]+/g,' ')}));
+      $('confidence').disabled=$('weakest').disabled=!boxes.some(box=>Number.isFinite(box.confidence));
+      showConfidence();
       populate();status(boxes.length+(boxes.length===1?' line':' lines')+' detected. Review the OCR before translating.');
     }catch{if(id===revision)status('Scan failed. Try another image or draw a box manually.');}
     finally{task?.terminate();if(id===revision){worker=null;$('scan').disabled=!ready;}}

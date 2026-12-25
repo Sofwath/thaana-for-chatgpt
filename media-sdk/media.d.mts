@@ -12,7 +12,7 @@ export type DocumentPage=Omit<Awaited<ReturnType<typeof recognize>>,'confidence'
 export declare function analyzePDF(...args:Parameters<typeof recognizePDF>):Promise<DocumentPage[]>;
 export type Box={x0:number;y0:number;x1:number;y1:number};
 export type PageLine={text:string;bbox:Box;words?:{text:string;bbox:Box}[]};
-export type Structure={stamps:Box[];tables:{xs:number[];ys:number[];rows:string[][]}[];order:number[];readingText:string};
+export type Structure={stamps:Box[];tables:{xs:number[];ys:number[];spans:{row:number;column:number;rowSpan:number;colSpan:number}[];rows:string[][]}[];order:number[];readingText:string};
 export declare function analyzeRaster(image:ImageData,lines:PageLine[],rtl?:boolean):Structure;
 export declare function analyzeCanvas(canvas:HTMLCanvasElement,lines:PageLine[],rtl?:boolean):Structure;
 export declare function readingOrder(lines:PageLine[],width:number,rtl?:boolean):number[];
