@@ -29,6 +29,7 @@ jobs:
       - run: python -m pip install playwright
       - run: python -m playwright install chromium
       - run: python tests/build_core.py
+      - run: python -m pip install Markdown==3.8.2 && python tests/build_site.py && node tests/site.cjs
       - run: npm install --prefix "$RUNNER_TEMP/ts" --ignore-scripts --no-audit --no-fund typescript@5.9.3 react@19 react-dom@19 @types/react@19 wabt@1.0.37
       - run: PATH="$RUNNER_TEMP/ts/node_modules/.bin:$PATH" python tests/check_core.py
       - run: PATH="$RUNNER_TEMP/ts/node_modules/.bin:$PATH" python tests/bindings.py "$RUNNER_TEMP/ts"
@@ -65,6 +66,7 @@ jobs:
           name: core-${{ github.sha }}
           path: |
             Thaana-Core-1.0.0-rc3.zip
+            Thaana-Developer-Handbook.html
             Thaana-Media-1.0.0-rc3.zip
             thaana_core-*.whl
           if-no-files-found: error

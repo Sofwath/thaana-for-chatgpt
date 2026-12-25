@@ -1,0 +1,95 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Thaana · Developer handbook</title>
+<style>
+*{box-sizing:border-box}html{scroll-padding-top:20px}body{margin:0;background:#f7f7f2;color:#133837;font:16px/1.65 system-ui,sans-serif}
+main{width:min(1160px,92%);margin:0 auto 80px}header,nav,.bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header{padding:22px 0;border-bottom:1px solid #b8c7c0;font-weight:700}header span{margin-left:auto;font:13px monospace}
+h1,h2,h3{line-height:1.14;letter-spacing:-.035em}h1{font-size:clamp(34px,5vw,64px);margin:42px 0 16px}h2{margin:34px 0 16px}a{color:#086054;text-underline-offset:3px}
+button,input,select,textarea{font:inherit;color:inherit;background:white;border:1px solid #bbc9c1;border-radius:9px;padding:8px 13px}
+button,a{cursor:pointer}button:hover,button[aria-pressed=true]{color:white;background:#135b4c}button{font-size:14px}
+#lab{background:#113d39;border-radius:18px;color:#e3f6ed;padding:25px;margin:26px 0 35px}#lab button{background:#27544e;border-color:#3d6761}
+#lab button[aria-pressed=true]{background:#cff48d;color:#153f32}#lab select{background:#143834}#lab option{background:#143834}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:22px 0 8px}label{font-size:13px;font-weight:600}
+textarea,output{display:block;background:#0d2e2b;color:#effdf6;border:1px solid #4b7670;border-radius:12px;padding:16px;margin-top:8px;width:100%;height:178px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font:24px/1.9 system-ui}
+output.data{font:15px/1.7 monospace}#lab small{color:#c2d6d0}#search{margin-left:auto;max-width:100%}article{overflow:auto;padding:8px 0 45px}
+article h1{font-size:34px}pre,td,th{padding:13px 16px;text-align:left;border-bottom:1px solid #cbd7cc;vertical-align:top}pre{overflow:auto;background:#103a36;color:#e4ffda;border-radius:12px}code{font-size:14px}
+table{border-collapse:collapse;width:100%;font-size:15px}th{background:#e1e9df}tr td:first-child{min-width:210px}nav{border-top:1px solid #becdc3;padding:15px 0}
+@media(max-width:730px){.grid{grid-template-columns:1fr}#lab{padding:14px}header span{margin:0}textarea,output{height:130px}#search{width:100%}td,th{padding:8px}}
+</style>
+<main>
+<header>ތާނަ　 /　Thaana Toolkit <span>DEVELOPER HANDBOOK　1.0 RC3</span></header>
+<h1>Build for Dhivehi.</h1>
+<p>Try a keyboard layout, restore missing fili or look up an island. Your input stays in this page.</p>
+<section id="lab">
+<div class="bar" id="actions"></div>
+<div class="grid">
+<label>Input<textarea id="input" dir="auto" spellcheck="false" maxlength="2500"></textarea></label>
+<label>Output<output id="result" dir="auto" aria-live="polite"></output></label>
+</div><small id="hint"></small>
+</section>
+<div class="bar"><h2>Developer reference</h2><input id="search" type="search" placeholder="Filter API rows…" aria-label="Filter API rows"></div>
+<nav id="toc"></nav>
+<!--CHAPTERS-->
+</main>
+<script id="packed" type="application/octet-stream">__MODEL__</script>
+<script>__RUNTIME__</script>
+<script>
+(()=>{
+__LOCALIZE__
+const $=id=>document.getElementById(id);
+const modes=[
+ ['Phonetic','divehi raajqe',s=>mapInput(s),'mapInput(text) · Each Latin key maps to one character. Use Shift for long vowels.'],
+ ['Typewriter','p',s=>mapInput(s,'typewriter'),'mapInput(text, "typewriter") · Try p for ހ.'],
+ ['Hassan Hameed','a',s=>mapInput(s,'phonetic-hh'),'mapInput(text, "phonetic-hh") · Try a for އ.'],
+ ['Latin words','dhivehi raajje',s=>Thaana.transliterate(s),'transliterate(text) · Verify names and ambiguous spellings.'],
+ ['Smart Fili','ދވހ ރއޖ',async s=>(await engine()).restoreFili(s),'restoreFili(text) · Review the suggested marks before using them.'],
+ ['To Latin','ދިވެހި',s=>Thaana.toLatin(s),'toLatin(text) · Romanization can lose distinctions.'],
+ ['Island lookup','Vaadhoo',s=>Thaana.findIslands(s).slice(0,25),'findIslands(query) · Showing up to 25 records. Use the feature code to distinguish names.'],
+ ['Review','ރަށު ގެ',s=>Thaana.reviewSentence(s),'reviewSentence(text) · UTF-16 offsets refer to the original text.'],
+ ['UI strings','New chat',s=>Object.entries(labels).filter(([k,v])=>k.toLowerCase().includes(s.toLowerCase())||v.includes(s)).slice(0,20),'labels · Matching English and Dhivehi strings. First 20 shown.'],
+ ['Search key','ދިވެހި ٢٠٢٦',s=>Thaana.searchKey(s),'searchKey(text) · Keep the original string for display.']
+];
+let pending,active,revision=0;
+function engine(){
+  return pending??=(async()=>{
+    const bytes=Uint8Array.from(atob($('packed').textContent),c=>c.charCodeAt(0));
+    const raw=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+    return Thaana.create(await new Response(raw).json());
+  })();
+}
+async function run(){
+ const id=++revision,out=$('result');
+ try{
+  const value=await active[2]($('input').value);
+  if(id!==revision)return;
+  out.className=typeof value==='string'?'':'data';
+  out.textContent=typeof value==='string'?value:JSON.stringify(value,null,2);
+ }catch(e){if(id===revision)out.textContent=e.message;}
+}
+for(const m of modes){
+ const btn=document.createElement('button');btn.textContent=m[0];
+ btn.onclick=()=>{
+  active=m;
+  for(const b of $('actions').children)b.setAttribute('aria-pressed',String(btn===b));
+  $('input').value=m[1];$('hint').textContent=m[3];run();
+ };
+ $('actions').append(btn);
+}
+$('input').oninput=run;$('actions').firstElementChild.click();
+const sections=[...document.querySelectorAll('article')];
+function select(id){
+ if(!sections.some(a=>a.id===id))id='start';
+ for(const a of sections)a.hidden=a.id!==id;
+ for(const b of $('toc').children)b.setAttribute('aria-pressed',String(b.dataset.id===id));
+}
+for(const a of sections){
+ const b=document.createElement('button');b.textContent=a.dataset.name;b.dataset.id=a.id;
+ b.onclick=()=>{location.hash=a.id;select(a.id)};$('toc').append(b);
+}
+window.onhashchange=()=>select(location.hash.slice(1));select(location.hash.slice(1));
+$('search').oninput=()=>{
+ select('api');const q=$('search').value.toLowerCase();
+ for(const tr of document.querySelectorAll('#api tbody tr'))tr.hidden=!tr.textContent.toLowerCase().includes(q);
+};
+})();
+</script></html>

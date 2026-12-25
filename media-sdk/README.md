@@ -15,7 +15,7 @@ document.querySelector('#image').onchange = async event => {
 </script>
 ```
 
-Use recognize(fileOrCanvas, language, oneLine) with div, eng, ara, tam, sin, eng+div or div+eng. The result contains text and Tesseract confidence. Review both. Crop large photos before calling. For OCR alone ship media.mjs, the ocr folder and notices. For audio alone use media.mjs, voice and notices. Workers load per request. Process clips sequentially to limit memory.
+Use recognize(fileOrCanvas, language, oneLine) with div, eng, ara, tam, sin, eng+div or div+eng. The result contains text and Tesseract confidence. Review both. Crop large photos before calling. For OCR alone ship media.mjs, documents.mjs, the ocr folder and notices. For audio alone use media.mjs, voice and notices. Workers load per request. Process clips sequentially to limit memory.
 
 ```js
 import {transcribe,voiceStatus,installVoice,speak,removeVoice} from './media.mjs';
@@ -28,3 +28,15 @@ await removeVoice();
 ```
 
 Recognition loads the bundled model from your own origin. The first voice install requests about 114 MB from Hugging Face and verifies the model before caching. Review THIRD_PARTY_NOTICES.md before use. Call speak on 1–400 characters per request. Split longer text with the core splitSpeech function. The API returns samples without autoplay. Browser storage eviction may require reinstalling. Handle promise rejection for silence, model errors, timeouts, unsupported input or storage errors. Calls run in dedicated workers with a three minute time limit for speech. Avoid serving untrusted scripts on the same origin.
+
+## Documents and layout
+
+Image results also include lines with text, confidence and bbox in image pixels (x0, y0, x1, y1), plus a raw tsv string estimated from word gaps. Preserve documents.mjs alongside media.mjs even for image-only deployments. Treat cells as untrusted text. Import as text to prevent spreadsheet formula evaluation. Multi-column and mixed-direction pages require manual checks.
+
+```js
+import {recognizePDF} from './media.mjs';
+const controller = new AbortController();
+const text = await recognizePDF(file, 'div', (page,total) => console.log(page,total), controller.signal);
+```
+
+Keep the pdf directory for PDF use. Call controller.abort() from a cancel button to stop between stages. Use unencrypted scans with at most 25 pages, 25 MB and 30,000 recognized characters. PDF output is plain text with blank lines between pages. Missing or damaged sources, unsupported fonts, page limits and cancellation can reject the promise. Verify page completeness manually.

@@ -7,3 +7,5 @@ with zipfile.ZipFile('Thaana-Media-1.0.0-rc3.zip','w',zipfile.ZIP_DEFLATED) as z
         z.write('voice/'+name)
     for name in 'tesseract.min.js worker.min.js tesseract-core-lstm.wasm.js LICENSE div.traineddata.gz eng.traineddata.gz ara.traineddata.gz tam.traineddata.gz sin.traineddata.gz'.split():
         z.write('lens/ocr/'+name,'ocr/'+name)
+    for name in ['documents.mjs','pdf/pdf.min.mjs','pdf/pdf.worker.min.mjs','pdf/LICENSE']:
+        z.write('lens/'+name,name)

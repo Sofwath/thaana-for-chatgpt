@@ -28,17 +28,34 @@ export async function speak(text){
   if(typeof text!=='string'||!text.trim()||text.length>400)throw new RangeError('Expected 1 to 400 characters');
   return (await request('engine.js',{action:'speak',text})).pcm;
 }
-export async function recognize(image,language='div',oneLine=false){
+async function openOCR(language){
   if(!['div','eng','div+eng','eng+div','ara','tam','sin'].includes(language))throw new RangeError('Unsupported OCR language');
-  if(!(image instanceof Blob||image instanceof HTMLCanvasElement))throw new TypeError('Use a local file or canvas');
   const engine=globalThis.Tesseract;
   if(!engine)throw new Error('Include ocr/tesseract.min.js first');
-  const task=await engine.createWorker(language,1,{
+  return engine.createWorker(language,1,{
     workerPath:asset('ocr/worker.min.js'),corePath:asset('ocr/tesseract-core-lstm.wasm.js'),
     langPath:asset('ocr/').slice(0,-1),workerBlobURL:false,cacheMethod:'none'});
+}
+export async function recognize(image,language='div',oneLine=false){
+  if(!(image instanceof Blob||image instanceof HTMLCanvasElement))throw new TypeError('Use a local file or canvas');
+  const task=await openOCR(language);
   try{
     if(oneLine)await task.setParameters({tessedit_pageseg_mode:'7'});
-    const {data}=await task.recognize(image);
-    return {text:data.text,confidence:data.confidence};
+    const {data}=await task.recognize(image,{}, {text:true,blocks:true});
+    const {tableText}=await import('./documents.mjs');
+    const lines=(data.blocks||[]).flatMap(b=>b.paragraphs.flatMap(p=>p.lines)).filter(l=>l.text.trim());
+    return {text:data.text,confidence:data.confidence,
+      lines:lines.map(({bbox,text,confidence})=>({bbox,text,confidence})),
+      tsv:tableText(lines,['ara','div'].includes(language))};
   }finally{await task.terminate();}
+}
+
+// Reuse a single OCR worker across all PDF pages.
+export async function recognizePDF(file,language='div',progress=()=>{},signal){
+  if(!(file instanceof Blob))throw new TypeError('Expected a PDF file');
+  if(signal?.aborted)throw new Error('Cancelled');
+  const {scanPDF}=await import('./documents.mjs');
+  const task=await openOCR(language);
+  try{return await scanPDF(file,task,progress,()=>Boolean(signal?.aborted));}
+  finally{await task.terminate();}
 }

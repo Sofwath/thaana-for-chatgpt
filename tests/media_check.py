@@ -20,12 +20,27 @@ with TemporaryDirectory() as tmp,sync_playwright() as pw:
     page.on('console',lambda msg:print(msg.text[:150],flush=True))
     page.goto(url)
     clip=subprocess.check_output([imageio_ffmpeg.get_ffmpeg_exe(),'-loglevel','error','-ss','47','-i','docs/Thaana-Dhivehi-Showcase.mp4','-t','9.4','-ar','16000','-ac','1','-f','f32le','-'])
+    import pymupdf
+    with pymupdf.open() as doc:
+        page1=doc.new_page(width=420,height=150)
+        page1.insert_text((35,95),"MALDIVES",fontsize=42)
+        page2=doc.new_page(width=420,height=150)
+        page2.insert_text((35,95),"ISLANDS",fontsize=42)
+        doc.save(Path(tmp,"probe.pdf"))
     status,ocr,words=page.evaluate("""async raw=>{
       const m=await import('/media.mjs');
       const c=document.createElement('canvas');c.width=420;c.height=110;
       const ctx=c.getContext('2d');ctx.fillStyle='white';ctx.fillRect(0,0,420,110);
       ctx.fillStyle='black';ctx.font='60px sans-serif';ctx.fillText('MALDIVES',15,80);
-      return [await m.voiceStatus(),(await m.recognize(c,'eng',true)).text,
+      const pdf=await m.recognizePDF(await (await fetch("/probe.pdf")).blob(),"eng");
+      if(!pdf.includes("MALDIVES")||!pdf.includes("ISLANDS"))throw Error("PDF result "+pdf);
+      const result=await m.recognize(c,'eng',true);
+      if(!result.lines.length||!result.tsv)throw Error("Missing line data");
+      for(const lang of ["div","ara","tam","sin"]){
+        const probe=await m.recognize(c,lang,true);
+        if(typeof probe.text!=="string")throw Error("Language failed "+lang);
+      }
+      return [await m.voiceStatus(),result.text,
         await m.transcribe(new Float32Array(Uint8Array.from(atob(raw),x=>x.charCodeAt(0)).buffer))];
     }""",base64.b64encode(clip).decode())
     assert not status and 'MALDIVES' in ocr.upper() and len(words)>22 and not blocked,(status,ocr,words,blocked)
