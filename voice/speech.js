@@ -18,9 +18,26 @@ globalThis.ThaanaSpeech=(()=>{
     if(check.getUTCFullYear()!==+y||check.getUTCMonth()!==+m-1||check.getUTCDate()!==+d)return raw;
     return number(y)+' ވަނަ އަހަރުގެ '+months[m-1]+' '+numbers[+d]+' ވަނަ ދުވަސް';
   }
+  // Atoll codes are read by their letter names. Any other bare consonants before a
+  // period are an abbreviation too, because a real word always carries marks.
+  const atolls={ހއ:'ހާ އަލިފު',ހދ:'ހާ ދާލު',ށ:'ށަވިޔަނި',ނ:'ނޫނު',ރ:'ރާ',ބ:'ބާ',ޅ:'ޅަވިޔަނި',ކ:'ކާފު',އއ:'އަލިފު އަލިފު',
+    އދ:'އަލިފު ދާލު',ވ:'ވާވު',މ:'މީމު',ފ:'ފާފު',ދ:'ދާލު',ތ:'ތާ',ލ:'ލާމު',ގއ:'ގާފު އަލިފު',ގދ:'ގާފު ދާލު',ޏ:'ޏަވިޔަނި',ސ:'ސީނު',ޑރ:'ޑޮކްޓަރު'};
+  const amount='(\\d{1,3}(?:,\\d{3})+|\\d+)(?:\\.(\\d+))?';
+  const money=[[RegExp('(?<![A-Za-z])(?:MVR|Rf\\.?)\\s*'+amount,'gi'),0,1],[RegExp('(?<![ހ-ް])ރ\\.\\s*'+amount,'g'),0,1],
+    [RegExp(amount+'\\s*(?:MVR|Rf)(?![A-Za-z])','gi'),0,1],[RegExp('(?:USD\\s*|\\$\\s?)'+amount,'gi'),1,0],[RegExp(amount+'\\s*USD(?![A-Za-z])','gi'),1,0]];
+  function price(n,f,dollar){
+    if(dollar)return ' '+n+(f?'.'+f:'')+' ޑޮލަރު ';
+    if(!f||f.length!==2)return ' '+n+(f?'.'+f:'')+' ރުފިޔާ ';
+    return ' '+(+n.replaceAll(',','')||!+f?n+' ރުފިޔާ ':'')+(+f?+f+' ލާރި ':'');
+  }
   function normalize(raw){
-    return raw.normalize('NFC').replace(/https?:\/\/\S+/gi,' ')
+    raw=raw.normalize('NFC').replace(/https?:\/\/\S+/gi,' ')
       .replace(/[٠-٩۰-۹]/g,c=>String(c.charCodeAt(0)&15))
+      .replace(/(\d)٬(?=\d)/g,'$1,').replace(/(\d)٫(?=\d)/g,'$1.').replace(/٪/g,'%')
+      .replace(/([ހ-ް])ﷲ/g,'$1އްލާހު').replace(/ﷲ/g,'އައްލާހު');
+    for(const [pattern,dollar] of money)raw=raw.replace(pattern,(_,n,f)=>price(n,f,dollar));
+    return raw.replace(/(?<![ހ-ް])([ހ-ޥ]{1,2})\.(?=\s|$)/gu,(_,code)=>(atolls[code]||code)+' ')
+      .replace(/(?<![\d\/.,-])(\d{1,4})\s?[-–]\s?(\d{1,4})(?![\d\/.,-]|\s?[-–])/g,(s,a,b)=>+a<+b?a+' އިން '+b:s)
       .replace(/\b(\d{4})-(\d{1,2})-(\d{1,2})\b/g,date)
       .replace(/\b(\d{1,2})[\/-](\d{1,2})[\/-](\d{4})\b/g,(s,d,m,y)=>date(s,y,m,d))
       .replace(/\b\d{1,3}(?:,\d{3})+\b/g,s=>s.replaceAll(',',''))

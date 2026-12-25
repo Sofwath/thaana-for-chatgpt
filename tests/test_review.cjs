@@ -115,3 +115,22 @@ test('cues follow word times, seven words or five seconds at most',()=>{
   assert.deepEqual(cues([{text:'a',start:1,end:1},{text:'b',start:1,end:1}]).map(r=>r.end>r.start),[true]);
   assert.deepEqual(cues([]),[]);
 });
+
+test('speech keeps abbreviations, money, ranges and the name ligature',()=>{
+  require('../voice/speech.js');
+  const {split}=global.ThaanaSpeech;
+  assert.deepEqual(split('ހއ. ދިއްދޫ އަދި ގދ. ތިނަދޫ'),['ހާ އަލިފު ދިއްދޫ އަދި ގާފު ދާލު ތިނަދޫ']);
+  assert.deepEqual(split('ޑރ. އަޙްމަދު'),['ޑޮކްޓަރު އަޙްމަދު']);
+  assert.deepEqual(split('އޭނާ ދިޔައީ ކ. މާލެއަށް. ދެން އައީ.'),['އޭނާ ދިޔައީ ކާފު މާލެއަށް','ދެން އައީ']);
+  assert.deepEqual(split('ރ. 1,500 ދައްކާ'),['ހާސް ފަސް ސަތޭކަ ރުފިޔާ ދައްކާ']);
+  assert.deepEqual(split('MVR 500.25'),['ފަސް ސަތޭކަ ރުފިޔާ ފަންސަވީސް ލާރި']);
+  assert.deepEqual(split('Rf. 0.50'),['ފަންސާސް ލާރި']);
+  assert.deepEqual(split('$20 ދައްކާ'),['ވިހި ޑޮލަރު ދައްކާ']);
+  assert.deepEqual(split('١٬٥٠٠ ރުފިޔާ'),split('1,500 ރުފިޔާ'));
+  assert.deepEqual(split('١٫٥'),split('1.5'));
+  assert.deepEqual(split('3-5 ދުވަސް'),['ތިން އިން ފަސް ދުވަސް']);
+  assert.deepEqual(split('10-12-2026'),split('10/12/2026'));
+  assert.deepEqual(split('-5 ޑިގްރީ'),['މައިނަސް ފަސް ޑިގްރީ']);
+  assert.deepEqual(split('ޢަބްދުﷲ'),['ޢަބްދުއްލާހު']);
+  assert.deepEqual(split('ﷲ'),['އައްލާހު']);
+});
