@@ -22,21 +22,29 @@ globalThis.SmartLatin=(()=>{
     return get(aliases,key)||get(contexts,key+'<'+left)||get(contexts,key+'>'+right)||
       get(StudioLanguage.words,key)||get(lex,key)||key;
   }
+  // Quotes, brackets and sentence punctuation around a word stay in place. A token
+  // with anything else inside it (an address, a path, code) is left alone.
+  const edges=/^([("'\u201c\u2018\[]*)(.*?)([)\]"'\u201d\u2019.,!?;:\u060c\u061b\u061f]*)$/su;
   function convert(text,personal={}){
     const matches=[...text.matchAll(/\S+/gu)];
-    const words=matches.map(m=>m[0]);
+    const parts=matches.map(m=>m[0].match(edges));
+    const words=parts.map(p=>p[2]);
     const signal=words.some(k=>/^[ހ-ޱ]+$/u.test(k)||choice(k,'','',personal,false)!==k);
-    const results=words.map((k,i)=>choice(k,words[i-1]||'',words[i+1]||'',personal,signal));
+    // Neighbours count as context only inside one clause.
+    const left=i=>i>0&&!parts[i-1][3]&&!parts[i][1]?words[i-1]:'';
+    const right=i=>i+1<words.length&&!parts[i][3]&&!parts[i+1][1]?words[i+1]:'';
+    const results=words.map((k,i)=>choice(k,left(i),right(i),personal,signal));
     let out='',pos=0;
     for(let i=0;i<matches.length;i++){
-      const m=matches[i],k=words[i];
-      let value=results[i];
-      if(signal && ['male','maale','maaley'].includes(k) && words[i+1]==='ah' &&
+      const m=matches[i],k=words[i],lead=parts[i][1];
+      let value=results[i],last=i;
+      if(signal && ['male','maale','maaley'].includes(k) && right(i)==='ah' &&
         !Object.hasOwn(personal,k) && !Object.hasOwn(personal,'ah')){
-        value='މާލެއަށް';i++;
+        value='މާލެއަށް';last=i+1;
       }
-      out+=text.slice(pos,m.index)+value;
-      pos=matches[i].index+words[i].length;
+      out+=text.slice(pos,m.index)+lead+value+parts[last][3];
+      pos=matches[last].index+matches[last][0].length;
+      i=last;
     }
     return out+text.slice(pos);
   }

@@ -34,6 +34,17 @@ class Companion(unittest.TestCase):
                 self.assertEqual(result.content,b'fixture')
             self.assertEqual(server.usage['editor','tts'],1)
 
+    def test_body_is_counted_not_trusted(self):
+        # A short declared length with a chunked body must not pass the size limit.
+        def body():
+            for _ in range(40):yield b'x'*4096
+        with patch.object(server,'process',return_value={}) as process:
+            r=self.client.post('/v1/slides',content=body(),headers={'Content-Length':'10'})
+            self.assertEqual(r.status_code,413)
+            r=self.client.post('/v1/slides',content=body())
+            self.assertEqual(r.status_code,413)
+            process.assert_not_called()
+
     def test_invalid_key(self):
         self.assertEqual(self.client.get('/v1/status',headers={'Authorization':'Bearer invalid'}).status_code,401)
 

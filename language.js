@@ -478,9 +478,9 @@ nanbaru ނަންބަރު
       }
     }
     // Keep findings local to a short clause. Meaning-sensitive findings require a human decision.
-    scan(/(?<![ހ-ޱ])(?:މާދަމާ|މާދަމަ)(?:[ \t]+[ހ-ޱ]+){0,5}?[ \t]+(?:ދިޔައިން|ކުރިން|އައިން|ދިޔައެވެ)(?![ހ-ޱ])/gu,'tense');
-    scan(/(?<![ހ-ޱ])އިއްޔެ(?:[ \t]+[ހ-ޱ]+){0,5}?[ \t]+(?:ކުރާނަން|ދާނަން|އަންނާނަން|ދާނެއެވެ)(?![ހ-ޱ])/gu,'tense');
-    scan(/(?<![ހ-ޱ])(?:އަހަރެން|އަޅުގަނޑު)[ \t]+(?:ދެން|މިހާރު|މާދަމާ)?[ \t]*(?:ކުރާނެ|ދާނެ|އަންނާނެ)(?![ހ-ޱ])/gu,'person');
+    scan(/(?<![ހ-ޱ])(?:މާދަމާ|މާދަމަ)(?:[ \t]+(?!އިއްޔެ(?![ހ-ޱ]))[ހ-ޱ]+){0,5}?[ \t]+(?:ދިޔައިން|ކުރިން|އައިން|ދިޔައެވެ)(?![ހ-ޱ])/gu,'tense');
+    scan(/(?<![ހ-ޱ])އިއްޔެ(?:[ \t]+(?!މާދަމާ?(?![ހ-ޱ]))[ހ-ޱ]+){0,5}?[ \t]+(?:ކުރާނަން|ދާނަން|އަންނާނަން|ދާނެއެވެ)(?![ހ-ޱ])/gu,'tense');
+    scan(/(?<![ހ-ޱ])(?:އަހަރެން|އަޅުގަނޑު)[ \t]+(?:ދެން|މިހާރު|މާދަމާ)?[ \t]*(?:ކުރާނެ|ދާނެ|އަންނާނެ)(?=[ \t]*(?:[.!?،؟\n]|$))/gu,'person');
     scan(/(?<![ހ-ޱ])(?:ކޮބާ|ކިހިނެއް|ކާކު|ކޮބައިތަ)(?=\.(?:\s|$))/gu,'question');
     if(formal){
       scan(/(?<![ހ-ޱ])އަހަރެން(?![ހ-ޱ])/gu,'register','އަޅުގަނޑު');
@@ -623,6 +623,9 @@ nanbaru ނަންބަރު
       missingVowel.set(key,missingVowel.has(key)?null:word);
     }
   }
+  // Words that are written twice on purpose (each, various, emphasis). A starter
+  // list for fluent reviewers to extend. Deleting the second word changes the meaning.
+  const doubled=new Set('ތަފާތު އެކި ވަކި ބޮޑެތި ކުދި ގިނަ މަދު އާދެ ނޫން'.split(' '));
   function review(text) {
     const issues=[];
     const pattern=/```[\s\S]*?(?:```|$)|`[^`\n]*`|https?:\/\/\S+|[ހ-ޱ]+/gu;
@@ -631,7 +634,7 @@ nanbaru ނަންބަރު
       const raw=match[0], start=match.index;
       if (!/^[ހ-ޱ]/.test(raw)) continue;
       const add=(kind,fix,at=start)=>issues.push({kind,raw,start:at,end:start+raw.length,fix});
-      if (prev && prev.raw===raw && /^[ \t]+$/.test(text.slice(prev.end,start))) add('repeat','',prev.end);
+      if (prev && prev.raw===raw && !doubled.has(raw) && /^[ \t]+$/.test(text.slice(prev.end,start))) add('repeat','',prev.end);
       if (/^[ަ-ް]/.test(raw)) add('orphan',null);
       else if (/([ަ-ް])\1/.test(raw)) add('double',raw.replace(/([ަ-ް])\1+/g,'$1'));
       else if (/[ަ-ް]{2}/.test(raw)) add('marks',null);

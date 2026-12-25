@@ -29,9 +29,21 @@
     });
     return flags.concat(StudioLanguage.grammar(masked,formal)).sort((a,b)=>a.start-b.start);
   }
+  // A run of Thaana words may be any length and may be separated by several spaces
+  // or tabs. Decode eight words at a time. Windows overlap by two words so that a word at
+  // the end of one window is tried again with its neighbours. The separators are written back unchanged.
   function restoreFili(engine,text) {
-    return text.replace(/https?:\/\/\S+|`[^`]*`|\S+@\S+|[ހ-ޱ]+(?: [ހ-ޱ]+){0,7}/gu,
-      raw=>ThaanaCore.ghost(engine,raw)?.value||raw);
+    return text.replace(/https?:\/\/\S+|`[^`]*`|\S+@\S+|[ހ-ޱ]+(?:[ \t]+[ހ-ޱ]+)*/gu,raw=>{
+      if(!/^[ހ-ޱ]/u.test(raw))return raw;
+      const gaps=raw.match(/[ \t]+/g)||[],words=raw.split(/[ \t]+/),out=words.slice();
+      for(let i=0;i<words.length;i+=6){
+        const to=Math.min(words.length,i+8);
+        const value=ThaanaCore.ghost(engine,out.slice(i,to).join(' '),words[to]||'')?.value;
+        if(value)value.split(' ').forEach((w,k)=>{out[i+k]=w;});
+        if(to===words.length)break;
+      }
+      return out.map((w,i)=>w+(gaps[i]||'')).join('');
+    });
   }
   function keyboardText(text) {
     return text.replace(/https?:\/\/\S+|\S+@\S+|[A-Za-z]/g,key=>key.length===1?

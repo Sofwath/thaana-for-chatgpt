@@ -7,6 +7,15 @@ assert.deepEqual(layout(lines).cells,[['island','type','total'],['Male','city','
 assert.deepEqual(layout(lines,true).cells.at(-1),['1','','Vaadhoo']);
 assert.equal(layout([cell('Name: Sam',0,0)]).fields[0].value,'Sam');
 assert.equal(layout([]).tsv,'');
+// A right-to-left cell keeps embedded Latin words and digit groups in reading order.
+const word=(text,x)=>({text,bbox:{x0:x,x1:x+66,y0:0,y1:12}});
+const mixed=words=>layout([{text:'',bbox:{x0:0,x1:600,y0:0,y1:12},words}],true).tsv;
+assert.equal(mixed([word('ނަން',450),word('Ministry',240),word('of',310),word('Education',380),word('ގައި',170)]),'ނަން Ministry of Education ގައި');
+assert.equal(mixed([word('އަދަދު',440),word('25',300),word('000',370),word('ރުފިޔާ',230)]),'އަދަދު 25 000 ރުފިޔާ');
+assert.equal(mixed([word('ދިވެހި',500),word('ރާއްޖެ',430)]),'ދިވެހި ރާއްޖެ');
+// A clock time or a web address is not a form field. A label before a time still is.
+assert.deepEqual(layout([cell('ގަޑި 10:30 ގައި',0,0),cell('https://example.org/a',0,40)]).fields,[]);
+assert.equal(layout([cell('ގަޑި: 10:30',0,0)]).fields[0].value,'10:30');
 import {analyzeRaster,readingOrder} from '../lens/structure.mjs';
 const image={data:new Uint8ClampedArray(200*200*4).fill(255),width:200,height:200};
 for(let y=0;y<200;y++)for(let x=0;x<200;x++){

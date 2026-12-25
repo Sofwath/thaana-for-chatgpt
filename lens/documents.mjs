@@ -39,13 +39,25 @@ export async function scanPDF(file,task,onProgress,cancelled,details=false,rtl=f
     return details?pages:pages.join('\n\n');
   }finally{await job.destroy();}
 }
+// Words sorted left to right, returned in reading order for a right-to-left line.
+// A run of Latin words or digit groups inside the line still reads left to right.
+function logical(words){
+  const out=[];
+  let run=[];
+  for(const w of [...words].reverse()){
+    if(/[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufefc]/u.test(w.text)){out.push(...run.reverse(),w);run=[];}
+    else run.push(w);
+  }
+  return out.concat(run.reverse());
+}
 // Estimate recurring column positions from whitespace across the entire crop.
 export function layout(lines,rtl=false){
   const rows=[],fields=[];
   for(const line of lines){
     const b=line.bbox;
     const match=line.text.trim().match(/^(.{1,90}?)\s*[:：]\s*(.+)$/u);
-    if(match)fields.push({label:match[1].trim(),value:match[2].trim(),bbox:b});
+    // A clock time or a web address is not a label and a value.
+    if(match&&!/^[^:：]*[:：](?:\/\/|(?<=\d[:：])\d)/u.test(line.text))fields.push({label:match[1].trim(),value:match[2].trim(),bbox:b});
     const words=(line.words||[]).filter(w=>w.text.trim()&&w.bbox);
     if(!b)continue;
     const mid=(b.y0+b.y1)/2,h=Math.max(1,b.y1-b.y0);
@@ -81,7 +93,7 @@ export function layout(lines,rtl=false){
         col=0;
         for(let j=1;j<columns.length;j++)if(Math.abs(columns[j].x-x)<Math.abs(columns[col].x-x))col=j;
       }
-      const value=(rtl?[...words].reverse():words).map(w=>w.text.trim()).join(' ');
+      const value=(rtl?logical(words):words).map(w=>w.text.trim()).join(' ');
       out[col]=out[col]?(rtl?value+' '+out[col]:out[col]+' '+value):value;
     }
     return rtl?out.reverse():out;
