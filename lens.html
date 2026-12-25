@@ -17,11 +17,11 @@
 <div id="proposals" class="tools"></div>
 <p id="status" role="status">Paste text, choose an image, or select text on a webpage and right-click → Thaana Lens.</p>
 <section id="picture" hidden>
-<div id="stage"><canvas id="original"></canvas><canvas id="edited"></canvas></div>
+<div id="stage"><canvas id="original"></canvas><canvas id="edited"></canvas><canvas id="confidenceMap" hidden aria-hidden="true"></canvas></div>
 <div class="tools"><label>Original <input id="mix" aria-label="Reveal edited image" type="range" min="0" max="100" value="100"> Edited</label>
 <button id="region" aria-pressed="false">Scan region</button><button id="whole" disabled>Whole image</button>
 <label><input type="checkbox" id="contrast"> Boost contrast</label>
-<button id="draw">Draw a text box</button><button id="save">Save PNG</button></div>
+<label><input type="checkbox" id="confidence" disabled> Line confidence</label><button id="weakest" disabled>Review lowest score</button><button id="draw">Draw a text box</button><button id="save">Save PNG</button></div>
 <p>Choose Scan region and drag a rectangle to read only that area. Escape cancels. Save PNG exports the whole image. Click a line to edit it. Replacement text uses a sampled background colour. Check photos and complex backgrounds before saving.</p>
 </section>
 <div class="panes">

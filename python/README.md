@@ -1,6 +1,6 @@
 # Python and loopback API
 
-From the repo root build the core ZIP, install setuptools and wheel and run `python tests/build_python.py` with PyMuPDF installed for the PDF test. Install the generated wheel with `python -m pip install ./thaana_core-1.0.0rc5-py3-none-any.whl`. Python 3.10+ includes everything needed for the first two functions.
+From the repo root build the core ZIP, install setuptools and wheel and run `python tests/build_python.py` with PyMuPDF installed for the PDF test. Install the generated wheel with `python -m pip install ./thaana_core-1.0.0rc6-py3-none-any.whl`. Python 3.10+ includes everything needed for the first two functions.
 
 ```python
 from thaana_core import strip_fili, normalize_digits, call, batch
@@ -98,3 +98,17 @@ python -m thaana_core.review key.json results.json --reviews first.json second.j
 ```
 
 Exact agreement is exported separately from disagreements and missing answers. Prediction scores cover only agreed items. Report coverage and disagreements with those scores. IDs do not prove fluency or independence. Resolve alternative spellings and regional variation manually. Nothing is automatically incorporated into the production dictionary.
+
+## Agent integration
+
+Follow the [agent guide](../core/AGENT_GUIDE.md). Install the wheel extra with `python -m pip install './thaana_core-1.0.0rc6-py3-none-any.whl[agent]'`. Run `thaana-mcp --schema` for discovery. Use `thaana-mcp` with an MCP stdio client.
+
+## Compare documents and create searchable copies
+
+```sh
+python -m thaana_core.documents compare before.txt after.txt changes.json
+python -m pip install PyMuPDF==1.26.6
+python -m thaana_core.documents searchable scan.pdf Lens-layout.json searchable.pdf
+```
+
+Use the exact PDF scanned in Lens and the matching export. If correcting JSON, edit only lines[].text and preserve one line per box. The exporter checks geometry and page counts, but cannot verify document identity. Each output page is a flattened raster at OCR resolution plus invisible PDF ActualText. Supporting readers can search mixed-script text. Other readers may expose placeholder glyphs. The output drops original links, signatures, metadata, editable fields and vector content. Retain the original and check every page. Never use this workflow for redaction. Review PyMuPDF's separate license before distribution.

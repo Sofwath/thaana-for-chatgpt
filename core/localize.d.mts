@@ -15,3 +15,4 @@ export interface CatalogIssue {
 export declare function inspectCatalog(source:Catalog,target:Catalog,previous?:Catalog):{
   total:number; clean:number; issues:CatalogIssue[];
 };
+export declare function inspectRTL(root:Element):Array<{element:Element;kind:'direction'|'alignment'|'clipping'}>;

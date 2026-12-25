@@ -1,6 +1,6 @@
 # Thaana toolkit test coverage
 
-Stable Chrome is [v0.11.0](https://github.com/Sofwath/thaana-for-chatgpt/releases/tag/v0.11.0). This development branch tests Chrome 1.0.0 RC 4 and SDK 1.0.0 RC 5. Use [Actions](https://github.com/Sofwath/thaana-for-chatgpt/actions) to check the exact revision before installing.
+Stable Chrome is [v0.11.0](https://github.com/Sofwath/thaana-for-chatgpt/releases/tag/v0.11.0). This development branch tests Chrome 1.0.0 RC 5 and SDK 1.0.0 RC 6. Use [Actions](https://github.com/Sofwath/thaana-for-chatgpt/actions) to check the exact revision before installing.
 
 ## Developer checks
 
@@ -40,3 +40,9 @@ The browser suite tests subtitle import, round trip, invalid cues, draft protect
 The fixture generator creates PDFs in memory with Noto Sans Thaana. Tests compare original Unicode text, including vowel marks, page breaks, question marks and numbers. Chromium also prints the actual Studio print view and passes the PDF to the companion endpoint. The browser test substitutes the local HTTP transport and the permission dialog. The companion independently tests a live loopback connection.
 
 Test 62 probes the real browser speech inventory. A missing local Dhivehi voice must show an explicit unavailable state. Test 63 uses simulated speech events for playback, error handling and stopping. A passing browser suite alone does not certify audible playback or pronunciation.
+
+## Agent and document checks
+
+The installed agent wheel is tested using an MCP stdio client. CI requires seven discoverable read-only tools with output schemas and rejects invalid conversion requests. Browser checks exercise Lens confidence display and selection. Synthetic line tests include missing grid dividers and RTL ordering. Python tests check mixed-script ActualText extraction, search, invalid page orders and handwriting evaluation split integrity.
+
+Tested components include React static rendering and Flutter-style ARB fixtures. Full Next.js and Flutter applications, physical devices, independent native review and writer-disjoint handwriting accuracy remain separate release gates.

@@ -63,3 +63,9 @@ transcribeTimed returns approximate start and end seconds per word based on reco
 analyzePDF also returns order (zero-based indexes into lines), readingText, widgets (PDF form and stamp annotations without field values), stamps (colored regions to review) and tables. Ruled table candidates contain pixel positions xs and ys and logical rows with empty cells preserved. For images use analyzeCanvas(canvas, result.lines, true) for RTL, or analyzeRaster(imageData, lines, rtl). Pass a canvas in the same coordinates as the recognized lines. Include structure.mjs in media deployments.
 
 The page analyzer uses a two-column midpoint heuristic interrupted by spanning lines. Tables assume one axis-aligned grid in a crop. The analyzer cannot resolve every merged cell, multiple grids, skew, nested columns or reading direction. Stamp candidates use red or blue ink density, can include logos and miss faint or monochrome seals. They cannot authenticate a document. Cap images at 12 megapixels. Layout data can include sensitive fields and should stay private.
+
+## Table spans and review
+
+For ruled tables `tables[i].spans` lists possible merges as zero-based row, column, rowSpan and colSpan in output order. A missing interior rule can indicate a merge or a damaged scan. Only rectangular groups are suggested. Original rows retain all cell slots. A blank grid slot alone is insufficient to infer a merge.
+
+Lens image scans offer **Line confidence** and **Review lowest score**. Orange means an OCR score under 80, green means at least 80. Scores are uncalibrated. Click a line and edit Preview. The separate overlay stays out of PNG exports. Layout JSON and scores refer to the original OCR. Use the Python documents command for searchable PDF copies.

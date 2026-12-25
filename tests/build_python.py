@@ -3,14 +3,14 @@ import shutil,sys,subprocess,tempfile,zipfile
 with tempfile.TemporaryDirectory() as d:
     p=Path(d)/'package'
     shutil.copytree('python',p,ignore=shutil.ignore_patterns('__pycache__'))
-    with zipfile.ZipFile('Thaana-Core-1.0.0-rc5.zip') as z:
+    with zipfile.ZipFile('Thaana-Core-1.0.0-rc6.zip') as z:
         for f in ['index.cjs','LICENSE','API.md','DATA.md','JTK-LICENSE.md','Javaabu-LICENSE.md','THIRD_PARTY_NOTICES.md','fili/model.json.gz','fili/NOTICE.md','smart/CMU-LICENSE.txt']:
             dest=p/'thaana_core'/f
             dest.parent.mkdir(exist_ok=True)
             dest.write_bytes(z.read('thaana-core/'+f))
     subprocess.run([sys.executable,'-m','pip','wheel','--no-deps','--no-build-isolation','-w','.',str(p)],check=True)
     target=Path(d)/'install'
-    subprocess.run([sys.executable,'-m','pip','install','--no-index','--target',str(target),str(next(Path('.').glob('thaana_core-1.0.0rc5-*.whl')))],check=True)
+    subprocess.run([sys.executable,'-m','pip','install','--no-index','--target',str(target),str(next(Path('.').glob('thaana_core-1.0.0rc6-*.whl')))],check=True)
     sys.path.insert(0,str(target))
     from thaana_core import call,batch,strip_fili,normalize_digits
     from thaana_core.recovery import recover_document
@@ -93,3 +93,33 @@ with tempfile.TemporaryDirectory() as d:
     try:compare(sample,a,a)
     except ValueError:pass
     else:raise AssertionError('Duplicate reviewer')
+    from thaana_core.documents import compare,searchable
+    assert compare('ދިވހި\n123','ދިވެހި\n123')[0]['added']==['ދިވެހި']
+    assert compare('ދިވެހި','ދިވެހި')==[]
+    with pymupdf.open() as doc:
+        for i in range(2):
+            page=doc.new_page(width=400,height=200)
+            page.insert_text((20,40),'SCAN')
+        doc.save(p/'input.pdf')
+    texts=['ދިވެހި 123','ABC ދިވެހި ރާއްޖެ']
+    pages=[dict(page=i,width=400,height=200,lines=[dict(text=t,bbox=dict(x0=15,y0=10,x1=320,y1=60))])
+           for i,t in enumerate(texts,1)]
+    searchable(p/'input.pdf',pages,p/'searchable.pdf')
+    with pymupdf.open(p/'searchable.pdf') as doc:
+        for page,t in zip(doc,texts):
+            assert page.get_text().strip()==t and page.search_for(t)
+            assert page.get_images()
+    for bad in (pages[::-1],pages[:1],[]):
+        try:searchable(p/'input.pdf',bad,p/'invalid.pdf')
+        except ValueError:pass
+        else:raise AssertionError('Accepted mismatched PDF')
+        assert not (p/'invalid.pdf').exists()
+    import runpy
+    evaluate=runpy.run_path('bench/handwriting.py')['evaluate']
+    train=dict(id='a',writer='1',split='train')
+    test=dict(id='b',writer='2',split='test',reference='ތާނަ',prediction='ތނަ')
+    assert evaluate([train,test])['cer']==0.25
+    for bad in [[train,dict(test,writer='1')],[train,test,test],[test]]:
+        try:evaluate(bad)
+        except ValueError:pass
+        else:raise AssertionError('Invalid evaluation set')
