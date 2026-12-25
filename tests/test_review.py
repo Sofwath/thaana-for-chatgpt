@@ -25,4 +25,25 @@ class Review(unittest.TestCase):
         self.assertIn('Aishath O\'Brien — R&amp;D "quote" &lt;b&gt; a → b',vtt)
         for out in (srt,vtt):self.assertEqual(out.count('-->'),1)
 
+
+
+class Speakers(unittest.TestCase):
+    def test_boundary_word_goes_to_the_speaker_who_holds_it(self):
+        from thaana_core.speakers import assign
+        turns=[dict(start=0,end=2,speaker='S1'),dict(start=2,end=4,speaker='S2')]
+        words=[dict(start=.5,end=1,text='a'),dict(start=1.95,end=2.4,text='b'),dict(start=3,end=3.5,text='c')]
+        out=assign(words,turns)
+        self.assertEqual([w['speaker'] for w in out],['S1','S2','S2'])
+        self.assertEqual(out[1]['candidates'],['S1','S2'])
+
+    def test_real_overlap_and_gaps_are_kept(self):
+        from thaana_core.speakers import assign
+        words=[dict(start=i,end=i+1,text='x') for i in range(4)]
+        out=assign(words,[dict(start=0,end=2,speaker='S1'),dict(start=1,end=3,speaker='S2')])
+        self.assertEqual([w['speaker'] for w in out],['S1',None,'S2',None])
+        blip=assign([dict(start=4,end=5,text='x')],[dict(start=0,end=10,speaker='S1'),dict(start=4.4,end=4.45,speaker='S2')])
+        self.assertEqual(blip[0]['speaker'],'S1')
+        half=assign([dict(start=0,end=1,text='x')],[dict(start=0,end=.5,speaker='S1'),dict(start=.5,end=1,speaker='S2')])
+        self.assertIsNone(half[0]['speaker'])
+
 if __name__=='__main__':unittest.main()

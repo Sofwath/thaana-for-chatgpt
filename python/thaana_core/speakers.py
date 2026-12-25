@@ -52,9 +52,17 @@ def assign(words,turns):
     for w in words:
         while i<len(turns) and turns[i]['end']<=w['start']:i+=1
         labels=[]
+        held={}
         for j in range(i,len(turns)):
             t=turns[j]
             if t['start']>=w['end']:break
-            if t['end']>w['start'] and t['speaker'] not in labels:labels.append(t['speaker'])
-        out.append({**w,'speaker':labels[0] if len(labels)==1 else None,'candidates':labels})
+            if t['end']>w['start']:
+                if t['speaker'] not in labels:labels.append(t['speaker'])
+                held[t['speaker']]=held.get(t['speaker'],0)+min(w['end'],t['end'])-max(w['start'],t['start'])
+        # A word that only clips the edge of a neighbouring turn belongs to the speaker
+        # who holds most of it. Two speakers who both cover the word stay an overlap.
+        length=w['end']-w['start']
+        ranked=sorted(held.values(),reverse=True)
+        clear=len(ranked)==1 or (ranked and ranked[0]>=.7*length and ranked[1]<=.3*length)
+        out.append({**w,'speaker':max(labels,key=held.get) if clear else None,'candidates':labels})
     return out

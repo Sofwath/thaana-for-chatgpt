@@ -43,25 +43,46 @@ export function inkRegions({data,width:w,height:h}){
   }
   return {xs,ys,stamps};
 }
-export function readingOrder(lines,width,rtl=false){
-  const sorted=lines.map((l,i)=>({...l.bbox,i})).sort((a,b)=>a.y0-b.y0||(rtl?b.x1-a.x1:a.x0-b.x0));
+// Lines are grouped into rows by vertical overlap, so a pixel of skew does not change
+// the order inside a row. Two text columns are read one after the other only when the
+// page has exactly one clear vertical gutter. Lines inside `grid` (a ruled table) are
+// always read row by row.
+export function readingOrder(lines,width,rtl=false,grid=null){
+  const boxes=lines.map((l,i)=>({...l.bbox,i})).sort((a,b)=>(a.y0+a.y1)-(b.y0+b.y1));
+  const rows=[];
+  for(const b of boxes){
+    const row=rows.at(-1),mid=(b.y0+b.y1)/2;
+    if(row&&mid<row.y1&&mid>row.y0-(b.y1-b.y0)/2){row.items.push(b);row.y1=Math.max(row.y1,(row.y1+b.y1)/2);}
+    else rows.push({y0:b.y0,y1:b.y1,items:[b]});
+  }
+  const sorted=rows.flatMap(r=>r.items.sort((a,b)=>rtl?b.x1-a.x1:a.x0-b.x0));
+  const inGrid=b=>grid&&(b.x0+b.x1)/2>grid.x0&&(b.x0+b.x1)/2<grid.x1&&(b.y0+b.y1)/2>grid.y0&&(b.y0+b.y1)/2<grid.y1;
+  const narrow=sorted.filter(b=>b.x1-b.x0<width*.55&&!inGrid(b)).sort((a,b)=>a.x0-b.x0);
+  const gaps=[];
+  let edge=-Infinity;
+  for(const b of narrow){
+    if(b.x0-edge>=Math.max(8,width*.02)&&edge>-Infinity)gaps.push((edge+b.x0)/2);
+    edge=Math.max(edge,b.x1);
+  }
+  const gutter=gaps.length===1&&gaps[0]>width*.25&&gaps[0]<width*.75?gaps[0]:null;
   const order=[],pending=[];
   function flush(){
-    const left=pending.filter(b=>b.x1<=width*.51),right=pending.filter(b=>b.x0>=width*.49&&!left.includes(b));
-    const cols=left.length>=2&&right.length>=2&&left.length+right.length===pending.length;
+    const left=pending.filter(b=>b.x1<=gutter),right=pending.filter(b=>b.x0>=gutter);
+    const cols=gutter!==null&&left.length>=2&&right.length>=2;
     order.push(...(cols?(rtl?right.concat(left):left.concat(right)):pending).map(x=>x.i));
     pending.length=0;
   }
   for(const b of sorted){
-    if(b.x0<width*.49&&b.x1>width*.51){flush();order.push(b.i);}else pending.push(b);
+    if(inGrid(b)||gutter!==null&&b.x0<gutter&&b.x1>gutter){flush();order.push(b.i);}else pending.push(b);
   }
   flush();return order;
 }
 export function analyzeRaster(image,lines,rtl=false){
   const {xs,ys,stamps}=inkRegions(image);
-  const order=readingOrder(lines,image.width,rtl);
+  const ruled=xs.length>=3&&ys.length>=3&&xs.length*ys.length<=4096;
+  const order=readingOrder(lines,image.width,rtl,ruled?{x0:xs[0],x1:xs.at(-1),y0:ys[0],y1:ys.at(-1)}:null);
   const tables=[];
-  if(xs.length>=3&&ys.length>=3&&xs.length*ys.length<=4096){
+  if(ruled){
     const cells=ys.slice(1).map(()=>xs.slice(1).map(()=>[]));
     for(const line of lines){
       for(const word of line.words?.length?line.words:[line]){
