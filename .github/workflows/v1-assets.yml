@@ -1,0 +1,47 @@
+name: Stage verified v1.0.0 assets
+on:
+  push:
+    branches: [release/v1.0.0-assets]
+permissions:
+  actions: read
+  contents: write
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      SHA: fc199e02adff236d7f8c8d701050d339c1ea6b2c
+      RUN_ID: "51743725097"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: fc199e02adff236d7f8c8d701050d339c1ea6b2c
+          persist-credentials: false
+      - name: Check QA run, verify distribution and stage draft files
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          test "$(git rev-parse HEAD)" = "$SHA"
+          api="repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID"
+          test "$(gh api "$api" --jq .head_sha)" = "$SHA"
+          test "$(gh api "$api/jobs" --jq '.jobs[]|select(.name=="tests")|.conclusion')" = success
+          mkdir dist
+          for name in core thaana; do
+            gh run download "$RUN_ID" -n "$name-$SHA" -D "incoming/$name"
+          done
+          find incoming -type f -exec cp '{}' dist/ \;
+          git archive --format=zip --output=dist/Thaana_Companion_v1.0.0.zip HEAD companion/{server.py,voice.py,README.md,requirements.txt,start-mac.sh} LICENSE THIRD_PARTY_NOTICES.md
+          cd dist
+          sha256sum -c SHA256SUMS
+          test "$(wc -l < SHA256SUMS)" = 8
+          sha256sum Thaana_Companion_v1.0.0.zip >> SHA256SUMS
+          cat SHA256SUMS
+          for path in *.zip *.whl; do
+            unzip -tq "$path"
+            if unzip -Z1 "$path" | grep -Ei '\.onnx$' | grep -v '/recognition.onnx$'; then exit 1; fi
+          done
+          test "$(unzip -p Thaana_for_ChatGPT_v1.0.0.zip thaana-for-chatgpt/manifest.json | jq -r .version_name)" = 1.0.0
+          unzip -p Thaana_for_ChatGPT_v1.0.0.zip thaana-for-chatgpt/fili/model.json.gz | cmp - ../fili/model.json.gz
+          test "$(gh release view v1.0.0 --json isDraft,targetCommitish --jq 'select(.isDraft)|.targetCommitish')" = "$SHA"
+          gh release upload v1.0.0 SHA256SUMS Thaana_Companion_v1.0.0.zip Thaana_for_ChatGPT_v1.0.0.zip Thaana-Agent-Kit-v1.0.0.zip Thaana-Core-1.0.0.zip Thaana-Handbook-v1.0.0.html Thaana-Media-1.0.0.zip thaana-core-1.0.0.tgz thaana-tools.json thaana_core-1.0.0-py3-none-any.whl
