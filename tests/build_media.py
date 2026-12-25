@@ -1,6 +1,6 @@
 import zipfile
 from pathlib import Path
-with zipfile.ZipFile('Thaana-Media-1.0.0-rc6.zip','w',zipfile.ZIP_DEFLATED) as z:
+with zipfile.ZipFile('Thaana-Media-1.0.0-rc7.zip','w',zipfile.ZIP_DEFLATED) as z:
     for name in ['LICENSE','THIRD_PARTY_NOTICES.md']:z.write(name)
     for name in ['media.mjs','media.d.mts','README.md']:z.write('media-sdk/'+name,name)
     for name in 'engine.js recognize.js recognition.onnx recognition.json vocab.json ASR-LICENSE.txt LICENSE.txt ort.wasm.min.js ort-wasm-simd-threaded.mjs ort-wasm-simd-threaded.wasm'.split():

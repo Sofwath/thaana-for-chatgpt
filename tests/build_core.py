@@ -28,7 +28,7 @@ src+='\n;const ThaanaMedia=(()=>{'+media[media.index('  const stamp='):media.ind
 bindings=sorted(set(re.findall(r'globalThis\.(\w+)',src)))
 src="'use strict';\nlet restoreText,"+','.join(bindings)+';\n'+src.replace('globalThis.','')+'\n'+core('unicode.js')+'const register='+core('places.json')+';'+core('extras.js')+core('developer.js')
 browser=src+core('browser-loader.js')
-pkg=dict(name='thaana-core',version='1.0.0-rc.6',private=True,description='Offline Dhivehi text utilities, spelling hints, Fili and script conversion',
+pkg=dict(name='thaana-core',version='1.0.0-rc.7',private=True,description='Offline Dhivehi text utilities, spelling hints, Fili and script conversion',
          engines={'node':'>=20'},main='./index.cjs',types='./index.d.ts',bin={'thaana':'./cli.cjs','thaana-extract':'./extract.cjs'},
          license='MIT AND CC-BY-SA-3.0 AND CC-BY-4.0 AND BSD-2-Clause')
 pkg['exports']={
@@ -60,7 +60,7 @@ for f in ['fili/model.json.gz','fili/NOTICE.md','smart/CMU-LICENSE.txt','THIRD_P
 for f in sorted((base/'core/examples').iterdir()):
     if f.is_file():files['examples/'+f.name]=f.read_bytes()
 for f in sorted((base/'core').glob('*.md')):files[f.name]=f.read_bytes()
-with ZipFile('Thaana-Core-1.0.0-rc6.zip','w',ZIP_DEFLATED) as archive:
+with ZipFile('Thaana-Core-1.0.0-rc7.zip','w',ZIP_DEFLATED) as archive:
     for name,data in sorted(files.items()):
         entry=ZipInfo('thaana-core/'+name)
         entry.external_attr=(0o100755 if name in ('cli.cjs','extract.cjs') else 0o100644)<<16

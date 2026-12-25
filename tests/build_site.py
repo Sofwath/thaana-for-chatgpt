@@ -3,7 +3,7 @@ from pathlib import Path
 from zipfile import ZipFile
 from html import escape
 import markdown,base64,re
-z=ZipFile('Thaana-Core-1.0.0-rc6.zip')
+z=ZipFile('Thaana-Core-1.0.0-rc7.zip')
 def read(path):return z.read('thaana-core/'+path).decode()
 pages={'agent':('Agents','AGENT_GUIDE.md'),'start':('Setup','README.md'),'api':('API','API.md'),'web':('Localization','INTEGRATIONS.md'),
        'recipes':('Recipes','RECIPES.md'),'media':('Media','media-sdk/README.md'),'py':('Python','python/README.md'),
@@ -24,4 +24,4 @@ assert '</script' not in (runtime+local).lower()
 model=base64.b64encode(z.read('thaana-core/fili/model.json.gz')).decode()
 html=Path('core/site.html').read_text().replace('<!--CHAPTERS-->',chapters).replace('__MODEL__',model).replace('__LOCALIZE__',local).replace('__RUNTIME__',runtime)
 Path('build').mkdir(exist_ok=True)
-Path('build/Thaana-Handbook-RC6.html').write_text(html)
+Path('build/Thaana-Handbook-RC7.html').write_text(html)

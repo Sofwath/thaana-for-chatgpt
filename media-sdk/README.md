@@ -69,3 +69,7 @@ The page analyzer uses a two-column midpoint heuristic interrupted by spanning l
 For ruled tables `tables[i].spans` lists possible merges as zero-based row, column, rowSpan and colSpan in output order. A missing interior rule can indicate a merge or a damaged scan. Only rectangular groups are suggested. Original rows retain all cell slots. A blank grid slot alone is insufficient to infer a merge.
 
 Lens image scans offer **Line confidence** and **Review lowest score**. Orange means an OCR score under 80, green means at least 80. Scores are uncalibrated. Click a line and edit Preview. The separate overlay stays out of PNG exports. Layout JSON and scores refer to the original OCR. Use the Python documents command for searchable PDF copies.
+
+## Using assets from MCP
+
+Extract this ZIP to an empty directory and set THAANA_MEDIA to its absolute path. The Python server runs Tesseract 5 and ONNX Runtime locally and uses the JavaScript layout routines. It needs its own optional speech model. Browser caches are separate. See [the agent guide](../core/AGENT_GUIDE.md) for exact steps. Browser and MCP recognition may differ. MCP always rasterizes PDF pages.

@@ -73,15 +73,25 @@ jobs:
           python tests/check_dictation.py
           python tests/build_media.py
           timeout 240 python tests/media_check.py
+      - name: Exercise installed MCP media tools on real local models
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y tesseract-ocr
+          "$RUNNER_TEMP/agent/bin/python" -m pip install "Pillow>=11" PyMuPDF==1.26.6 "numpy>=1.26" onnxruntime==1.22.0
+          export THAANA_MEDIA="$RUNNER_TEMP/media"
+          export THAANA_TTS_MODEL="$RUNNER_TEMP/speech.onnx"
+          python tests/prepare_agent_media.py "$THAANA_MEDIA"
+          curl --retry 3 --max-time 180 -fsSL 'https://huggingface.co/mohamedrayyan/mms-tts-dhivehi-onnx/resolve/27340d41636f62a30a9030f5981c9687fdea5e23/mms-tts-div-finetuned-md-f01.onnx' -o "$THAANA_TTS_MODEL"
+          timeout 180 "$RUNNER_TEMP/agent/bin/python" tests/agent_media.py "$THAANA_MEDIA/sample.wav"
       - run: python tests/build_release.py
       - uses: actions/upload-artifact@v4
         with:
           name: core-${{ github.sha }}
           path: |
-            Thaana-Core-1.0.0-rc6.zip
+            Thaana-Core-1.0.0-rc7.zip
             build/thaana-tools.json
-            build/Thaana-Handbook-RC6.html
-            Thaana-Media-1.0.0-rc6.zip
+            build/Thaana-Handbook-RC7.html
+            Thaana-Media-1.0.0-rc7.zip
             thaana_core-*.whl
           if-no-files-found: error
       - uses: actions/upload-artifact@v4

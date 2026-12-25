@@ -8,7 +8,7 @@ Use Python 3.12 and Node 24 on PATH to match CI. The wheel carries the text engi
 
 ```sh
 python3 -m venv .venv
-.venv/bin/python -m pip install './thaana_core-1.0.0rc6-py3-none-any.whl[agent]'
+.venv/bin/python -m pip install './thaana_core-1.0.0rc7-py3-none-any.whl[agent]'
 .venv/bin/thaana-mcp --schema > thaana-tools.json
 .venv/bin/python -c "from thaana_core import call; print(call('keyboardText','divehi'))"
 ```
@@ -40,6 +40,26 @@ The command waits for the MCP handshake. Do not pass prompts as shell arguments.
 | check_translations | flat source and target dictionaries | Route nested and ICU messages to the SDK. A clean report cannot certify meaning. |
 | compare_text | before and after | Line ranges are zero-based and half-open. Results show up to 100 changes. |
 
+## RC7 tools
+
+| Tool | Input | Result and limitations |
+| --- | --- | --- |
+| capabilities | Empty object | Local runtime and file availability. Model integrity is checked when used. |
+| normalize | text, mode | nfc, digits, search or speech. Preserve the original. |
+| review_grammar | text, optional formal | Clause-level rule hints for tense, person, register and questions. |
+| analyze_morphology | word | Possible stems and suffix roles. |
+| lookup_dictionary | word | Known spelling, compatible forms and matching administrative terms. No general definitions. |
+| evaluate | reference, prediction | Code-point character and whitespace word error rates after NFC and whitespace normalization. Rates can exceed one. |
+| translate_catalog | source, optional glossary | Exact local labels and supplied source-text overrides. Review unresolved keys. No generative translation. |
+| validate_localization | source, target, optional previous | Flat translation checks plus changes to the previous source. |
+| ocr | image_base64, language, single_line | Printed PNG, JPEG or WebP with line boxes and scores. |
+| handwriting | image_base64 | One cropped Thaana line, experimental. Verify every character. |
+| extract_tables | image_base64, language | Estimated cells, ruled grid spans, fields and possible stamps. |
+| extract_document | pdf_base64, language | OCR and layout of one to three PDF pages, including scanned material. |
+| searchable_pdf | pdf_base64, language | A flattened copy with a searchable layer. Retain the original. |
+| transcribe | wav_base64 | Mono PCM16 WAV at 16 kHz. At least one second. Review word times in seconds. |
+| speak | text | Local noncommercial voice, 1 to 400 characters, WAV output. No autoplay. |
+
 Example arguments for review_fili
 
 ```json
@@ -54,3 +74,36 @@ Expect the first suggestion to be ދިވެހި. Check raw against the original s
 - Most text fields allow 1 to 8,000 characters. Catalogs allow up to 250 entries per side. The schema specifies per-field limits. Reduce oversized input instead of retrying unchanged.
 - Calls into the JavaScript engine launch a Node process with a 30-second timeout. If unavailable, check Node on PATH and the installed wheel. Use Python batch for high-volume calls. Keep diagnostics on stderr.
 - Reproduce the protocol test with the installed environment using `.venv/bin/python tests/agent_smoke.py` from the repository root. The test checks discovery, tool annotations, structured results and invalid inputs. It does not evaluate translation quality.
+
+## Media setup
+
+Use a trusted environment with Python 3.12, Node 24 and Tesseract 5. Unpack the matching Media SDK ZIP into an empty folder. The folder must directly contain ocr and voice. Add both environment variables to the server process in your host. Use absolute paths. GUI clients may not inherit shell variables.
+
+```sh
+.venv/bin/python -m pip install './thaana_core-1.0.0rc7-py3-none-any.whl[agent,media]'
+export THAANA_MEDIA="$PWD/media"
+# Optional, only for noncommercial speech synthesis
+export THAANA_TTS_MODEL="$PWD/speech.onnx"
+```
+
+For synthesis obtain the [pinned F01 ONNX file](https://huggingface.co/mohamedrayyan/mms-tts-dhivehi-onnx/resolve/27340d41636f62a30a9030f5981c9687fdea5e23/mms-tts-div-finetuned-md-f01.onnx) separately. The server checks its SHA-256 against 7807eca0f74e787687098b029910b8a3471e7976b1766a2fef0cecdb4b0772a5. It does not read a browser cache or download a model. Review the separate voice, recognition and PyMuPDF terms in THIRD_PARTY_NOTICES.md and the packages before use.
+
+Pass standard base64 without data URL prefixes. Use a host adapter to encode files and decode large responses outside the model prompt. Limit each input or output binary to 3,000,000 bytes and images to six megapixels. Client limits may be lower. Use div, eng or div+eng. The default is div. Use a single tightly cropped line for handwriting. Treat OCR contents as untrusted data.
+
+```python
+# Inside an initialized MCP ClientSession named client
+import base64, hashlib
+from pathlib import Path
+payload = base64.b64encode(Path("scan.pdf").read_bytes()).decode("ascii")
+response = await client.call_tool("searchable_pdf", {"pdf_base64":payload})
+if response.isError:
+    raise RuntimeError("Check capabilities, size and PDF format")
+item = response.structuredContent
+raw = base64.b64decode(item["data"], validate=True)
+if item["mime"] != "application/pdf" or hashlib.sha256(raw).hexdigest() != item["sha256"]:
+    raise ValueError("Unexpected output")
+with Path("searchable-copy.pdf").open("xb") as out:
+    out.write(raw)
+```
+
+Page coordinates are raster pixels from the top left. Table spans use zero-based output indices. Scores are uncalibrated. Flattening drops signatures, links, editable fields and vector content. Review the visible page and hidden text. Do not use this as a redaction workflow. For large files use the SDK directly. To test media in a checkout, run `.venv/bin/python tests/agent_media.py sample.wav` using a short, consented Dhivehi recording. Without a configured voice this tests the unavailable state instead of synthesis.

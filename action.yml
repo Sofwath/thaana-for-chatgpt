@@ -24,7 +24,7 @@ runs:
         set -eu
         work=$(mktemp -d)
         trap 'rm -rf "$work"' EXIT
-        (cd "$work" && python3 "$TOOLKIT/tests/build_core.py" && unzip -q Thaana-Core-1.0.0-rc6.zip)
+        (cd "$work" && python3 "$TOOLKIT/tests/build_core.py" && unzip -q Thaana-Core-1.0.0-rc7.zip)
         args=("$SOURCE" "$TARGET")
         if [[ -n "$PREVIOUS" ]]; then args+=("$PREVIOUS"); fi
         node "$work/thaana-core/examples/check-catalog.mjs" "${args[@]}"

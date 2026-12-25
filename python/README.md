@@ -1,6 +1,6 @@
 # Python and loopback API
 
-From the repo root build the core ZIP, install setuptools and wheel and run `python tests/build_python.py` with PyMuPDF installed for the PDF test. Install the generated wheel with `python -m pip install ./thaana_core-1.0.0rc6-py3-none-any.whl`. Python 3.10+ includes everything needed for the first two functions.
+From the repo root build the core ZIP, install setuptools and wheel and run `python tests/build_python.py` with PyMuPDF installed for the PDF test. Install the generated wheel with `python -m pip install ./thaana_core-1.0.0rc7-py3-none-any.whl`. Python 3.10+ includes everything needed for the first two functions.
 
 ```python
 from thaana_core import strip_fili, normalize_digits, call, batch
@@ -101,7 +101,7 @@ Exact agreement is exported separately from disagreements and missing answers. P
 
 ## Agent integration
 
-Follow the [agent guide](../core/AGENT_GUIDE.md). Install the wheel extra with `python -m pip install './thaana_core-1.0.0rc6-py3-none-any.whl[agent]'`. Run `thaana-mcp --schema` for discovery. Use `thaana-mcp` with an MCP stdio client.
+Follow the [agent guide](../core/AGENT_GUIDE.md). Install the wheel extra with `python -m pip install './thaana_core-1.0.0rc7-py3-none-any.whl[agent]'`. Run `thaana-mcp --schema` for discovery. Use `thaana-mcp` with an MCP stdio client.
 
 ## Compare documents and create searchable copies
 
@@ -112,3 +112,5 @@ python -m thaana_core.documents searchable scan.pdf Lens-layout.json searchable.
 ```
 
 Use the exact PDF scanned in Lens and the matching export. If correcting JSON, edit only lines[].text and preserve one line per box. The exporter checks geometry and page counts, but cannot verify document identity. Each output page is a flattened raster at OCR resolution plus invisible PDF ActualText. Supporting readers can search mixed-script text. Other readers may expose placeholder glyphs. The output drops original links, signatures, metadata, editable fields and vector content. Retain the original and check every page. Never use this workflow for redaction. Review PyMuPDF's separate license before distribution.
+
+RC7 adds a media extra. Install the wheel with `[agent,media]` and use [the agent guide](../core/AGENT_GUIDE.md) for runtime configuration and payload limits. Document and media tools accept inline bytes. The operator configures the local models. The MCP client never supplies an arbitrary path. Use the standalone meeting command for speaker grouping.

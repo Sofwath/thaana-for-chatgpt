@@ -152,6 +152,9 @@ def compare_text(before: Text, after: Text) -> Changes:
     return Changes(items=changes[:100],total=len(changes))
 
 
+from .tools import register
+register(server,readonly,Review)
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--schema',action='store_true',help='Print tool definitions without starting a server')
