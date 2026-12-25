@@ -3,7 +3,7 @@ requires=["setuptools>=68","wheel"]
 build-backend="setuptools.build_meta"
 [project]
 name="thaana-core"
-version="1.0.0rc4"
+version="1.0.0rc5"
 description="Local Dhivehi toolkit bindings for Node 20+ with native Python Unicode helpers"
 requires-python=">=3.10"
 readme="README.md"
@@ -11,3 +11,8 @@ readme="README.md"
 packages=["thaana_core","thaana_core.smart","thaana_core.fili"]
 [tool.setuptools.package-data]
 thaana_core=["*.cjs","*.md","LICENSE","fili/*","smart/*"]
+
+[project.optional-dependencies]
+gettext=["Babel>=2.17,<3"]
+speakers=["sherpa-onnx==2.0.4"]
+meeting=["numpy>=1.26","onnxruntime==1.22.0","sherpa-onnx==2.0.4"]

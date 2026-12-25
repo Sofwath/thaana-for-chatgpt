@@ -3,14 +3,14 @@ import shutil,sys,subprocess,tempfile,zipfile
 with tempfile.TemporaryDirectory() as d:
     p=Path(d)/'package'
     shutil.copytree('python',p,ignore=shutil.ignore_patterns('__pycache__'))
-    with zipfile.ZipFile('Thaana-Core-1.0.0-rc4.zip') as z:
+    with zipfile.ZipFile('Thaana-Core-1.0.0-rc5.zip') as z:
         for f in ['index.cjs','LICENSE','API.md','DATA.md','JTK-LICENSE.md','Javaabu-LICENSE.md','THIRD_PARTY_NOTICES.md','fili/model.json.gz','fili/NOTICE.md','smart/CMU-LICENSE.txt']:
             dest=p/'thaana_core'/f
             dest.parent.mkdir(exist_ok=True)
             dest.write_bytes(z.read('thaana-core/'+f))
     subprocess.run([sys.executable,'-m','pip','wheel','--no-deps','--no-build-isolation','-w','.',str(p)],check=True)
     target=Path(d)/'install'
-    subprocess.run([sys.executable,'-m','pip','install','--no-index','--target',str(target),str(next(Path('.').glob('thaana_core-1.0.0rc4-*.whl')))],check=True)
+    subprocess.run([sys.executable,'-m','pip','install','--no-index','--target',str(target),str(next(Path('.').glob('thaana_core-1.0.0rc5-*.whl')))],check=True)
     sys.path.insert(0,str(target))
     from thaana_core import call,batch,strip_fili,normalize_digits
     from thaana_core.recovery import recover_document
@@ -66,3 +66,30 @@ with tempfile.TemporaryDirectory() as d:
     try:assign(words[::-1],[])
     except ValueError:pass
     else:raise AssertionError('Unsorted words')
+    for fmt in ['.po','.csv','.tsv','.arb']:
+        sample={'hello':'ދިވެހި','other':'one, two\nthree'}
+        file=p/('test'+fmt)
+        file.write_text(dump(sample,fmt))
+        assert read(file)==sample
+    try:dump({'key':' =bad'},'.csv')
+    except ValueError:pass
+    else:raise AssertionError('Unsafe CSV')
+    from thaana_core.meeting import decode,cues,subtitles
+    tokens=decode([0,0,3,1,2,0],['ހ','ި','|',None],3,0,6)
+    assert tokens==[dict(start=0,end=4,text='ހި'),dict(start=5,end=6,text='ހ')]
+    timed=cues(result,{'S1':'Host','S2':'Guest'})
+    assert [c['name'] for c in timed]==['Host','Overlap','Guest','Unassigned']
+    assert '00:00:01,000' in subtitles(timed,'srt') and subtitles(timed).startswith('WEBVTT')
+    from thaana_core.review import packet,compare
+    sample=[dict(id=str(n),kind='dictionary',input='term'+str(n),prediction='X') for n in range(3)]
+    a,b=packet(sample),packet(sample)
+    assert all('prediction' not in r for r in a['rows'])
+    a['reviewer']='one';b['reviewer']='two'
+    for sheet,answers in ((a,['X','Y','Z']),(b,['X','Z',''])):
+        for r in sheet['rows']:r['answer']=answers[int(r['id'])]
+    report=compare(sample,a,b)
+    assert report['scores']['dictionary']=={'exact':1,'scored':1}
+    assert report['missing']==['2'] and report['disagreements']==['1']
+    try:compare(sample,a,a)
+    except ValueError:pass
+    else:raise AssertionError('Duplicate reviewer')

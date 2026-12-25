@@ -5,7 +5,7 @@ from playwright.sync_api import sync_playwright
 from urllib.parse import urlsplit
 import base64,subprocess,imageio_ffmpeg
 with TemporaryDirectory() as tmp,sync_playwright() as pw:
-    with ZipFile('Thaana-Media-1.0.0-rc4.zip') as z:z.extractall(tmp)
+    with ZipFile('Thaana-Media-1.0.0-rc5.zip') as z:z.extractall(tmp)
     browser=pw.chromium.launch(executable_path=pw.chromium.executable_path)
     page=browser.new_page()
     blocked=[]
@@ -24,6 +24,11 @@ with TemporaryDirectory() as tmp,sync_playwright() as pw:
     with pymupdf.open() as doc:
         page1=doc.new_page(width=420,height=150)
         page1.insert_text((35,95),"MALDIVES",fontsize=42)
+        field=pymupdf.Widget()
+        field.field_name="reference"
+        field.field_type=pymupdf.PDF_WIDGET_TYPE_TEXT
+        field.rect=pymupdf.Rect(290,110,400,140)
+        page1.add_widget(field)
         page2=doc.new_page(width=420,height=150)
         page2.insert_text((35,95),"ISLANDS",fontsize=42)
         doc.save(Path(tmp,"probe.pdf"))
@@ -36,6 +41,7 @@ with TemporaryDirectory() as tmp,sync_playwright() as pw:
       if(!pdf.includes("MALDIVES")||!pdf.includes("ISLANDS"))throw Error("PDF result "+pdf);
       const pages=await m.analyzePDF(await (await fetch("/probe.pdf")).blob(),"eng");
       if(pages.length!==2||!pages[0].lines.length||pages[1].page!==2)throw Error("Page data missing");
+      if(!pages[0].widgets.some(w=>w.name==='reference'&&w.kind==='Widget'))throw Error('Missing PDF widget');
       const result=await m.recognize(c,'eng',true);
       if(!result.lines.length||!result.tsv)throw Error("Missing line data");
       for(const lang of ["div","dvhand","ara","tam","sin"]){

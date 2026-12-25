@@ -3,7 +3,18 @@
   const $=id=>document.getElementById(id),status=s=>$('status').textContent=s;
   const source=$('source'),output=$('output'),original=$('original'),edited=$('edited');
   const ctx=edited.getContext('2d'),translate=ThaanaCore.glossary(ThaanaData.UI);
-  let table=null,reviewer;
+  let table=null,reviewer,report;
+  function setReport(pages){
+    report=pages;
+    $('structure').disabled=!pages;
+  }
+  $('structure').onclick=()=>{
+    if(!report)return;
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:'application/json'}));
+    a.download='Lens-layout.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+    status('Exported raw scan details. Check field values, stamp regions and reading order.');
+  };
   let selecting=false,region=null;
   let boxes=[],revision=0,worker=null,link=null,drag=null,draw=false,ready=false;
   const lines=s=>s.split(/\r?\n/);
@@ -41,7 +52,7 @@
     return fits;
   }
   function reset(){
-    table=null;$('table').disabled=true;$('proposals').replaceChildren();
+    setReport(null);table=null;$('table').disabled=true;$('proposals').replaceChildren();
     selecting=false;region=null;
     $('whole').disabled=true;$('region').setAttribute('aria-pressed','false');
     revision++;link=null;ready=false;boxes=[];drag=null;draw=false;
@@ -156,9 +167,15 @@
       if(!items.length || items.length>250 || data.text.length>30000){
         status('No usable lines or the image is too dense. Crop it or draw a box.');return;
       }
-      const {tableText}=await import('./documents.mjs');
+      const {layout}=await import('./documents.mjs');
+      const {analyzeCanvas}=await import('./structure.mjs');
       if(id!==revision)return;
-      table=tableText(items,['div','ara','dvhand'].includes(lang));
+      const rtl=['div','ara','dvhand'].includes(lang);
+      const details={page:1,width:scan.width,height:scan.height,area,scale,
+        lines:items.map(({bbox,text,confidence})=>({bbox,text,confidence})),
+        ...layout(items,rtl),...analyzeCanvas(scan,items,rtl)};
+      setReport([details]);
+      table=details.tables[0]?.rows.map(r=>r.join('\t')).join('\n')||details.tsv;
       $('table').disabled=false;$('proposals').replaceChildren();
       boxes=items.map(({bbox:b,text})=>({x:b.x0/scale+(area?.x||0),y:b.y0/scale+(area?.y||0),w:(b.x1-b.x0)/scale,h:(b.y1-b.y0)/scale,initial:text.trim().replace(/[\r\n]+/g,' ')}));
       populate();status(boxes.length+(boxes.length===1?' line':' lines')+' detected. Review the OCR before translating.');
@@ -213,9 +230,12 @@
         corePath:local('tesseract-core-lstm.wasm.js'),langPath:local('').slice(0,-1),workerBlobURL:false,cacheMethod:'none'});
       if(id!==revision)return;
       worker=task;
-      const text=await scanPDF(file,task,(i,n)=>{if(id===revision)status('Scanning page '+i+' of '+n);},()=>id!==revision);
+      const pages=await scanPDF(file,task,(i,n)=>{if(id===revision)status('Scanning page '+i+' of '+n);},()=>id!==revision,true,['ara','div'].includes($('lang').value));
       if(id!==revision)return;
-      worker=null;reset();source.value=output.value=text;
+      worker=null;reset();setReport(pages);
+      source.value=output.value=pages.map(p=>p.text).join('\n\n');
+      table=pages.map(p=>p.tables[0]?.rows.map(r=>r.join('\t')).join('\n')||p.tsv).join('\n\n');
+      $('table').disabled=!table.trim();
       status('PDF scanned locally. Check each page before using the text.');
     }catch(e){if(id===revision)status('PDF scan failed. '+String(e.message).slice(0,120));}
     finally{task?.terminate();if(id===revision){worker=null;$('scan').disabled=!ready;}}

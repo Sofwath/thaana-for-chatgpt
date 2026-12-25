@@ -1,4 +1,4 @@
-# Thaana Core · 1.0.0-rc.4
+# Thaana Core · 1.0.0-rc.5
 
 Build Dhivehi search, typing, spelling review and text conversion into a website, Node service or editor. The JavaScript SDK has zero runtime package dependencies. The [Chrome extension](https://github.com/Sofwath/thaana-for-chatgpt/tree/qa/thaana-toolkit-1.0) is a separate application.
 
@@ -89,3 +89,7 @@ python3 tests/check_core.py
 ```
 
 Use the generated ZIP as the package. Files in the source tree under core/ are build inputs. The repository also has Chrome, OCR, speech and Mac checks documented in its workflow files. The SDK cannot directly record audio, recognize images, speak or contact a language model.
+
+## JavaScript and TypeScript extraction
+
+Install TypeScript in the consuming project and run `npx --no-install thaana-extract src/page.tsx src/app.js > en.json`. The command parses syntax trees without executing source. It extracts literal t, translate and gettext calls, including property calls, static JSX text and selected accessibility attributes. Dynamic keys are reported on stderr. Review unrelated functions with the same names and split JSX strings. Use the Python catalog tools to sync and audit translated keys.

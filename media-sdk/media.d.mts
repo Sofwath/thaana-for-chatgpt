@@ -8,5 +8,11 @@ export declare function recognizePDF(file:Blob,language?:Parameters<typeof recog
 export interface TimedWord { text:string;start:number;end:number }
 export declare function transcribeTimed(samples:Float32Array):Promise<{text:string;words:TimedWord[]}>;
 export declare function transcribeTracks(tracks:{speaker:string;samples:Float32Array}[]):Promise<(TimedWord & {speaker:string})[]>;
-export type DocumentPage=Omit<Awaited<ReturnType<typeof recognize>>,'confidence'> & {page:number;width:number;height:number};
+export type DocumentPage=Omit<Awaited<ReturnType<typeof recognize>>,'confidence'> & Structure & {page:number;width:number;height:number;widgets:{kind:string;name:string;fieldType:string;bbox:Box}[]};
 export declare function analyzePDF(...args:Parameters<typeof recognizePDF>):Promise<DocumentPage[]>;
+export type Box={x0:number;y0:number;x1:number;y1:number};
+export type PageLine={text:string;bbox:Box;words?:{text:string;bbox:Box}[]};
+export type Structure={stamps:Box[];tables:{xs:number[];ys:number[];rows:string[][]}[];order:number[];readingText:string};
+export declare function analyzeRaster(image:ImageData,lines:PageLine[],rtl?:boolean):Structure;
+export declare function analyzeCanvas(canvas:HTMLCanvasElement,lines:PageLine[],rtl?:boolean):Structure;
+export declare function readingOrder(lines:PageLine[],width:number,rtl?:boolean):number[];

@@ -28,8 +28,8 @@ src+='\n;const ThaanaMedia=(()=>{'+media[media.index('  const stamp='):media.ind
 bindings=sorted(set(re.findall(r'globalThis\.(\w+)',src)))
 src="'use strict';\nlet restoreText,"+','.join(bindings)+';\n'+src.replace('globalThis.','')+'\n'+core('unicode.js')+'const register='+core('places.json')+';'+core('extras.js')+core('developer.js')
 browser=src+core('browser-loader.js')
-pkg=dict(name='thaana-core',version='1.0.0-rc.4',private=True,description='Offline Dhivehi text utilities, spelling hints, Fili and script conversion',
-         engines={'node':'>=20'},main='./index.cjs',types='./index.d.ts',bin={'thaana':'./cli.cjs'},
+pkg=dict(name='thaana-core',version='1.0.0-rc.5',private=True,description='Offline Dhivehi text utilities, spelling hints, Fili and script conversion',
+         engines={'node':'>=20'},main='./index.cjs',types='./index.d.ts',bin={'thaana':'./cli.cjs','thaana-extract':'./extract.cjs'},
          license='MIT')
 pkg['exports']={
   '.':{'browser':{'types':'./browser.d.mts','default':'./browser.mjs'},'import':{'types':'./index.d.mts','default':'./index.mjs'},'require':{'types':'./index.d.cts','default':'./index.cjs'}},
@@ -49,7 +49,7 @@ files={'package.json':json.dumps(pkg,indent=2),'index.cjs':src+core('node-loader
  'index.d.mts':defs('Toolkit',full),'index.d.ts':defs('Toolkit',full),
  'browser.d.mts':defs('Basic',basic,'export declare function loadFili(url:string|URL):Promise<Toolkit>;\n'),
  'unicode.d.mts':defs('Unicode',small),
- 'cli.cjs':core('cli.cjs'),'README.md':core('README.md')}
+ 'cli.cjs':core('cli.cjs'),'extract.cjs':core('extract.cjs'),'README.md':core('README.md')}
 for f in ['react.mjs','react.d.mts','strip.wat','wasm.mjs','wasm.d.mts']:files[f]=core(f)
 files['localize.mjs']=core('localize.mjs').replace('__LABELS__',read('data.js').split('const UI = Object.freeze(')[1].split('\n  });')[0]+'}')
 files['localize.d.mts']=core('localize.d.mts')
@@ -60,8 +60,8 @@ for f in ['fili/model.json.gz','fili/NOTICE.md','smart/CMU-LICENSE.txt','THIRD_P
 for f in sorted((base/'core/examples').iterdir()):
     if f.is_file():files['examples/'+f.name]=f.read_bytes()
 for f in sorted((base/'core').glob('*.md')):files[f.name]=f.read_bytes()
-with ZipFile('Thaana-Core-1.0.0-rc4.zip','w',ZIP_DEFLATED) as archive:
+with ZipFile('Thaana-Core-1.0.0-rc5.zip','w',ZIP_DEFLATED) as archive:
     for name,data in sorted(files.items()):
         entry=ZipInfo('thaana-core/'+name)
-        entry.external_attr=(0o100755 if name=='cli.cjs' else 0o100644)<<16
+        entry.external_attr=(0o100755 if name in ('cli.cjs','extract.cjs') else 0o100644)<<16
         archive.writestr(entry,data,compress_type=ZIP_DEFLATED)

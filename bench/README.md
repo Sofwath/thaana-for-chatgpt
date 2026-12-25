@@ -1,6 +1,6 @@
 # Fili restoration on external text
 
-We scored the RC4 engine unchanged against written spellings in two external sources. These are agreement measurements. No human rated acceptable alternatives. We cannot exclude overlap with training sources. These results do not establish superiority over another product.
+We scored the RC5 engine unchanged against written spellings in two external sources. These are agreement measurements. No human rated acceptable alternatives. We cannot exclude overlap with training sources. These results do not establish superiority over another product.
 
 | Source | Marks removed | Exact / eligible | Changed | Exact among changes |
 |---|---|---:|---:|---:|
@@ -15,7 +15,7 @@ Use [the pinned story parquet](https://huggingface.co/datasets/alakxender/dhiveh
 
 ```sh
 python tests/build_core.py
-unzip -o Thaana-Core-1.0.0-rc4.zip
+unzip -o Thaana-Core-1.0.0-rc5.zip
 python -m pip install pyarrow
 set -o pipefail
 python bench/prepare.py stories.parquet | node bench/eval.cjs thaana-core
@@ -46,3 +46,7 @@ Resizing was selected after experimenting on these fixtures. Browser interpolati
 ## Archival handwriting
 
 See the experimental handwriting guide for the separate source-image split, raw-line protocol and measurements. The printed OCR diagnostic does not measure handwriting.
+
+## Independent linguistic evaluation
+
+Run `node bench/review.cjs build/thaana-core key.json` after extracting the SDK into build. This produces a small private diagnostic set spanning transliteration, administrative terms and grammar. It includes model predictions. Generate two blind packets with the Python review command before giving them to fluent reviewers. Expand the set with permission-cleared regional usage and domain examples before claiming general accuracy. Model predictions and synthetic test labels do not qualify as reviewed vocabulary.

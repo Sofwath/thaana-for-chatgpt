@@ -12,7 +12,8 @@ All scores below use native Tesseract, the same 185 held-out crops and single-li
 | --- | ---: | ---: |
 | Existing integer div model | 7,323 | 72.97% |
 | Adapted integer model | 5,300 | 52.82% |
-| Adapted floating-point model bundled here | 4,512 | 44.96% |
+| Public branch model | 4,512 | 44.96% |
+| Extended model in private evaluation builds | 4,072 | 40.58% |
 
 The standard printed model with mode 7 scored 64.71% on those crops. The browser runtime may give different results. This is unsuitable for unsupervised use. No accuracy claim applies to full pages, unseen writers, contemporary notes or forms.
 
@@ -27,8 +28,10 @@ bash "$SRC/train.sh"
 python "$SRC/evaluate.py" dvhand
 ```
 
-The preparation script checks the data hash, reverses code points for the training labels and normalizes commas and spaces. Tesseract skips unencodable examples. We resumed after 850 iterations and selected the checkpoint by training error up to iteration 3000. Export uses floating-point weights. Training may vary across installations. The extension pins the distributed model by SHA-256.
+The preparation script checks the data hash, reverses code points for the training labels and normalizes commas and spaces. Tesseract skips unencodable examples. We resumed after 850 iterations and selected the checkpoint by training error up to iteration 3000. Export uses floating-point weights. Training may vary across installations. Public CI pins the earlier model by SHA-256. Private evaluation builds include the extended model. The extended weights are excluded from the public branch.
 
 ## Credits
 
 Adapted from the [Tesseract best Dhivehi model](https://github.com/tesseract-ocr/tessdata_best/blob/main/div.traineddata) with the [Viyavi archival subset](https://huggingface.co/datasets/ubaidhullah05/viyavi-handwriting-benchmarks/blob/125ddc7be926f68af0fb17910a39d4f7d7b752fc/data/archival-00000-of-00001.parquet) by ubaidhullah05. Both sources and this adapted model are under Apache 2.0. See the LICENSE in the packaged OCR directory. Training images and personal transcripts are excluded.
+
+The extended model continued from the earlier 3,000-iteration checkpoint for 5,500 additional iterations using a new output prefix. The training tool selected its minimum training-error checkpoint. It reduced errors by 440 on the same 185 evaluation lines. This comparison reuses the development split. No independent new-writer evaluation has been completed.

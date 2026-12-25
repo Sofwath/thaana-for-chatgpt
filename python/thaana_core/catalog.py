@@ -1,4 +1,5 @@
 """Offline extraction, format conversion and validation for flat UI catalogs."""
+import csv,io
 import argparse, json, re, sys, ast
 from html.parser import HTMLParser
 from pathlib import Path
@@ -45,14 +46,33 @@ def read(path):
     p=Path(path)
     src=p.read_text(encoding='utf-8-sig')
     d={}
-    if p.suffix=='.json':
+    if p.suffix=='.po':
+        from babel.messages.pofile import read_po
+        for item in read_po(io.StringIO(src),abort_invalid=True):
+            if not item.id:continue
+            if item.context or item.pluralizable or item.fuzzy:raise ValueError('Resolve context, plural or fuzzy PO first')
+            put(d,item.id,item.string)
+        return d
+    if p.suffix in ('.csv','.tsv'):
+        rows=csv.reader(io.StringIO(src),delimiter=',' if p.suffix=='.csv' else '\t',strict=True)
+        if next(rows,None)!=['key','value']:raise ValueError('Expected key,value header')
+        for row in rows:
+            if len(row)!=2:raise ValueError('Expected two columns')
+            put(d,*row)
+        return d
+    if p.suffix in ('.json','.arb'):
         def pairs(items):
             result={}
-            for k,v in items:put(result,k,v)
+            for k,v in items:
+                if p.suffix=='.arb' and k.startswith('@'):continue
+                if k in result:raise ValueError('Duplicate key '+k)
+                if p.suffix=='.arb':result[k]=v
+                else:put(result,k,v)
             return result
         obj=json.loads(src,object_pairs_hook=pairs)
         if not isinstance(obj,dict):raise ValueError('Expected flat JSON')
-        return obj
+        for k,v in obj.items():put(d,k,v)
+        return d
     if p.suffix=='.strings':
         q=r'"(?:[^"\\]|\\.)*"'
         at=0
@@ -82,6 +102,25 @@ def read(path):
 
 def dump(messages,ext):
     quote=lambda s:json.dumps(s,ensure_ascii=False)
+    if ext=='.po':
+        from babel.messages.catalog import Catalog
+        from babel.messages.pofile import write_po
+        catalog=Catalog(locale='dv')
+        for k,v in messages.items():catalog.add(k,v)
+        buf=io.BytesIO()
+        write_po(buf,catalog,width=0)
+        return buf.getvalue().decode()
+    if ext in ('.csv','.tsv'):
+        output=io.StringIO()
+        writer=csv.writer(output,delimiter=',' if ext=='.csv' else '\t',lineterminator='\n')
+        writer.writerow(['key','value'])
+        for k,v in messages.items():
+            if any(x.lstrip().startswith(('=','+','-','@')) for x in (k,v)):raise ValueError('Formula-like cell. Use JSON instead.')
+            writer.writerow([k,v])
+        return output.getvalue().rstrip('\n')
+    if ext=='.arb':
+        if any(k.startswith('@') for k in messages):raise ValueError('Reserved metadata key')
+        return json.dumps({'@@locale':'dv',**messages},ensure_ascii=False,indent=2)
     if ext=='.json':return json.dumps(messages,ensure_ascii=False,indent=2)
     if ext=='.strings':return '\n'.join(f'{quote(k)} = {quote(v)};' for k,v in messages.items())
     if ext=='.xml':
@@ -118,10 +157,20 @@ def audit(source,target):
 
 def main():
     parser=argparse.ArgumentParser()
-    parser.add_argument('action',choices=['extract','convert','audit'])
+    parser.add_argument('action',choices=['extract','convert','audit','sync'])
     parser.add_argument('source',type=Path)
     parser.add_argument('target',type=Path)
+    parser.add_argument('--out',type=Path)
     args=parser.parse_args()
+    if args.action=='sync':
+        if not args.out:parser.error('Supply a new output path with --out')
+        original=read(args.source)
+        current=read(args.target)
+        values={k:current.get(k,'') for k in original}
+        result=dump(values,args.out.suffix)
+        with args.out.open('x',encoding='utf8') as f:f.write(result+'\n')
+        print(json.dumps({'missing':sorted(original.keys()-current.keys()),'obsolete':sorted(current.keys()-original.keys())}))
+        return 0
     if args.action=='audit':
         issues=audit(read(args.source),read(args.target))
         print(json.dumps(issues,ensure_ascii=False))

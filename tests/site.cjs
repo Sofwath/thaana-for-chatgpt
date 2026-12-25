@@ -1,5 +1,5 @@
 const {JSDOM}=require('jsdom'),assert=require('node:assert/strict');
-const {window:w}=new JSDOM(require('fs').readFileSync('build/Thaana-Handbook-RC4.html','utf8'),{
+const {window:w}=new JSDOM(require('fs').readFileSync('build/Thaana-Handbook-RC5.html','utf8'),{
   runScripts:'dangerously',beforeParse(w){Object.assign(w,{Blob,Response,DecompressionStream})}
 });
 (async()=>{

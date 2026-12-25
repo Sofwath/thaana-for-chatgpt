@@ -1,3 +1,4 @@
+import {analyzeCanvas} from './structure.mjs';
 export async function scanPDF(file,task,onProgress,cancelled,details=false,rtl=false){
   if(file.size>25000000)throw Error('Choose a PDF below 25 MB.');
   const pdf=await import('./pdf/pdf.min.mjs');
@@ -21,10 +22,16 @@ export async function scanPDF(file,task,onProgress,cancelled,details=false,rtl=f
       if(cancelled())throw Error('Cancelled');
       const {data}=await task.recognize(canvas,{}, {text:true,blocks:details});
       const lines=(data.blocks||[]).flatMap(b=>b.paragraphs.flatMap(p=>p.lines)).filter(l=>l.text.trim());
+      const widgets=[];
+      if(details)for(const a of await page.getAnnotations()){
+        if(!["Widget","Stamp"].includes(a.subtype)||!a.rect)continue;
+        const [x,y,u,v]=viewport.convertToViewportRectangle(a.rect);
+        widgets.push({kind:a.subtype,name:a.fieldName||"",fieldType:a.fieldType||"",bbox:{x0:Math.min(x,u),y0:Math.min(y,v),x1:Math.max(x,u),y1:Math.max(y,v)}});
+      }
       const text=data.text.trim()||'[No text detected on page '+i+']';
       pages.push(details?{page:i,width:canvas.width,height:canvas.height,text,
         lines:lines.map(({text,bbox,confidence})=>({text,bbox,confidence})),
-        ...layout(lines,rtl)}:text);
+        ...layout(lines,rtl),...analyzeCanvas(canvas,lines,rtl),widgets}:text);
       length+=text.length+2;
       if(length>30000)throw Error('More than 30,000 characters. Split the PDF and retry.');
       page.cleanup();canvas.width=canvas.height=1;

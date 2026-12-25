@@ -34,7 +34,7 @@ jobs:
       - run: npm install --prefix "$RUNNER_TEMP/ts" --ignore-scripts --no-audit --no-fund typescript@5.9.3 react@19 react-dom@19 @types/react@19 wabt@1.0.37
       - run: PATH="$RUNNER_TEMP/ts/node_modules/.bin:$PATH" python tests/check_core.py
       - run: PATH="$RUNNER_TEMP/ts/node_modules/.bin:$PATH" python tests/bindings.py "$RUNNER_TEMP/ts"
-      - run: python -m pip install setuptools wheel && python tests/build_python.py
+      - run: python -m pip install setuptools wheel Babel==2.17.0 && python tests/build_python.py
       - run: python tests/core_browser.py
       - run: python tests/anywhere.py
       - name: Require every Chromium test to pass
@@ -66,15 +66,15 @@ jobs:
         with:
           name: core-${{ github.sha }}
           path: |
-            Thaana-Core-1.0.0-rc4.zip
-            build/Thaana-Handbook-RC4.html
-            Thaana-Media-1.0.0-rc4.zip
+            Thaana-Core-1.0.0-rc5.zip
+            build/Thaana-Handbook-RC5.html
+            Thaana-Media-1.0.0-rc5.zip
             thaana_core-*.whl
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
           name: thaana-${{ github.sha }}
-          path: Thaana_for_ChatGPT_v1.0.0-rc3.zip
+          path: Thaana_for_ChatGPT_v1.0.0-rc4.zip
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
@@ -96,6 +96,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Typecheck iOS editor
+        run: xcrun --sdk iphonesimulator swiftc -target arm64-apple-ios15.0-simulator -typecheck mobile/Thaana.swift mobile/ThaanaEditor.swift
       - name: Verify Mac launcher and loopback API
         run: |
           python - <<'PY'
@@ -137,6 +139,11 @@ jobs:
       - run: javac -encoding UTF-8 -d /tmp/java --release 8 mobile/*.java && java -ea -cp /tmp/java Check
       - run: swiftc mobile/Thaana.swift mobile/main.swift -o /tmp/native && /tmp/native
       - run: swift build --package-path mobile
+      - name: Compile Android EditText adapter
+        run: |
+          android_jar=$(find "$ANDROID_HOME/platforms" -name android.jar | sort -V | tail -1)
+          test -f "$android_jar"
+          javac --release 8 -encoding UTF-8 -cp "/tmp/java:$android_jar" -d /tmp/java mobile/android/ThaanaInput.java
       - run: jar cf thaana-mobile.jar -C /tmp/java mv
       - uses: actions/upload-artifact@v4
         with:

@@ -6,11 +6,11 @@ Original code uses the [MIT license](LICENSE). Third-party material has [separat
 
 **[SDK quick start](core/README.md) · [All 41 functions](core/API.md) · [Integration recipes](core/RECIPES.md) · [Data and limitations](core/DATA.md) · [Examples](core/examples/)**
 
-Build a Dhivehi search field, review missing fili or add Smart Latin to your editor. The SDK runs locally in Node, a browser or a worker. The extension is the companion app for Chrome. The development branch contains SDK RC 4 and Chrome RC 3. No npm registry install or new stable release is implied.
+Build a Dhivehi search field, review missing fili or add Smart Latin to your editor. The SDK runs locally in Node, a browser or a worker. The extension is the companion app for Chrome. The development branch contains SDK RC 5 and Chrome RC 4. No npm registry install or new stable release is implied.
 
 ```sh
 python3 tests/build_core.py
-unzip -o Thaana-Core-1.0.0-rc4.zip
+unzip -o Thaana-Core-1.0.0-rc5.zip
 node thaana-core/cli.cjs fili 'ދވހ ރއޖ'
 ```
 
@@ -26,6 +26,11 @@ console.log(graphemes('ދިވެހި'));        // ['ދި', 'ވެ', 'ހި']
 
 ## Document scanning
 
+The public branch ships the original experimental handwriting model. The [handwriting report](handwriting/README.md) distinguishes it from the extended evaluation model.
+
+Use **Export layout JSON** after an image or PDF scan to obtain line coordinates, possible stamp locations, estimated reading order, field candidates and ruled grid data. PDF widget entries are metadata. Preserve originals, check visually and keep exports private. See [the document analysis guide](media-sdk/README.md).
+
+
 For a single handwritten line choose **Dhivehi handwriting · experimental**. Read the [training and evaluation notes](handwriting/README.md). For multi-page printed PDFs call analyzePDF in the media SDK to get page geometry, field candidates and estimated columns.
 
 Studio dictation now shows approximate time ranges. Select a range to highlight the corresponding words before editing. For mixed audio use [optional speaker grouping](python/README.md#mixed-recording-speaker-grouping). For interviews recorded on separate channels see [the audio guide](media-sdk/README.md). For offline extraction, conversion and checking of app strings see [translation catalogs](python/README.md).
@@ -33,9 +38,9 @@ Studio dictation now shows approximate time ranges. Select a range to highlight 
 
 Open Thaana Lens, select Dhivehi, English, mixed English and Dhivehi, Arabic, Sinhala or Tamil. Choose an image and scan it, or choose Scan PDF for automatic local rasterization and recognition. PDF scans support up to 25 MB, 25 pages and 30,000 characters. Use unencrypted files. Check every page for missing text. For large printed image text try selecting its approximate pixel size. Reset to Original for small text.
 
-Review fili offers individual vowel changes in Preview. The original stays visible. Export TSV estimates column boundaries from gaps between words in raw image scans. It excludes manual edits. Verify cell order, especially for mixed scripts. The PDF path returns plain text. For stamps, handwriting and complex tables verify every field manually. [See evaluation methods](bench/README.md).
+Review fili offers individual vowel changes in Preview. The original stays visible. Export TSV estimates column boundaries from gaps between words in raw image scans. It excludes manual edits. Verify cell order, especially for mixed scripts. The PDF preview shows text and also offers structured exports. For stamps, handwriting and complex tables verify every field manually. [See evaluation methods](bench/README.md).
 
-## Chrome extension · 1.0.0 RC 3
+## Chrome extension · 1.0.0 RC 4
 
 
 This branch is a test build. [Stable v0.11.0](https://github.com/Sofwath/thaana-for-chatgpt/releases/tag/v0.11.0) stays available. To test separately, use a fresh Chrome profile. Unzip the RC and load the inner **thaana-for-chatgpt** folder containing manifest.json from chrome://extensions in Developer mode. Keep one copy active per profile.
@@ -247,4 +252,4 @@ For personal noncommercial use, install Python 3.12 and run `bash start-mac.sh -
 
 ## Offline developer site
 
-After building the SDK run `python -m pip install Markdown==3.8.2` and `python tests/build_site.py`. Open build/Thaana-Handbook-RC4.html locally or serve it as a static page. The handbook embeds its own model, ten live examples, integration guides, evaluation notes, licensing and a searchable API. Its examples run locally. External reference links require a connection.
+After building the SDK run `python -m pip install Markdown==3.8.2` and `python tests/build_site.py`. Open build/Thaana-Handbook-RC5.html locally or serve it as a static page. The handbook embeds its own model, ten live examples, integration guides, evaluation notes, licensing and a searchable API. Its examples run locally. External reference links require a connection.

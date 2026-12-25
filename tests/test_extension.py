@@ -1743,6 +1743,13 @@ class ExtensionIntegration(unittest.TestCase):
         p.set_input_files('#pdfFile',dict(name='two.pdf',mimeType='application/pdf',buffer=data))
         expect(p.locator('#status')).to_contain_text('PDF scanned',timeout=45000)
         self.assertRegex(p.input_value('#source').upper(),r'MALDIVES\s+ISLANDS')
+        with p.expect_download() as saved:p.click('#structure')
+        pages=json.loads(saved.value.path().read_text())
+        self.assertEqual(len(pages),2)
+        self.assertIn('MALDIVES',pages[0]['readingText'].upper())
+        self.assertIn('widgets',pages[1])
+        p.click('#clear')
+        expect(p.locator('#structure')).to_be_disabled()
         self.assertFalse(self.network)
 
     def test_106_lens_tables_and_languages(self):

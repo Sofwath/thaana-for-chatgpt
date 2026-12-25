@@ -1,6 +1,6 @@
 # Python and loopback API
 
-From the repo root build the core ZIP, install setuptools and wheel and run `python tests/build_python.py` with PyMuPDF installed for the PDF test. Install the generated wheel with `python -m pip install ./thaana_core-1.0.0rc4-py3-none-any.whl`. Python 3.10+ includes everything needed for the first two functions.
+From the repo root build the core ZIP, install setuptools and wheel and run `python tests/build_python.py` with PyMuPDF installed for the PDF test. Install the generated wheel with `python -m pip install ./thaana_core-1.0.0rc5-py3-none-any.whl`. Python 3.10+ includes everything needed for the first two functions.
 
 ```python
 from thaana_core import strip_fili, normalize_digits, call, batch
@@ -64,3 +64,37 @@ print(assign(words, turns))
 Use signed PCM16 mono at 16 kHz, one second to 15 minutes. Set count to 1–16 when known, or omit to estimate. Time is in seconds from the same audio origin. Turn IDs S1, S2 and so on are anonymous and unique only within this run. Export timed.json from transcribeTimed for short clips. For longer recordings pass the word list returned by transcribeTracks using one mixed track beginning at zero. assign returns copies with speaker and candidates. Gaps and overlaps have a null speaker. It needs no inference dependencies.
 
 The [four-speaker test recording](https://github.com/k2-fsa/sherpa-onnx/releases/download/speaker-segmentation-models/0-four-speakers-zh.wav) produced 11 intervals and five inferred groups in automatic mode. With count=4 it returned 10 intervals in four groups. This is a smoke test on Chinese speech. Turn accuracy on Dhivehi speech remains unmeasured. Correct labels manually before attributing a quote.
+
+## Speaker-attributed subtitles
+
+Use the voice directory in the extracted Media SDK. Install NumPy and onnxruntime 1.22.0. Install sherpa-onnx 2.0.4 only for speaker grouping. Use a local recording you have permission to process.
+
+```sh
+python -m thaana_core.meeting meeting.wav ./voice ./out --models model.onnx emb.onnx --count 3
+```
+
+The new output directory contains meeting.json with words, turns and cues, plus meeting.srt and meeting.vtt. Audio stays local. Input must be a 1–900 second mono WAV in signed PCM16 at 16 kHz. Omit --count to estimate the speaker count. Omit --models and --count for transcription alone. For a previously checked recording pass --names names.json containing a mapping such as {"S1":"Host"}. Speaker IDs reflect clustering within a recording. A person must confirm names. Recheck after a model or input change. Unassigned and overlapping words remain explicitly labeled. Time boundaries are approximate. Short turns, silence and noise can cause errors.
+
+## Additional catalog formats
+
+Use .arb, .csv, .tsv and singular .po files. For .po install Babel 2.17.0. The converter supports flat ARB messages and drops metadata. CSV and TSV use key and value headers and reject formula-like exports. PO contexts, fuzzy messages and plural forms require separate review. Preserve originals.
+
+```sh
+python -m thaana_core.catalog sync en.json dv.json --out next.json
+python -m thaana_core.catalog audit en.json next.json
+python -m thaana_core.catalog convert next.json dv.po
+```
+
+Sync retains existing translations on matching IDs, leaves missing values blank and lists obsolete keys. It does not overwrite the input.
+
+## Independent review
+
+Use a private JSON array with unique string id, kind (dictionary or grammar), input, optional context and optional prediction. Create two separate packets. Send only blank packets to two fluent reviewers. Ask them to enter a distinct reviewer ID and fill answer for each item. To mark an acceptable grammar example repeat the original in answer. Keep reviewer identities and source material private.
+
+```sh
+python -m thaana_core.review key.json first.json
+python -m thaana_core.review key.json second.json
+python -m thaana_core.review key.json results.json --reviews first.json second.json
+```
+
+Exact agreement is exported separately from disagreements and missing answers. Prediction scores cover only agreed items. Report coverage and disagreements with those scores. IDs do not prove fluency or independence. Resolve alternative spellings and regional variation manually. Nothing is automatically incorporated into the production dictionary.

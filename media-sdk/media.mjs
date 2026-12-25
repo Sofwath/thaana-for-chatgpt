@@ -94,3 +94,6 @@ export async function transcribeTracks(tracks){
   }
   return words.sort((a,b)=>a.start-b.start);
 }
+
+// Analyze a rendered page without rerunning recognition.
+export {analyzeRaster,analyzeCanvas,readingOrder} from './structure.mjs';

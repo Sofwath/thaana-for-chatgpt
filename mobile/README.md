@@ -43,3 +43,9 @@ jar cf build/thaana-mobile.jar -C build/classes mv
 ```
 
 Copy the JAR into app/libs and use `implementation(files("libs/thaana-mobile.jar"))` in the app dependencies. Keep the MIT and JTK notices with your distribution. Platform-specific keyboard services and full speech models are separate integrations.
+
+## Platform controls
+
+The Swift package exports a SwiftUI editor on iOS 15 and later. Import SwiftUI and ThaanaKit, then use `ThaanaEditor(text: $draft, layout: .phonetic)` with a String binding. Pass nil for native input. The Android JAR includes an EditText filter. Instantiate `new ThaanaInput(editText, Thaana.Layout.PHONETIC)` on the UI thread. Call setLayout(null) to suspend and close() to detach. The adapter source lives in android/ThaanaInput.java. Compile it with android.jar on the classpath when rebuilding the JAR yourself.
+
+Use dedicated non-sensitive plain text fields with an explicit language switch. Single-character pastes may also map. Test system IMEs, autocorrect, accessibility, selection and undo on your actual devices. Native controls handle live typing and allow the app to keep its own text binding. They do not install system-wide keyboards.

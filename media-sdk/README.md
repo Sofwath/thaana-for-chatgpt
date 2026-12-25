@@ -15,7 +15,7 @@ document.querySelector('#image').onchange = async event => {
 </script>
 ```
 
-Use recognize(fileOrCanvas, language, oneLine) with div, eng, ara, tam, sin, eng+div or div+eng. The result contains text and Tesseract confidence. Review both. Crop large photos before calling. For OCR alone ship media.mjs, documents.mjs, the ocr folder and notices. For audio alone use media.mjs, voice and notices. Workers load per request. Process clips sequentially to limit memory.
+Use recognize(fileOrCanvas, language, oneLine) with div, eng, ara, tam, sin, eng+div or div+eng. The result contains text and Tesseract confidence. Review both. Crop large photos before calling. For OCR alone ship media.mjs, structure.mjs, documents.mjs, the ocr folder and notices. For audio alone use media.mjs, voice and notices. Workers load per request. Process clips sequentially to limit memory.
 
 ```js
 import {transcribe,voiceStatus,installVoice,speak,removeVoice} from './media.mjs';
@@ -57,3 +57,9 @@ const timeline = await transcribeTracks([
 analyzePDF accepts the same arguments as recognizePDF and returns pages with a 1-based page number, dimensions in rendered pixels, text, lines, cells, tsv and fields. Cells use recurring column alignment. Fields recognize simple label and value pairs separated by a colon. Crop a single table for best results. Merged cells, stamps and complex layouts require review. Use dvhand for experimental archival handwriting. Prefer individual lines. Never rely on it for exact transcription.
 
 transcribeTimed returns approximate start and end seconds per word based on recognition frames. transcribeTracks takes up to 16 distinct labeled 16 kHz mono Float32Array tracks aligned at zero. It processes long tracks in chunks near quiet intervals, skips silent chunks and merges words by time. Chunk boundaries may split speech. Each track must already contain one participant. The function cannot infer identities from mixed audio.
+
+## Reading order, tables and stamps
+
+analyzePDF also returns order (zero-based indexes into lines), readingText, widgets (PDF form and stamp annotations without field values), stamps (colored regions to review) and tables. Ruled table candidates contain pixel positions xs and ys and logical rows with empty cells preserved. For images use analyzeCanvas(canvas, result.lines, true) for RTL, or analyzeRaster(imageData, lines, rtl). Pass a canvas in the same coordinates as the recognized lines. Include structure.mjs in media deployments.
+
+The page analyzer uses a two-column midpoint heuristic interrupted by spanning lines. Tables assume one axis-aligned grid in a crop. The analyzer cannot resolve every merged cell, multiple grids, skew, nested columns or reading direction. Stamp candidates use red or blue ink density, can include logos and miss faint or monochrome seals. They cannot authenticate a document. Cap images at 12 megapixels. Layout data can include sensitive fields and should stay private.
