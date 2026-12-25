@@ -62,3 +62,19 @@ class Placeholders(unittest.TestCase):
         self.assertEqual(kinds(plural,'{count, plural, other {{count} ފައިލް}}'),[])
         self.assertEqual(kinds(plural,'{count} ފައިލް'),['placeholders'])
         self.assertEqual(kinds(plural,'{total, plural, other {{total} ފައިލް}}'),['placeholders'])
+
+
+class CatalogFiles(unittest.TestCase):
+    def test_line_endings_survive_and_bad_xml_is_refused(self):
+        from thaana_core.catalog import dump
+        messages={'note':'ފުރަތަމަ\r\nދެވަނަ','plain':'އެއް\nދޭއް'}
+        with tempfile.TemporaryDirectory() as tmp:
+            for ext in ('.csv','.tsv','.xlf','.json','.strings'):
+                path=Path(tmp)/('m'+ext)
+                path.write_bytes(dump(messages,ext).encode('utf8'))
+                self.assertEqual(read(path),messages,ext)
+            path=Path(tmp)/'ios.strings'
+            path.write_bytes('"save" = "ރައްކާކުރޭ";\n'.encode('utf-16'))
+            self.assertEqual(read(path),{'save':'ރައްކާކުރޭ'})
+        for ext in ('.xlf','.xml'):
+            with self.assertRaises(ValueError):dump({'k':'a\x0bb'},ext)

@@ -44,7 +44,10 @@ def extract(path):
 
 def read(path):
     p=Path(path)
-    src=p.read_text(encoding='utf-8-sig')
+    raw=p.read_bytes()
+    # Xcode writes .strings as UTF-16 with a byte order mark.
+    text=raw.decode('utf-16' if raw[:2] in (b'\xff\xfe',b'\xfe\xff') else 'utf-8-sig')
+    src=text.replace('\r\n','\n').replace('\r','\n')
     d={}
     if p.suffix=='.po':
         from babel.messages.pofile import read_po
@@ -54,7 +57,7 @@ def read(path):
             put(d,item.id,item.string)
         return d
     if p.suffix in ('.csv','.tsv'):
-        rows=csv.reader(io.StringIO(src),delimiter=',' if p.suffix=='.csv' else '\t',strict=True)
+        rows=csv.reader(io.StringIO(text,newline=''),delimiter=',' if p.suffix=='.csv' else '\t',strict=True)
         if next(rows,None)!=['key','value']:raise ValueError('Expected key,value header')
         for row in rows:
             if len(row)!=2:raise ValueError('Expected two columns')
@@ -142,8 +145,12 @@ def dump(messages,ext):
             ET.SubElement(unit,'source').text=k
             ET.SubElement(unit,'target').text=v
     else:raise ValueError('Unknown output format')
+    for k,v in messages.items():
+        if re.search('[\x00-\x08\x0b\x0c\x0e-\x1f\ud800-\udfff\ufffe\uffff]',k+v):
+            raise ValueError('Character not allowed in XML in '+ascii(k)+'. Use JSON instead.')
     ET.indent(root)
-    return ET.tostring(root,encoding='unicode')
+    # A parser turns a bare carriage return into a line feed, so write it as a reference.
+    return ET.tostring(root,encoding='unicode').replace('\r','&#13;')
 
 def audit(source,target):
     # Template, format, printf and ICU argument forms. An ICU message may use fewer
