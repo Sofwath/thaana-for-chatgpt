@@ -3,6 +3,7 @@
   const $=id=>document.getElementById(id),status=s=>$('status').textContent=s;
   const source=$('source'),output=$('output'),original=$('original'),edited=$('edited');
   const ctx=edited.getContext('2d'),translate=ThaanaCore.glossary(ThaanaData.UI);
+  let selecting=false,region=null;
   let boxes=[],revision=0,worker=null,link=null,drag=null,draw=false,ready=false;
   const lines=s=>s.split(/\r?\n/);
   function render(){
@@ -39,6 +40,8 @@
     return fits;
   }
   function reset(){
+    selecting=false;region=null;
+    $('whole').disabled=true;$('region').setAttribute('aria-pressed','false');
     revision++;link=null;ready=false;boxes=[];drag=null;draw=false;
     worker?.terminate();worker=null;
     source.value=output.value='';$('scan').disabled=true;$('picture').hidden=true;
@@ -74,15 +77,59 @@
   function populate(){
     source.value=output.value=boxes.map(b=>b.initial).join('\n');link=null;render();
   }
+  function scanInput(area,contrast){
+    if(!area&&!contrast)return original;
+    const {x,y,w,h}=area||{x:0,y:0,w:original.width,h:original.height};
+    const c=document.createElement('canvas');
+    c.width=w;c.height=h;
+    const g=c.getContext('2d');
+    g.drawImage(original,x,y,w,h,0,0,w,h);
+    if(contrast){
+      const frame=g.getImageData(0,0,w,h),d=frame.data;
+      let low=255,high=0;
+      for(let i=0;i<d.length;i+=4){
+        const v=d[i]=Math.round(d[i]*.299+d[i+1]*.587+d[i+2]*.114);
+        low=Math.min(low,v);high=Math.max(high,v);
+      }
+      const middle=(low+high)/2;
+      for(let i=0;i<d.length;i+=4)d[i]=d[i+1]=d[i+2]=d[i]<middle?0:255;
+      g.putImageData(frame,0,0);
+    }
+    return c;
+  }
+  function toolsOff(){
+    selecting=draw=false;drag=null;
+    for(const id of ['region','draw'])$(id).setAttribute('aria-pressed','false');
+    edited.style.cursor='';
+    render();
+  }
+  $('region').onclick=()=>{
+    if($('scan').disabled)return;
+    const start=!selecting;toolsOff();
+    if(!start)return;
+    selecting=true;$('region').setAttribute('aria-pressed','true');
+    $('mix').value=100;edited.style.clipPath='none';edited.style.cursor='crosshair';
+    status('Drag around the text. Release to scan locally. Escape cancels.');
+  };
+  $('whole').onclick=()=>{
+    if($('scan').disabled)return;
+    toolsOff();region=null;$('whole').disabled=true;
+    status('Whole image selected. Click Scan image to scan again.');
+  };
+  document.addEventListener('keydown',e=>{
+    if(e.key==='Escape'&&(draw||selecting)){toolsOff();status('Selection cancelled.');}
+  });
   $('scan').onclick=async()=>{
     if(!ready||worker)return;
     if((source.value||output.value)&&!confirm('Replace current lines with a fresh scan?'))return;
+    toolsOff();
+    const area=region, input=scanInput(area,$('contrast').checked);
     const id=++revision;
     $('scan').disabled=true;
     const local=path=>new URL('lens/ocr/'+path,location.href).href;
     let task;
     try{
-      status('Loading local OCR…');
+      status(area?'Scanning selected region…':'Loading local OCR…');
       task=await Tesseract.createWorker($('lang').value,1,{
         workerPath:local('worker.min.js'),corePath:local('tesseract-core-lstm.wasm.js'),
         langPath:local('').replace(/\/$/,''),workerBlobURL:false,cacheMethod:'none',
@@ -91,13 +138,13 @@
       if(id!==revision)return;
       worker=task;
       if($('oneLine').checked)await task.setParameters({tessedit_pageseg_mode:'7'});
-      const {data}=await task.recognize(original,{}, {blocks:true,text:true});
+      const {data}=await task.recognize(input,{}, {blocks:true,text:true});
       if(id!==revision)return;
       const items=(data.blocks||[]).flatMap(b=>b.paragraphs.flatMap(p=>p.lines)).filter(l=>l.text.trim());
       if(!items.length || items.length>250 || data.text.length>30000){
         status('No usable lines or the image is too dense. Crop it or draw a box.');return;
       }
-      boxes=items.map(({bbox:b,text})=>({x:b.x0,y:b.y0,w:b.x1-b.x0,h:b.y1-b.y0,initial:text.trim().replace(/[\r\n]+/g,' ')}));
+      boxes=items.map(({bbox:b,text})=>({x:b.x0+(area?.x||0),y:b.y0+(area?.y||0),w:b.x1-b.x0,h:b.y1-b.y0,initial:text.trim().replace(/[\r\n]+/g,' ')}));
       populate();status(boxes.length+(boxes.length===1?' line':' lines')+' detected. Review the OCR before translating.');
     }catch{if(id===revision)status('Scan failed. Try another image or draw a box manually.');}
     finally{task?.terminate();if(id===revision){worker=null;$('scan').disabled=!ready;}}
@@ -113,13 +160,13 @@
     output.focus();output.setSelectionRange(start,start+(parts[i]?.length||0));
   }
   $('draw').onclick=()=>{
-    draw=!draw;$('draw').setAttribute('aria-pressed',String(draw));
+    if(selecting)toolsOff();draw=!draw;$('draw').setAttribute('aria-pressed',String(draw));
     status(draw?'Drag across a text region, then type the replacement in Preview.':'Click any detected line to edit.');
   };
   edited.onpointerdown=e=>{
     if($('scan').disabled)return;
     const [a,b]=point(e);
-    if(draw){drag=[a,b];edited.setPointerCapture(e.pointerId);return;}
+    if(draw||selecting){drag=[a,b];edited.setPointerCapture(e.pointerId);return;}
     const i=boxes.findIndex(({x,y,w,h})=>a>=x&&a<=x+w&&b>=y&&b<=y+h);
     if(i>=0)focusLine(i);
   };
@@ -133,6 +180,12 @@
     if(!drag)return;
     const [x,y]=point(e),[a,b]=drag;drag=null;render();
     if(Math.abs(x-a)<15||Math.abs(y-b)<10)return;
+    if(selecting){
+      toolsOff();
+      region={x:Math.min(x,a),y:Math.min(y,b),w:Math.abs(x-a),h:Math.abs(y-b)};
+      $('whole').disabled=false;
+      $('scan').click();return;
+    }
     if(!boxes.length && (source.value||output.value)){
       status('Clear the text first, or scan this image.');return;
     }

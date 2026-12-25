@@ -246,7 +246,7 @@ class ExtensionIntegration(unittest.TestCase):
     def test_10_minimal_permissions_and_no_external_requests(self):
         manifest = json.loads((ROOT / "manifest.json").read_text(encoding="utf-8"))
         self.assertEqual(manifest["manifest_version"], 3)
-        self.assertLessEqual(set(manifest.get("permissions", [])), {"storage", "activeTab", "sidePanel", "contextMenus"})
+        self.assertLessEqual(set(manifest.get("permissions", [])), {"storage", "scripting", "activeTab", "sidePanel", "contextMenus"})
         expected_hosts = {"https://chatgpt.com/*", "https://chat.openai.com/*"}
         self.assertLessEqual(set(manifest.get("host_permissions", [])), expected_hosts)
         for registration in manifest["content_scripts"]:
@@ -785,7 +785,7 @@ class ExtensionIntegration(unittest.TestCase):
     def test_46_recording_suppresses_opt_in_and_masks_profile(self):
         self.update_settings(addReplyInstruction=True)
         self.page.locator('#thaana-tools-root .launcher').click()
-        expect(self.page.locator('.version')).to_have_text("v0.11.0")
+        expect(self.page.locator('.version')).to_have_text("v1.0.0")
         self.page.locator('.demo-switch').click()
         self.page.locator('.close').click()
         self.page.evaluate("""() => {
@@ -1608,6 +1608,79 @@ class ExtensionIntegration(unittest.TestCase):
         p.click('#draft')
         expect(p.locator('#status')).to_contain_text('No draft was overwritten')
         expect(box).to_have_text('Keep this')
+
+    def test_95_toolkit(self):
+        p=self.open_extension_page('toolkit.html')
+        p.fill('#source','ދވހ ރއޖ')
+        p.click('#fili')
+        expect(p.locator('#output')).to_have_value('ދިވެހި ރާއްޖެ')
+        p.click('#apply')
+        p.click('#roman')
+        expect(p.locator('#output')).to_have_value('dhivehi raajje')
+        p.click('#undo')
+        expect(p.locator('#source')).to_have_value('ދވހ ރއޖ')
+
+    def test_96_review(self):
+        p=self.open_extension_page('toolkit.html')
+        p.fill('#source','ދިވހި')
+        p.click('[data-kind=missing]')
+        expect(p.locator('#source')).to_have_value('ދިވެހި')
+        p.fill('#source','މާދަމާ ދިޔައިން')
+        p.click('[data-kind=tense]')
+        expect(p.locator('#source')).to_have_value('މާދަމާ ދިޔައިން')
+
+    def test_97_personal(self):
+        p=self.open_extension_page('toolkit.html')
+        p.fill('#key','testword')
+        p.fill('#word','ވާދޫ')
+        p.click('#add')
+        expect(p.locator('#words')).to_contain_text('testword')
+        p.fill('#source','testword')
+        p.click('#latin')
+        expect(p.locator('#output')).to_have_value('ވާދޫ')
+        p.set_input_files('#import',dict(name='bad.json',mimeType='application/json',buffer=b'{"testword":"<b>"}'))
+        expect(p.locator('#wordsStatus')).to_contain_text('Latin letters')
+        p.click('#words button')
+        expect(p.locator('#words')).to_be_empty()
+
+    def test_98_cues(self):
+        p=self.open_extension_page('toolkit.html')
+        p.fill('#captions','1\n00:00:01,000 --> 00:00:04,000\nދިވެހި')
+        with p.expect_download() as event:
+            p.click('#vtt')
+        self.assertIn('00:00:01.000 --> 00:00:04.000',event.value.path().read_text())
+        p.click('#copyDraft')
+        expect(p.locator('#source')).to_have_value('ދިވެހި')
+
+    def test_99_region(self):
+        import base64
+        p=self.open_extension_page('lens.html')
+        data=p.evaluate("""()=>{const c=document.createElement('canvas');c.width=900;c.height=340;
+          const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,900,340);
+          g.font='52px sans-serif';g.fillStyle='black';g.fillText('Outside',100,80);
+          g.fillText('Welcome',240,250);return c.toDataURL().split(',')[1]}""")
+        p.set_input_files('#file',dict(name='image.png',mimeType='image/png',buffer=base64.b64decode(data)))
+        p.check('#oneLine')
+        p.check('#contrast')
+        p.click('#region')
+        r=p.locator('#edited').bounding_box()
+        p.mouse.move(r['x']+200,r['y']+175)
+        p.mouse.down()
+        p.mouse.move(r['x']+650,r['y']+300)
+        p.mouse.up()
+        expect(p.locator('#source')).to_have_value('Welcome',timeout=30000)
+        p.click('#dv')
+        self.assertTrue(p.evaluate("""()=>{const part=id=>document.querySelector(id).getContext('2d').getImageData(0,0,900,140).data;
+          const a=part('#original'),b=part('#edited');return a.every((v,i)=>b[i]===v)}"""))
+        p.click('#whole')
+        expect(p.locator('#whole')).to_be_disabled()
+
+    def test_100_cancel_share(self):
+        p=self.open_extension_page('toolkit.html')
+        p.evaluate("navigator.mediaDevices.getDisplayMedia=async()=>{throw Error('cancelled')}")
+        p.click('#share')
+        expect(p.locator('#note')).to_contain_text('cancelled')
+        expect(p.locator('#share')).to_be_enabled()
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

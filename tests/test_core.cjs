@@ -29,3 +29,18 @@ test('offline glossary only replaces complete known lines',()=>{
   assert.equal(t('މަރުޙަބާ','en'),'Welcome');
   assert.equal(t('welcome back','dv'),'welcome back');
 });
+const api=require('../core/index.cjs');
+test('standalone library protects supplied marks and links',()=>{
+  assert.equal(api.restoreFili('ދވހ ރއޖ https://example.com/ރއޖ'),'ދިވެހި ރާއްޖެ https://example.com/ރއޖ');
+  assert.equal(api.transliterate('dhivehi raajje'),'ދިވެހި ރާއްޖެ');
+  assert.equal(api.keyboardText('divehi'),'ދިވެހި');
+  assert.equal(api.detectScript('ދިވެހި 2026'),'thaana');
+  assert.equal(api.detectScript('ދިވެހި Zoom'),'mixed');
+  assert.equal(api.numberToWords(1250),'ހާސް ދެސަތޭކަ ފަންސާސް');
+});
+test('issues preserve original offsets and exclude code and links',()=>{
+  const text='ދިވެހި ދިވެހި https://example.org/ރއޖ `ދވހ` ދިވހި';
+  const flags=api.spellcheck(text);
+  assert.deepEqual(flags.map(f=>f.kind),['repeat','missing']);
+  for(const f of flags)assert.equal(text.slice(f.start,f.end),f.raw);
+});

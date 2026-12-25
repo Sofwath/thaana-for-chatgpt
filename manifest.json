@@ -1,10 +1,11 @@
 {
   "manifest_version": 3,
   "name": "Thaana for ChatGPT",
-  "version": "0.11.0",
+  "version": "1.0.0",
+  "version_name": "1.0.0 RC 1",
   "description": "Switch ChatGPT between Dhivehi and English, with Thaana typing, localized labels, and visible reply-language requests.",
   "minimum_chrome_version": "116",
-  "permissions": ["storage", "activeTab", "sidePanel", "contextMenus"],
+  "permissions": ["storage", "scripting", "activeTab", "sidePanel", "contextMenus"],
   "side_panel": {"default_path":"studio.html"},
   "optional_host_permissions": ["http://127.0.0.1/*"],
   "host_permissions": ["https://chatgpt.com/*", "https://chat.openai.com/*"],

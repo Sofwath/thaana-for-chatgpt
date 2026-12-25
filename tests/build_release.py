@@ -6,16 +6,17 @@ import zipfile
 
 root = Path(__file__).resolve().parents[1]
 manifest = json.loads((root / 'manifest.json').read_text())
-if manifest['version'] != '0.11.0':
-    sys.exit('Expected version 0.11.0')
+if manifest['version'] != '1.0.0':
+    sys.exit('Expected version 1.0.0')
 paths = """SMART_LATIN.md smart/CMU-LICENSE.txt smart/latin.js smart/index.js fili/service.js fili/engine.js fili/NOTICE.md fili/model.json.gz background.js content.css content.js corpus.js data.js export.js guide.html inline.js keyboard.js
 language.js media.js manifest.json options.html options.js popup.html popup.js reply-language.js
 settings.js studio.css studio.html studio.js ui.css fonts/LICENSE.txt
 fonts/NotoSansThaana-Regular.ttf README.md THIRD_PARTY_NOTICES.md""".split()
 paths.extend("voice/"+name for name in "engine.js dictation.js recognize.js recognition.json recognition.onnx ASR-LICENSE.txt player.js speech.js replies.js vocab.json LICENSE.txt ort.wasm.min.js ort-wasm-simd-threaded.mjs ort-wasm-simd-threaded.wasm".split())
 paths.extend('core/thaana.js fili/ghost.js lens.html lens/lens.js lens/lens.css lens/ocr/tesseract.min.js lens/ocr/worker.min.js lens/ocr/tesseract-core-lstm.wasm.js lens/ocr/LICENSE lens/ocr/div.traineddata.gz lens/ocr/eng.traineddata.gz'.split())
+paths.extend('toolkit.html toolkit.js toolkit.css launch.js anywhere.js core/api.js captions.js'.split())
 paths.extend(manifest['icons'].values())
-output = Path('Thaana_for_ChatGPT_v0.11.0.zip')
+output = Path('Thaana_for_ChatGPT_v1.0.0-rc1.zip')
 with zipfile.ZipFile(output, 'w', zipfile.ZIP_DEFLATED) as archive:
     for name in sorted(set(paths)):
         archive.write(root / name, 'thaana-for-chatgpt/' + name)

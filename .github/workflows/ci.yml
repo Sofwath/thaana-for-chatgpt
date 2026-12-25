@@ -29,6 +29,7 @@ jobs:
       - run: python -m playwright install chromium
       - name: Require every Chromium test to pass
         run: python tests/browser_gate.py
+      - run: python tests/anywhere.py
       - uses: actions/cache@v4
         id: dictation
         with:
@@ -52,7 +53,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: thaana-${{ github.sha }}
-          path: Thaana_for_ChatGPT_v0.11.0.zip
+          path: Thaana_for_ChatGPT_v1.0.0-rc1.zip
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:

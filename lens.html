@@ -4,7 +4,7 @@
 <script defer src="data.js"></script><script defer src="core/thaana.js"></script>
 <script defer src="lens/ocr/tesseract.min.js"></script><script defer src="lens/lens.js"></script></head>
 <body><main>
-<header><img src="icons/icon48.png" alt=""><strong>Thaana Lens</strong><span lang="dv">ތާނަ</span><small>0.11.0 · Local workspace</small></header>
+<header><img src="icons/icon48.png" alt=""><strong>Thaana Lens</strong><span lang="dv">ތާނަ</span><small>1.0.0 · Local workspace</small></header>
 <div class="tools"><label class="pick">Open image<input type="file" id="file" accept="image/png,image/webp,image/jpeg"></label>
 <select id="lang" aria-label="Scan language"><option value="eng">English OCR</option><option value="div">Dhivehi OCR</option><option value="eng+div">Mixed OCR</option></select>
 <label><input id="oneLine" type="checkbox"> Single line</label><button id="scan" disabled>Scan image</button><button id="clear">Clear</button><button id="example">Try example</button></div>
@@ -12,8 +12,10 @@
 <section id="picture" hidden>
 <div id="stage"><canvas id="original"></canvas><canvas id="edited"></canvas></div>
 <div class="tools"><label>Original <input id="mix" aria-label="Reveal edited image" type="range" min="0" max="100" value="100"> Edited</label>
+<button id="region" aria-pressed="false">Scan region</button><button id="whole" disabled>Whole image</button>
+<label><input type="checkbox" id="contrast"> Boost contrast</label>
 <button id="draw">Draw a text box</button><button id="save">Save PNG</button></div>
-<p>Click a line to edit it. Replacement text uses a sampled background colour. Check photos and complex backgrounds before saving.</p>
+<p>Choose Scan region and drag a rectangle to read only that area. Escape cancels. Save PNG exports the whole image. Click a line to edit it. Replacement text uses a sampled background colour. Check photos and complex backgrounds before saving.</p>
 </section>
 <div class="panes">
 <section><h2>Original <span lang="dv">އަޞްލު</span></h2>

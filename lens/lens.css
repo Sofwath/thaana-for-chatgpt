@@ -13,3 +13,4 @@ p{color:#43635c}summary{font-weight:650;cursor:pointer}#stage{position:relative;
 input[type=range]{accent-color:#136652;width:200px}
 #draw[aria-pressed=true]{background:#15604e;color:white}
 @media(max-width:760px){.panes{grid-template-columns:1fr}main{padding:16px 6px}section{padding:12px}}
+#region[aria-pressed=true]{background:#15604e;color:white}

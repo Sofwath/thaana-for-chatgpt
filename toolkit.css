@@ -1,0 +1,9 @@
+nav a{color:#154c40;padding:8px 13px;border-bottom:2px solid #89baac;text-decoration:none}
+main>section{margin-top:16px}
+input:not([type=checkbox],[type=file]){padding:11px;border:1px solid #abc5b8;border-radius:10px;font:16px system-ui,Thaana}
+#latin,#copy,#add,#srt{background:#125648;color:white}
+#issues button{font:16px/2 system-ui,Thaana;border-inline-start:4px solid #cf9931}
+#issues [data-kind=tense],#issues [data-kind=person]{border-color:#579cce}
+#issues [data-kind=register]{border-color:#b099df}
+#words button{font:15px/2 system-ui,Thaana}
+section{min-width:0}h2{margin:0 0 10px}

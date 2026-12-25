@@ -1,0 +1,133 @@
+'use strict';
+(() => {
+  const $=id=>document.getElementById(id),box=$('captions'),note=text=>$('note').textContent=text;
+  let job;
+  function release(j){
+    clearTimeout(j.timer);
+    j.stream?.getTracks().forEach(t=>t.stop());
+    j.worker?.terminate();
+    clearTimeout(j.timeout);
+  }
+  function finish(j,message){
+    if(job!==j)return;
+    job=null;release(j);
+    $('share').disabled=$('file').disabled=box.readOnly=false;
+    $('stop').disabled=true;note(message);
+  }
+  function begin(){
+    if(job||box.value.trim()&&!confirm('Replace the current subtitles?'))return;
+    box.value='';box.readOnly=true;
+    $('share').disabled=$('file').disabled=true;$('stop').disabled=false;
+    note('Preparing local captions…');
+    job={rows:[],chain:Promise.resolve(),pending:0};
+    return job;
+  }
+  async function decode(blob){
+    if(!blob.size||blob.size>32000000)throw Error('Choose audio up to 32 MB.');
+    const audio=await new OfflineAudioContext(1,1,16000).decodeAudioData(await blob.arrayBuffer());
+    if(audio.duration>301||audio.duration<.2)throw Error('Choose a clip of up to five minutes.');
+    const mono=new Float32Array(audio.length);
+    for(let c=0;c<audio.numberOfChannels;c++){
+      const ch=audio.getChannelData(c);
+      for(let i=0;i<mono.length;i++)mono[i]+=ch[i]/audio.numberOfChannels;
+    }
+    return mono;
+  }
+  async function caption(j,samples,start,end){
+    if(job!==j||samples.length<4000)return;
+    const w=j.worker??=new Worker('voice/recognize.js');
+    const data=await new Promise((resolve,reject)=>{
+      j.timeout=setTimeout(()=>reject(Error('Speech model timed out.')),90000);
+      w.onmessage=e=>resolve(e.data);
+      w.onerror=()=>reject(Error('Local model unavailable.'));
+      w.postMessage(samples,[samples.buffer]);
+    });
+    clearTimeout(j.timeout);
+    if(job!==j)return;
+    if(data.error==='model')throw Error('Could not run the local model.');
+    if(data.text){
+      j.rows.push({start,end,text:data.text});
+      box.value=ThaanaMedia.format(j.rows,'srt');
+      box.scrollTop=box.scrollHeight;
+    }
+  }
+  const complete=j=>finish(j,j.rows.length?'Review the words and cue boundaries before export.':'No speech recognized.');
+  $('file').onchange=async e=>{
+    const f=e.target.files[0];e.target.value='';
+    if(!f)return;
+    const j=begin();if(!j)return;
+    try{
+      const audio=await decode(f);
+      for(let i=0;i<audio.length&&job===j;i+=160000){
+        note('Transcribing '+Math.floor(i/16000)+' of '+Math.ceil(audio.length/16000)+' seconds…');
+        const part=audio.slice(i,i+160000);
+        await caption(j,part,i/16,Math.round((i+part.length)/16));
+      }
+      complete(j);
+    }catch(e){finish(j,e.message);}
+  };
+  function record(j,start){
+    const chunks=[],r=j.recorder=new MediaRecorder(new MediaStream(j.stream.getAudioTracks()));
+    r.ondataavailable=e=>chunks.push(e.data);
+    r.onerror=()=>finish(j,'Recording interrupted.');
+    r.onstop=()=>{
+      if(job!==j)return;
+      clearTimeout(j.timer);
+      const end=Math.round(performance.now()-j.started);
+      const more=!j.stopping&&end<300000&&j.stream.active;
+      if(++j.pending>4)return finish(j,'Speech recognition fell behind. Try a shorter recording.');
+      j.chain=j.chain.then(async()=>{
+        if(job!==j||end-start<500)return;
+        const data=await decode(new Blob(chunks,{type:r.mimeType}));
+        await caption(j,data,start,end);
+      }).catch(e=>finish(j,e.message)).finally(()=>j.pending--);
+      if(more){
+        try{record(j,end);}catch{finish(j,'Recording interrupted.');}
+      }else{
+        j.stream.getTracks().forEach(t=>t.stop());
+        note('Finishing subtitles…');j.chain.then(()=>complete(j));
+      }
+    };
+    r.start();j.timer=setTimeout(()=>{if(r.state==='recording')r.stop();},8000);
+  }
+  function stop(){
+    const j=job;if(!j)return;
+    if(j.recorder&&!j.stopping){
+      j.stopping=true;
+      if(j.recorder.state==='recording')j.recorder.stop();
+      j.stream.getTracks().forEach(t=>t.stop());
+    }else finish(j,'Stopped. Completed captions remain available.');
+  }
+  $('stop').onclick=stop;
+  $('share').onclick=async()=>{
+    const j=begin();if(!j)return;
+    try{
+      j.stream=await navigator.mediaDevices.getDisplayMedia({video:{displaySurface:'browser'},audio:true});
+      if(job!==j){release(j);return;}
+      const video=j.stream.getVideoTracks()[0],audio=j.stream.getAudioTracks()[0];
+      if(!audio||video?.getSettings().displaySurface!=='browser')return finish(j,'Select a browser tab with Share tab audio enabled.');
+      for(const track of [audio,video])track.onended=()=>{if(job===j&&!j.stopping)stop();};
+      video.enabled=false;
+      note('Sharing tab audio. Captions arrive in roughly eight-second chunks. Stop to review.');
+      j.started=performance.now();record(j,0);
+    }catch{finish(j,'Tab audio unavailable or cancelled.');}
+  };
+  window.addEventListener('pagehide',()=>{if(job)finish(job,'Stopped.');});
+  for(const id of ['srt','vtt','transcript','copyDraft'])$(id).onclick=()=>{
+    try{
+      const rows=ThaanaMedia.parse(box.value);
+      const timed=ThaanaMedia.format(rows,id==='vtt'?'vtt':'srt');
+      const text=rows.map(r=>r.text).join('\n');
+      if(id==='copyDraft'){
+        const draft=$('source');
+        if(text.length>draft.maxLength)return note('Transcript exceeds the draft limit.');
+        if(draft.value&&!confirm('Replace the draft?'))return;
+        draft.value=text;draft.dispatchEvent(new Event('input'));draft.focus();return;
+      }
+      const a=document.createElement('a');
+      a.href=URL.createObjectURL(new Blob([id==='transcript'?text:timed],{type:'text/plain;charset=utf-8'}));
+      a.download='thaana.'+(id==='transcript'?'txt':id);a.click();
+      setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+    }catch{note('Check the cue times, text and order.');}
+  };
+})();

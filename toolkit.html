@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Thaana Toolkit</title>
+<link rel="stylesheet" href="lens/lens.css"><link rel="stylesheet" href="toolkit.css">
+<script defer src="keyboard.js"></script><script defer src="corpus.js"></script>
+<script defer src="language.js"></script><script defer src="voice/speech.js"></script>
+<script defer src="smart/index.js"></script><script defer src="smart/latin.js"></script>
+<script defer src="fili/engine.js"></script><script defer src="core/thaana.js"></script>
+<script defer src="core/api.js"></script><script defer src="media.js"></script>
+<script defer src="toolkit.js"></script><script defer src="captions.js"></script>
+</head><body><main>
+<header><img src="icons/icon48.png" alt=""><strong>Thaana Toolkit</strong><span lang="dv">ތާނަ</span>
+<small>Local workspace · 1.0 RC</small></header>
+<nav class="tools"><a href="#write">Write</a><a href="#dictionary">Personal words</a><a href="#audio">Subtitles</a><a href="lens.html">Lens ↗</a><a href="studio.html">Writing Studio ↗</a></nav>
+<div id="write" class="panes">
+<section><h2><label for="source">Draft</label><span lang="dv">ލިޔުން</span></h2>
+<textarea id="source" dir="auto" maxlength="30000" placeholder="Try dhivehi raajje or ދވހ ރއޖ" spellcheck="false"></textarea>
+<div class="tools"><button id="latin">Latin → Thaana</button><button id="fili">Restore fili</button><button id="roman">Thaana → Latin</button><button id="keys" title="Interpret Latin letters as phonetic key presses">Phonetic keys</button><button id="numbers">Numbers in words</button></div>
+<p>Phonetic keys interpret each letter as a keystroke. Use this for text typed with the wrong keyboard.</p></section>
+<section><h2><label for="output">Editable preview</label><span lang="dv">މުރާޖަޢާ</span></h2>
+<textarea id="output" dir="auto" maxlength="60000"></textarea>
+<div class="tools"><button id="copy">Copy</button><button id="apply">Use as draft</button><button id="undo" disabled>Undo</button><button id="clear">Clear</button></div>
+<p id="status" role="status">Everything stays in this tab unless you save or copy it.</p></section></div>
+<section><h2>Proofreader</h2><label><input type="checkbox" id="formal"> Include formal language suggestions</label>
+<p id="summary"></p><div id="issues" class="tools"></div></section>
+<section id="dictionary"><h2>Personal words</h2>
+<p>Save up to 200 spellings locally for Smart Latin. Import merges entries and replaces matching keys. Exported JSON contains your words.</p>
+<div class="tools"><input id="key" placeholder="Latin spelling" aria-label="Latin spelling" maxlength="32"><input id="word" dir="rtl" placeholder="ބަސް" aria-label="Thaana spelling" maxlength="36">
+<button id="add">Save word</button><button id="export">Export JSON</button><label class="pick">Import JSON<input id="import" type="file" accept=".json"></label></div>
+<p id="wordsStatus" role="status"></p><div id="words" class="tools"></div></section>
+<section id="audio"><h2>Dhivehi subtitles · experimental</h2>
+<p>Choose a speech recording up to 5 minutes or share a browser tab with audio. Only audio is processed. Review the approximate timing and spelling before exporting.</p>
+<div class="tools"><label class="pick">Open audio<input type="file" accept="audio/*" id="file"></label><button id="share">Caption tab audio</button><button id="stop" disabled>Stop</button></div>
+<p id="note" role="status">The speech model runs locally. No recording is saved.</p>
+<textarea id="captions" dir="auto" aria-label="Timed subtitles" placeholder="Editable SRT or WebVTT subtitles"></textarea>
+<div class="tools"><button id="srt">Save SRT</button><button id="vtt">Save VTT</button><button id="transcript">Save transcript</button><button id="copyDraft">Copy speech to draft</button></div></section>
+</main></body></html>

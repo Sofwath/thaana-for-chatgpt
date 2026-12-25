@@ -10,7 +10,7 @@
   }
   chrome.runtime.onMessage.addListener((message, sender, reply) => {
     if (message?.type !== 'FILI_PREDICT' || sender.id !== chrome.runtime.id ||
-        !sender.tab || !/^https:\/\/(?:chatgpt\.com|chat\.openai\.com)\//.test(sender.url)) return false;
+        !sender.tab || sender.frameId !== 0 || !/^https?:/.test(sender.url)) return false;
     const {mode, left, raw, right} = message;
     if(mode==='ghost'){
       if(typeof raw!=='string'||raw.length>295||typeof right!=='string'||right.length>36)return false;

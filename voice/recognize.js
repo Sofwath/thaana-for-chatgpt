@@ -23,6 +23,7 @@ function decode({data, dims}, {tokens, blank}) {
   return text.replace(/\s+/g, ' ').trim();
 }
 
+let resources;
 onmessage = async ({data: samples}) => {
   try {
     let sum = 0, squares = 0;
@@ -32,9 +33,9 @@ onmessage = async ({data: samples}) => {
     if (!(variance > 1e-6)) return postMessage({error:'quiet'});
     const scale = Math.sqrt(variance + 1e-7);
     for (let i=0; i<samples.length; i++) samples[i] = (samples[i]-mean)/scale;
-    const vocab = await (await fetch('recognition.json')).json();
-    const session = await ort.InferenceSession.create(new URL('recognition.onnx',location.href).href,
-      {executionProviders:['wasm']});
+    resources ??= Promise.all([fetch("recognition.json").then(r=>r.json()),
+      ort.InferenceSession.create(new URL("recognition.onnx",location.href).href,{executionProviders:["wasm"]})]);
+    const [vocab,session]=await resources;
     const input = new ort.Tensor('float32',samples,[1,samples.length]);
     const {logits} = await session.run({samples:input});
     const text = decode(logits,vocab);

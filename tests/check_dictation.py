@@ -55,6 +55,11 @@ try:
         mic = page.input_value('#dictText')
         print('RECORDED',mic,flush=True)
         assert 'ދވހ' in re.sub('[ަ-ް]', '', mic)
+        captions=Case.context.new_page()
+        captions.goto(f"chrome-extension://{Case.extension_id}/toolkit.html")
+        captions.set_input_files("#file",wav)
+        expect(captions.locator("#note")).to_contain_text("Review",timeout=100000)
+        assert "ދވހ" in re.sub("[ަ-ް]", "", captions.input_value("#captions"))
         page.click('#dictDiscard')
         expect(page.locator('#source')).to_have_value('ސަލާމް '+result)
         assert not Case.network, Case.network
