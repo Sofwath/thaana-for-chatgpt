@@ -20,16 +20,23 @@
       button:last-child{background:transparent;color:CanvasText;font:18px system-ui}
     `;
     const row=document.createElement('section');
-    row.dir='rtl';
+    row.dir='rtl';row.lang='dv';
+    row.setAttribute('role','toolbar');
+    // Read the offered word and its key aloud: Tab would otherwise change the text unannounced.
+    const live=document.createElement('div');
+    live.lang='dv';
+    live.setAttribute('aria-live','polite');
+    live.style.cssText='position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap';
     row.setAttribute('aria-label','ބަސްތައް · Thaana suggestions');
-    shadow.append(style,row);
+    shadow.append(style,row,live);
     let composing=false,timer,active=null,dismissed=null;
-    let frame=0,undo=null,ink=null,accepted=0;
+    let frame=0,undo=null,ink=null,accepted=0,said;
     function close(){
       cancelAnimationFrame(frame);
       frame=0;
       ink?.remove();ink=null;
       host.remove();
+      clearTimeout(said);live.textContent='';
       active=null;
     }
     function read() {
@@ -180,6 +187,9 @@
       }
       if(!host.isConnected)document.documentElement.append(host);
       row.scrollLeft=0;
+      // Set the text after the region is in the page, or assistive technology ignores it.
+      const spoken=list.length?list[0]+(pick&&list[0]===pick?' · Tab':' · Alt+1'):'';
+      clearTimeout(said);said=setTimeout(()=>{if(active===state)live.textContent=spoken;},60);
       position();
     }
     document.addEventListener('focusout',()=>{undo=null;},true);

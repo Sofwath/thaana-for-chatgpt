@@ -1345,6 +1345,9 @@ class ExtensionIntegration(unittest.TestCase):
         box.press_sequentially('divhi')
         expect(box).to_have_text('ދިވހި')
         expect(self.page.locator('#thaana-inline [data-fili=smart]')).to_contain_text('ދިވެހި')
+        # The offer is announced with its key before Tab can change the text.
+        expect(self.page.locator('#thaana-inline [role=toolbar][lang=dv]')).to_be_visible()
+        expect(self.page.locator('#thaana-inline [aria-live=polite]')).to_have_text('ދިވެހި · Tab')
         box.press('Tab')
         expect(box).to_have_text('ދިވެހި')
         box.press('ControlOrMeta+z')
