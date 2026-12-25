@@ -32,6 +32,7 @@ class Capabilities(BaseModel):
     pdf_ocr: bool
     transcription: bool
     synthesis: bool
+    diarization: bool
     max_input_bytes: int = 3000000
     max_pdf_pages: int = 3
 
@@ -91,6 +92,17 @@ class TimedWord(BaseModel):
     text:str
     start:float
     end:float
+
+
+class Turn(BaseModel):
+    speaker:str
+    start:float
+    end:float
+
+
+class Turns(BaseModel):
+    turns:list[Turn]
+    review_required:bool=True
 
 
 class Transcript(BaseModel):
@@ -172,6 +184,8 @@ def register(server,readonly,review):
             handwriting=image and installed('ocr/dvhand.traineddata.gz'),
             pdf_ocr=image and printed and find_spec('pymupdf') is not None,
             transcription=audio and installed('voice/recognition.onnx') and installed('voice/recognition.json'),
+            diarization=bool(find_spec('sherpa_onnx')) and all(Path(os.getenv(k,'')).is_file()
+                for k in ('THAANA_SEGMENTATION','THAANA_EMBEDDING')),
             synthesis=node and audio and Path(os.getenv('THAANA_TTS_MODEL','')).is_file())
 
     @tool
@@ -203,6 +217,11 @@ def register(server,readonly,review):
     def transcribe(wav_base64:Payload) -> Transcript:
         """Transcribe 16 kHz mono PCM16 WAV. Word times are approximate seconds."""
         return Transcript(**media.recognize_audio(wav_base64))
+
+    @tool
+    def diarize(wav_base64:Payload, count:Annotated[int,Field(strict=True,ge=1,le=16)]|None=None) -> Turns:
+        """Group mono PCM16 16 kHz speech into anonymous time intervals in seconds. Labels apply to this clip only."""
+        return Turns(turns=media.speaker_turns(wav_base64,count))
 
     @tool
     def speak(text:Annotated[str,Field(min_length=1,max_length=400)]) -> Artifact:

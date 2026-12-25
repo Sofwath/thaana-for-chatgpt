@@ -76,6 +76,10 @@ class Preview(BaseModel):
     review_required: bool
 
 
+class Previews(BaseModel):
+    items: list[Preview]
+
+
 class Review(BaseModel):
     findings: list[Issue]
     truncated: bool
@@ -109,13 +113,34 @@ def analyze_text(text: Text) -> Analysis:
     return Analysis(script=script,direction=direction,search_key=key,warnings=issues[:100],truncated=len(issues)>100)
 
 
+Mode = Literal['phonetic','latin_words','romanize','restore_fili']
+METHODS = dict(phonetic='keyboardText',latin_words='transliterate',
+               romanize='toLatin',restore_fili='restoreFili')
+
+
 @server.tool(annotations=readonly)
-def convert_text(text: Text, mode: Literal['phonetic','latin_words','romanize','restore_fili']) -> Preview:
+def convert_text(text: Text, mode: Mode) -> Preview:
     """Preview explicit keyboard keys, Latin words, Thaana romanization or vowel restoration. Never auto-apply."""
-    method = dict(phonetic='keyboardText',latin_words='transliterate',
-                  romanize='toLatin',restore_fili='restoreFili')[mode]
-    value = call(method,text)
+    value = call(METHODS[mode],text)
     return Preview(text=value,changed=value!=text,review_required=value!=text)
+
+
+@server.tool(annotations=readonly)
+def convert_batch(texts: Annotated[list[Text], Field(min_length=1,max_length=64)], mode: Mode) -> Previews:
+    """Preview independent labels in input order. Maximum 64 strings and 8000 characters total. No shared context."""
+    if sum(map(len,texts)) > 8000:
+        raise ValueError('Split into batches of at most 8000 characters')
+    values=batch([[METHODS[mode],text] for text in texts])
+    return Previews(items=[Preview(text=v,changed=v!=t,review_required=v!=t)
+                           for t,v in zip(texts,values,strict=True)])
+
+
+@server.tool(annotations=readonly)
+def review_draft(text: Text, terms: Annotated[dict[Term,Term], Field(max_length=100)]|None=None,
+                 formal: bool=False) -> Review:
+    """Check a draft using preferred single-word terms and grammar. Skip code, URLs and email. Review every fix."""
+    flags=call('reviewDraft',text,dict(terms=terms or {},formal=formal))
+    return Review(findings=flags[:100],truncated=len(flags)>100)
 
 
 @server.tool(annotations=readonly)
@@ -164,7 +189,15 @@ def main():
         print(json.dumps([t.model_dump(mode='json',exclude_none=True,by_alias=True) for t in tools],
                          ensure_ascii=False,indent=2))
     else:
-        server.run(transport='stdio')
+        import thaana_core
+        from .worker import Worker
+        worker = Worker()
+        thaana_core._worker = worker
+        try:
+            server.run(transport='stdio')
+        finally:
+            thaana_core._worker = None
+            worker.close()
 
 
 if __name__ == '__main__':

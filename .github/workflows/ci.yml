@@ -41,6 +41,10 @@ jobs:
           python -m venv "$RUNNER_TEMP/agent"
           "$RUNNER_TEMP/agent/bin/python" -m pip install thaana_core-*.whl mcp==1.30.0
           "$RUNNER_TEMP/agent/bin/python" tests/agent_smoke.py
+          "$RUNNER_TEMP/agent/bin/python" tests/agent_worker.py
+          npm install --prefix "$RUNNER_TEMP/client" --ignore-scripts --no-audit --no-fund @modelcontextprotocol/sdk@1.32.3
+          cp tests/interop.mjs "$RUNNER_TEMP/client/"
+          node "$RUNNER_TEMP/client/interop.mjs" "$RUNNER_TEMP/agent/bin/thaana-mcp"
           "$RUNNER_TEMP/agent/bin/thaana-mcp" --schema > build/thaana-tools.json
       - name: Check the local catalog action
         uses: ./
@@ -84,20 +88,24 @@ jobs:
           curl --retry 3 --max-time 180 -fsSL 'https://huggingface.co/mohamedrayyan/mms-tts-dhivehi-onnx/resolve/27340d41636f62a30a9030f5981c9687fdea5e23/mms-tts-div-finetuned-md-f01.onnx' -o "$THAANA_TTS_MODEL"
           timeout 180 "$RUNNER_TEMP/agent/bin/python" tests/agent_media.py "$THAANA_MEDIA/sample.wav"
       - run: python tests/build_release.py
+      - run: python tests/build_kit.py
       - uses: actions/upload-artifact@v4
         with:
           name: core-${{ github.sha }}
           path: |
-            Thaana-Core-1.0.0-rc7.zip
+            Thaana-Core-1.0.0-rc8.zip
             build/thaana-tools.json
-            build/Thaana-Handbook-RC7.html
-            Thaana-Media-1.0.0-rc7.zip
+            build/Thaana-Agent-Kit-RC8.zip
+            build/SHA256SUMS
+            build/thaana-core-1.0.0-rc.8.tgz
+            build/Thaana-Handbook-RC8.html
+            Thaana-Media-1.0.0-rc8.zip
             thaana_core-*.whl
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
           name: thaana-${{ github.sha }}
-          path: Thaana_for_ChatGPT_v1.0.0-rc5.zip
+          path: Thaana_for_ChatGPT_v1.0.0-rc8.zip
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:

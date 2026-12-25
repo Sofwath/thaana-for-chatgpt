@@ -15,7 +15,7 @@ Use [the pinned story parquet](https://huggingface.co/datasets/alakxender/dhiveh
 
 ```sh
 python tests/build_core.py
-unzip -o Thaana-Core-1.0.0-rc7.zip
+unzip -o Thaana-Core-1.0.0-rc8.zip
 python -m pip install pyarrow
 set -o pipefail
 python bench/prepare.py stories.parquet | node bench/eval.cjs thaana-core
@@ -54,3 +54,15 @@ Run `node bench/review.cjs build/thaana-core key.json` after extracting the SDK 
 ## Independent handwriting protocol
 
 Run `python bench/handwriting.py private-manifest.jsonl` locally. Use one JSON object per consented line with unique id, pseudonymous writer and split (train or test). Each test row also requires reference and prediction. An empty prediction counts as deletions. The evaluator rejects shared writer IDs, duplicate line IDs and empty splits. It reports aggregate code-point character error rate after whitespace normalization and the unweighted mean across writers. It cannot verify identity or consent. Keep raw data private and freeze the split before training. The archival experiment above lacks verified writer IDs and cannot supply this result.
+
+## RC8 comparison
+
+We reran the protocol above on RC7 and RC8 with identical input. A second pass retries a single missing mark after a neighbor changes. It requires at least eight observations and a ranking share of 0.95. The pass reads a frozen snapshot to prevent chains of guesses.
+
+| Stories, 107,084 eligible words | RC7 exact | RC8 exact | RC8 changed |
+| --- | ---: | ---: | ---: |
+| All marks removed | 60,282 | 60,282 | 67,079 |
+| First mark removed | 85,274 | 85,278 | 89,296 |
+| Intact | 107,084 | 107,084 | 0 |
+
+The 267-word Tatoeba sample was unchanged at 135, 200 and 267 exact words respectively. We used the story sample to select the rule. These four extra matches are a development result. They do not establish a general accuracy improvement or replace independent native review. The evaluation strips non-Thaana tokens. Separate contract fixtures check preservation of code, placeholders, links and mixed identifiers.

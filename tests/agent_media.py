@@ -22,7 +22,7 @@ def decode(result,mime):
     return result_bytes
 
 async def check():
-    env={key:os.environ[key] for key in ['THAANA_MEDIA','THAANA_TTS_MODEL'] if key in os.environ}
+    env={key:os.environ[key] for key in ['THAANA_MEDIA','THAANA_TTS_MODEL','THAANA_SEGMENTATION','THAANA_EMBEDDING'] if key in os.environ}
     params=StdioServerParameters(command=sys.executable,args=['-m','thaana_core.agent'],env=env)
     async with stdio_client(params) as (reader,writer), ClientSession(reader,writer) as client:
         await client.initialize()
@@ -66,6 +66,11 @@ async def check():
         hand=await run('handwriting',image_base64=image64)
         assert hand['review_required'] and hand['width']==560
         wav=Path(sys.argv[1]).read_bytes()
+        if 'THAANA_SEGMENTATION' in env:
+            assert caps['diarization']
+            result=await run('diarize',wav_base64=encode(wav),count=1)
+            assert result['turns'] and all(t['speaker']=='S1' and 0<=t['start']<t['end'] for t in result['turns'])
+            print('Real anonymous speaker turns passed')
         transcript=await run('transcribe',wav_base64=encode(wav))
         words=transcript['words']
         assert words and all(w['start']<=w['end'] for w in words)

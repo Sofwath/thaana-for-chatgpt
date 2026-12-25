@@ -219,3 +219,24 @@ def speak(text):
     if len(output.getvalue())<=44:
         raise ValueError('No speech generated')
     return artifact(output.getvalue(),'audio/wav')
+
+
+def speaker_turns(data, count):
+    payload = decode(data)
+    paths = [Path(os.getenv(key, '')) for key in ('THAANA_SEGMENTATION','THAANA_EMBEDDING')]
+    if not all(p.is_file() for p in paths):
+        raise ValueError('Configure the two local speaker models first')
+    # Isolate native inference and keep local paths out of protocol errors.
+    code = """import json,sys
+from thaana_core.speakers import diarize
+print(json.dumps(diarize(*sys.argv[1:4],count=json.loads(sys.argv[4]))))
+"""
+    with tempfile.TemporaryDirectory() as tmp:
+        source = Path(tmp)/'audio.wav'
+        source.write_bytes(payload)
+        try:
+            result = subprocess.run([sys.executable,'-c',code,source,*paths,json.dumps(count)],
+                                    timeout=90,capture_output=True,check=True)
+            return json.loads(result.stdout)
+        except (subprocess.SubprocessError, ValueError):
+            raise ValueError('Check the speaker models, speakers extra and PCM input') from None

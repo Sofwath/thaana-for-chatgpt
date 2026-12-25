@@ -1,5 +1,5 @@
 const {JSDOM}=require('jsdom'),assert=require('node:assert/strict');
-const {window:w}=new JSDOM(require('fs').readFileSync('build/Thaana-Handbook-RC7.html','utf8').replace('const modes=[','window.checkRTL=inspectRTL;const modes=['),{
+const {window:w}=new JSDOM(require('fs').readFileSync('build/Thaana-Handbook-RC8.html','utf8').replace('const modes=[','window.checkRTL=inspectRTL;const modes=['),{
   runScripts:'dangerously',beforeParse(w){Object.assign(w,{Blob,Response,DecompressionStream})}
 });
 (async()=>{

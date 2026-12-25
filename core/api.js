@@ -33,8 +33,10 @@
   // or tabs. Decode eight words at a time. Windows overlap by two words so that a word at
   // the end of one window is tried again with its neighbours. The separators are written back unchanged.
   function restoreFili(engine,text) {
-    return text.replace(/https?:\/\/\S+|`[^`]*`|\S+@\S+|[ހ-ޱ]+(?:[ \t]+[ހ-ޱ]+)*/gu,raw=>{
-      if(!/^[ހ-ޱ]/u.test(raw))return raw;
+    // Separate protected spans before grouping phrases. Otherwise the first
+    // word in an address can be consumed by the preceding Thaana phrase.
+    const protectedSpan=/(```[\s\S]*?(?:```|$)|`[^`\n]*(?:`|$)|(?:https?:\/\/|www\.)\S+|[^\s@]{1,64}@[^\s@]+|\{\{?[\p{L}\p{M}\d_]+\}?\}|[\p{L}\p{M}\d_]{37,}|[\p{L}\p{M}\d_]*[a-z\d_][\p{L}\p{M}\d_]*)/giu;
+    return text.split(protectedSpan).map((part,index)=>index%2?part:part.replace(/[ހ-ޱ]+(?:[ \t]+[ހ-ޱ]+)*/gu,raw=>{
       const gaps=raw.match(/[ \t]+/g)||[],words=raw.split(/[ \t]+/),out=words.slice();
       for(let i=0;i<words.length;i+=6){
         const to=Math.min(words.length,i+8);
@@ -43,7 +45,7 @@
         if(to===words.length)break;
       }
       return out.map((w,i)=>w+(gaps[i]||'')).join('');
-    });
+    })).join('');
   }
   function keyboardText(text) {
     return text.replace(/https?:\/\/\S+|\S+@\S+|[A-Za-z]/g,key=>key.length===1?

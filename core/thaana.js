@@ -48,6 +48,15 @@
         if(b===out[i+1])out[i]=a;
       }
     }
+    // Revisit one missing mark only when a restored neighbour adds strong evidence.
+    // Freeze the first pass so these extra suggestions cannot reinforce each other.
+    const resolved=out.slice();
+    for(let i=0;i<words.length;i++){
+      if(out[i]!==words[i] || (resolved[i-1]===words[i-1] && resolved[i+1]===words[i+1]))continue;
+      const alt=engine.predict(words[i],resolved[i-1]||'',resolved[i+1]||right,true);
+      if(alt?.pick.length===words[i].length+1 && alt.evidence>=8 && alt.share>=.95 &&
+         added(words[i],alt.pick))out[i]=alt.pick;
+    }
     const value=out.join(' '),marks=added(text,value);
     if(!marks?.length)return null;
     return {value,marks,current:out.at(-1)===words.at(-1)?'':out.at(-1)};

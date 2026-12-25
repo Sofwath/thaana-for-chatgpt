@@ -113,3 +113,9 @@ assert.equal(kinds('{count, plural, one {# file} other {# files}}','{count} ފަ
   assert.ok(Date.now()-began<2000,'reviewDraft took '+(Date.now()-began)+' ms');
   assert.equal(reviewDraft('me a@b.mv now').issues.length,0);
 }
+
+// A protected span must neither receive marks nor suppress adjacent repairs.
+for(const span of ['ދިވހި@test.mv','www.example.mv/ދިވހި','https://test.mv/ދިވހި',
+                   'ID_ދިވހި','{ދިވހި}','ދ'.repeat(80),'`ދިވހި`','```\nދިވހި\n```']){
+  assert.equal(t.restoreFili('ދިވހި '+span+' ދިވހި'),'ދިވެހި '+span+' ދިވެހި');
+}

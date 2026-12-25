@@ -1,6 +1,6 @@
 # Thaana toolkit test coverage
 
-Stable Chrome is [v0.11.0](https://github.com/Sofwath/thaana-for-chatgpt/releases/tag/v0.11.0). This development branch tests Chrome 1.0.0 RC 5 and SDK 1.0.0 RC 7. Use [Actions](https://github.com/Sofwath/thaana-for-chatgpt/actions) to check the exact revision before installing.
+Stable Chrome is [v0.11.0](https://github.com/Sofwath/thaana-for-chatgpt/releases/tag/v0.11.0). This development branch tests Chrome 1.0.0 RC 8 and SDK 1.0.0 RC 8. Use [Actions](https://github.com/Sofwath/thaana-for-chatgpt/actions) to check the exact revision before installing.
 
 ## Developer checks
 
@@ -43,10 +43,23 @@ Test 62 probes the real browser speech inventory. A missing local Dhivehi voice 
 
 ## Agent and document checks
 
-The installed agent wheel is tested using an MCP stdio client. CI requires 22 discoverable read-only tools with output schemas and rejects invalid conversion requests. Browser checks exercise Lens confidence display and selection. Synthetic line tests include missing grid dividers and RTL ordering. Python tests check mixed-script ActualText extraction, search, invalid page orders and handwriting evaluation split integrity.
+The installed agent wheel is tested using an MCP stdio client. CI requires 25 discoverable read-only tools with output schemas and rejects invalid conversion requests. Browser checks exercise Lens confidence display and selection. Synthetic line tests include missing grid dividers and RTL ordering. Python tests check mixed-script ActualText extraction, search, invalid page orders and handwriting evaluation split integrity.
 
 Tested components include React static rendering and Flutter-style ARB fixtures. Full Next.js and Flutter applications, physical devices, independent native review and writer-disjoint handwriting accuracy remain separate release gates.
 
-### RC7 media acceptance
+### RC8 media acceptance
 
 `tests/agent_media.py` drives the installed wheel through MCP stdio. It checks an English raster, a printed Thaana fixture, a synthetic merged-cell grid, searchable text after PDF export, timestamps on a demo recording and a nonempty WAV from a separately downloaded pinned voice model. The handwriting smoke test exercises the single-line engine on rendered input. It does not establish writer-independent accuracy. No generated user speech, private data or voice model is published with the build.
+
+### RC8 performance and limitations
+
+One local Linux comparison used the installed RC7 and RC8 wheels, the same Python environment and the JavaScript MCP client 1.32.3. Median milliseconds for seven sequential requests per tool in one session follow. Discovery took 445 ms and 479 ms respectively. The first conversion and first model load still incur startup costs. These small samples are diagnostics, with no latency guarantee.
+
+| Tool | RC7 | RC8 |
+| --- | ---: | ---: |
+| convert_text | 90.25 | 2.00 |
+| review_fili | 310.89 | 3.69 |
+| validate_localization | 1.84 | 1.81 |
+| evaluate | 2.08 | 1.89 |
+
+Worker tests cover concurrent pipe framing, failure recovery, timeouts and forbidden calls. The local speaker test used a single demo clip with count set to one. Multi-speaker identity and turn accuracy remain unverified. The PDF test checks Thaana word positions and extraction in PyMuPDF. Coordinates within mixed-direction lines remain approximate. Caption timing and announcements still need real assistive-technology testing. See [language evaluation](bench/README.md#rc8-comparison).

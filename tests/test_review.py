@@ -106,7 +106,9 @@ class Documents(unittest.TestCase):
             searchable(source,pages,Path(tmp)/'out.pdf')
             with pdf.open(Path(tmp)/'out.pdf') as out:
                 self.assertEqual(len(out),2)
-                self.assertIn('ދިވެހި',out[0].get_text())
+                self.assertEqual(out[0].get_text().strip(),line['text'])
+                self.assertGreater(out[0].search_for('ދިވެހި')[0].x0,100)
+                self.assertLess(out[0].search_for('ރާއްޖެ')[0].x1,100)
             for bad in ({'page':1,'width':200,'height':100},{'page':1,'width':200,'height':100,'lines':[{'text':'a','bbox':'x'}]}):
                 with self.assertRaises(ValueError):searchable(source,[bad,pages[1]],Path(tmp)/'bad.pdf')
 

@@ -10,7 +10,7 @@ async def check():
     async with stdio_client(params) as (reader,writer), ClientSession(reader,writer) as client:
         await client.initialize()
         tools=(await client.list_tools()).tools
-        assert len(tools)==22
+        assert len(tools)==25
         for tool in tools:
             assert tool.inputSchema and tool.outputSchema
             assert tool.annotations.readOnlyHint and not tool.annotations.openWorldHint
@@ -21,6 +21,14 @@ async def check():
             return r.structuredContent
 
         assert (await run('convert_text',mode='phonetic',text='divehi'))['text']=='ދިވެހި'
+        previews=await run('convert_batch',texts=['divehi','ތާނަ','divehi'],mode='phonetic')
+        assert [r['text'] for r in previews['items']]==['ދިވެހި','ތާނަ','ދިވެހި']
+        for bad in [[],['a']*65,['x'*4001]*2]:
+            assert (await client.call_tool('convert_batch',dict(texts=bad,mode='romanize'))).isError
+        draft=await run('review_draft',text='📌 word `word` https://example.org/word word@host',terms={'word':'ތާނަ'})
+        assert len(draft['findings'])==1 and draft['findings'][0]['start']==3
+        assert not (await run('review_draft',text='word'))['findings']
+        assert (await client.call_tool('diarize',dict(wav_base64='!!!!'))).isError
         assert (await run('analyze_text',text='ދިވެހި'))['direction']=='rtl'
         assert (await run('review_fili',text='ދިވހި'))['findings'][0]['pick']=='ދިވެހި'
         assert (await run('review_text',text='މާދަމާ ދިޔައިން'))['findings']
@@ -46,7 +54,7 @@ async def check():
         assert (await client.call_tool('speak',{'text':''})).isError
         for args in [dict(mode='shell',text='x'),dict(mode='phonetic',text='a'*8001)]:
             assert (await client.call_tool('convert_text',args)).isError
-        print('MCP stdio discovery, 22 schemas, text tools and invalid requests passed')
+        print('MCP stdio discovery, 25 schemas, text tools and invalid requests passed')
 
 
 asyncio.run(check())

@@ -3,6 +3,7 @@ import argparse
 import difflib
 import json
 import math
+from unicodedata import bidirectional
 from pathlib import Path
 
 
@@ -59,8 +60,12 @@ def searchable(source, pages, output, jpeg=None):
                 # One invisible glyph per code point. ActualText preserves logical
                 # Unicode order across mixed RTL/LTR runs in supporting readers.
                 size = (b-y)/1.374
-                origin = pdf.Point(x,y+size*1.075)
-                matrix = pdf.Matrix((r-x)/(.5*size*len(text)),1)
+                # Anchor at the first strong direction. This approximates word
+                # locations from line bounds while retaining logical ActualText.
+                directions = map(bidirectional, text)
+                rtl = next((d for d in directions if d in ('L','R','AL')), 'L') != 'L'
+                origin = pdf.Point(r if rtl else x,y+size*1.075)
+                matrix = pdf.Matrix((-1 if rtl else 1)*(r-x)/(.5*size*len(text)),1)
                 target.insert_text(origin,'x'*len(text),fontsize=size,render_mode=3,
                                    morph=(origin,matrix))
                 stream = target.get_contents()[-1]

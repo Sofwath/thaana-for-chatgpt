@@ -5,7 +5,7 @@ from playwright.sync_api import sync_playwright
 from urllib.parse import urlsplit
 import base64,subprocess,imageio_ffmpeg
 with TemporaryDirectory() as tmp,sync_playwright() as pw:
-    with ZipFile('Thaana-Media-1.0.0-rc7.zip') as z:z.extractall(tmp)
+    with ZipFile('Thaana-Media-1.0.0-rc8.zip') as z:z.extractall(tmp)
     browser=pw.chromium.launch(executable_path=pw.chromium.executable_path)
     page=browser.new_page()
     blocked=[]
