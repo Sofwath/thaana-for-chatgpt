@@ -10,7 +10,7 @@ const {window:w}=new JSDOM(require('fs').readFileSync('Thaana-Developer-Handbook
    for(let i=0;i<100&&!d.querySelector('#result').textContent;i++)await new Promise(r=>setTimeout(r,50));
    const out=d.querySelector('#result').textContent;
    assert.ok(out.length>0&&!out.includes('not defined'),b.textContent);
-   if(b.textContent==='Smart Fili')assert.equal(out,'ދިވެހި ރާއްޖެ');
+   if(['Smart Fili','Phonetic'].includes(b.textContent))assert.equal(out,'ދިވެހި ރާއްޖެ');
  }
  assert.equal(d.querySelectorAll('#actions button').length,10);
  const input=d.querySelector('#search');input.value='findIslands';input.oninput();
