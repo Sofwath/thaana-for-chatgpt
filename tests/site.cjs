@@ -1,5 +1,5 @@
 const {JSDOM}=require('jsdom'),assert=require('node:assert/strict');
-const {window:w}=new JSDOM(require('fs').readFileSync('Thaana-Handbook-RC4.html','utf8'),{
+const {window:w}=new JSDOM(require('fs').readFileSync('build/Thaana-Handbook-RC4.html','utf8'),{
   runScripts:'dangerously',beforeParse(w){Object.assign(w,{Blob,Response,DecompressionStream})}
 });
 (async()=>{
@@ -15,5 +15,11 @@ const {window:w}=new JSDOM(require('fs').readFileSync('Thaana-Handbook-RC4.html'
  assert.equal(d.querySelectorAll('#actions button').length,10);
  const input=d.querySelector('#search');input.value='findIslands';input.oninput();
  assert.equal(d.querySelectorAll('#api tbody tr:not([hidden])').length,1);
+ const list=d.getElementById("labelList"),field=d.getElementById("translation");
+ assert.equal(list.options.length,250);
+ d.getElementById("accept").click();
+ assert.match(d.getElementById("progress").textContent,/1 of 250/);
+ d.getElementById("previous").click();field.value="{unknown}";field.oninput();
+ d.getElementById("accept").click();assert.match(d.getElementById("progress").textContent,/Check missing/);
  w.close();
 })();

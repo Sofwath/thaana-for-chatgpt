@@ -28,7 +28,7 @@ console.log(graphemes('ދިވެހި'));        // ['ދި', 'ވެ', 'ހި']
 
 For a single handwritten line choose **Dhivehi handwriting · experimental**. Read the [training and evaluation notes](handwriting/README.md). For multi-page printed PDFs call analyzePDF in the media SDK to get page geometry, field candidates and estimated columns.
 
-Studio dictation now shows approximate time ranges. Select a range to highlight the corresponding words before editing. For interviews recorded on separate channels see [the audio guide](media-sdk/README.md). For offline extraction, conversion and checking of app strings see [translation catalogs](python/README.md).
+Studio dictation now shows approximate time ranges. Select a range to highlight the corresponding words before editing. For mixed audio use [optional speaker grouping](python/README.md#mixed-recording-speaker-grouping). For interviews recorded on separate channels see [the audio guide](media-sdk/README.md). For offline extraction, conversion and checking of app strings see [translation catalogs](python/README.md).
 
 
 Open Thaana Lens, select Dhivehi, English, mixed English and Dhivehi, Arabic, Sinhala or Tamil. Choose an image and scan it, or choose Scan PDF for automatic local rasterization and recognition. PDF scans support up to 25 MB, 25 pages and 30,000 characters. Use unencrypted files. Check every page for missing text. For large printed image text try selecting its approximate pixel size. Reset to Original for small text.
@@ -247,4 +247,4 @@ For personal noncommercial use, install Python 3.12 and run `bash start-mac.sh -
 
 ## Offline developer site
 
-After building the SDK run `python -m pip install Markdown==3.8.2` and `python tests/build_site.py`. Open Thaana-Handbook-RC4.html locally or serve it as a static page. The handbook embeds its own model, ten live examples, integration guides, evaluation notes, licensing and a searchable API. Its examples run locally. External reference links require a connection.
+After building the SDK run `python -m pip install Markdown==3.8.2` and `python tests/build_site.py`. Open build/Thaana-Handbook-RC4.html locally or serve it as a static page. The handbook embeds its own model, ten live examples, integration guides, evaluation notes, licensing and a searchable API. Its examples run locally. External reference links require a connection.

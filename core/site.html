@@ -30,6 +30,17 @@ table{border-collapse:collapse;width:100%;font-size:15px}th{background:#e1e9df}t
 <div class="bar"><h2>Developer reference</h2><input id="search" type="search" placeholder="Filter API rows…" aria-label="Filter API rows"></div>
 <nav id="toc"></nav>
 <!--CHAPTERS-->
+<article id="review" hidden data-name="Review labels">
+<h1>Dhivehi translation review</h1>
+<p>Review each English label against the Dhivehi proposal. Approve only text you have checked in context. No changes leave this page. Save your work before closing.</p>
+<div class="bar"><label>Message <select id="labelList" style="max-width:100%"></select></label>
+<button id="previous">Previous</button><button id="next">Next</button></div>
+<p id="phrase"></p>
+<label>Translation<textarea style="height:110px" id="translation" lang="dv" dir="rtl"></textarea></label>
+<div class="bar"><button id="accept">Approve and next</button><button id="clearApproval">Reopen</button><button id="export">Export approved JSON</button><label>Resume from JSON <input id="resume" type="file" accept=".json"></label></div>
+<p id="progress" role="status"></p>
+<p>Exports use English source labels as keys. Unapproved edits are temporary. Imported entries must match this source release and pass automated checks. Only resume your own reviewed files.</p>
+</article>
 </main>
 <script id="packed" type="application/octet-stream">__MODEL__</script>
 <script>__RUNTIME__</script>
@@ -76,6 +87,55 @@ for(const m of modes){
  $('actions').append(btn);
 }
 $('input').oninput=run;$('actions').firstElementChild.click();
+const approved=new Map(),drafts=new Map(),ids=Object.keys(labels);
+const list=$('labelList'),field=$('translation');
+for(const [i,key] of ids.entries()){
+ const option=document.createElement('option');
+ option.value=key;option.textContent=(i+1)+' · '+key;list.append(option);
+}
+function displayReview(message=''){
+ const key=list.value;
+ $('phrase').textContent=key;
+ field.value=drafts.get(key)??approved.get(key)??labels[key];
+ $('progress').textContent=message||[approved.size+' of '+ids.length+' approved',approved.has(key)?'Approved':'Pending'].join(' · ');
+}
+function move(step){
+ list.selectedIndex=(list.selectedIndex+step+ids.length)%ids.length;displayReview();
+}
+function valid(key,value){
+ return Object.hasOwn(labels,key)&&typeof value==='string'&&value.length<=2000&&
+   !audit({[key]:key},{[key]:value}).length&&!Thaana.validate(value).length;
+}
+list.onchange=()=>displayReview();
+$('previous').onclick=()=>move(-1);$('next').onclick=()=>move(1);
+field.oninput=()=>{
+ approved.delete(list.value);drafts.set(list.value,field.value);
+ $('progress').textContent='Pending review · '+approved.size+' approved';
+};
+$('accept').onclick=()=>{
+ if(!valid(list.value,field.value))return displayReview('Check missing text, placeholders, directional controls or fili.');
+ approved.set(list.value,field.value);drafts.delete(list.value);move(1);
+};
+$('clearApproval').onclick=()=>{drafts.set(list.value,field.value);approved.delete(list.value);displayReview()};
+$('export').onclick=()=>{
+ const data=JSON.stringify(Object.fromEntries(approved),null,2);
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));
+ a.download='dv-reviewed.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+};
+$('resume').onchange=async e=>{
+ const file=e.target.files[0];if(!file)return;
+ try{
+  if(file.size>2000000)throw Error();
+  const saved=JSON.parse(await file.text());
+  if(!saved||Array.isArray(saved)||typeof saved!=='object'||!Object.entries(saved).every(([k,v])=>valid(k,v)))throw Error();
+  if((approved.size||drafts.size)&&!confirm('Replace the current review with this file?'))return;
+  approved.clear();drafts.clear();
+  for(const [k,v] of Object.entries(saved))approved.set(k,v);
+  list.selectedIndex=Math.max(0,ids.findIndex(k=>!approved.has(k)));displayReview();
+ }catch{displayReview('Invalid review file. No edits applied.');}
+ finally{e.target.value='';}
+};
+displayReview();
 const sections=[...document.querySelectorAll('article')];
 function select(id){
  if(!sections.some(a=>a.id===id))id='start';

@@ -57,3 +57,12 @@ with tempfile.TemporaryDirectory() as d:
     assert extract(out)=={'first':'first','second':'second'}
     assert audit(data,data)==[]
     assert audit({'a':'{x}','b':'%1$s'},{'a':'{y}','b':'%s'})==[['a','placeholders'],['b','placeholders']]
+    from thaana_core.speakers import assign
+    words=[dict(start=i,end=i+1,text='ދިވެހި') for i in range(4)]
+    result=assign(words,[dict(start=0,end=2,speaker='S1'),dict(start=1,end=3,speaker='S2')])
+    assert [w['speaker'] for w in result]==['S1',None,'S2',None]
+    assert result[1]['candidates']==['S1','S2'] and result[3]['candidates']==[]
+    assert 'speaker' not in words[0]
+    try:assign(words[::-1],[])
+    except ValueError:pass
+    else:raise AssertionError('Unsorted words')

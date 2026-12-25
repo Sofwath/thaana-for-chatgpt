@@ -67,7 +67,7 @@ jobs:
           name: core-${{ github.sha }}
           path: |
             Thaana-Core-1.0.0-rc4.zip
-            Thaana-Handbook-RC4.html
+            build/Thaana-Handbook-RC4.html
             Thaana-Media-1.0.0-rc4.zip
             thaana_core-*.whl
           if-no-files-found: error
@@ -134,5 +134,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: javac -encoding UTF-8 -d /tmp/java mobile/*.java && java -ea -cp /tmp/java Check
+      - run: javac -encoding UTF-8 -d /tmp/java --release 8 mobile/*.java && java -ea -cp /tmp/java Check
       - run: swiftc mobile/Thaana.swift mobile/main.swift -o /tmp/native && /tmp/native
+      - run: swift build --package-path mobile
+      - run: jar cf thaana-mobile.jar -C /tmp/java mv
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native-helpers-${{ github.sha }}
+          path: |
+            thaana-mobile.jar
+            LICENSE
+            core/JTK-LICENSE.md

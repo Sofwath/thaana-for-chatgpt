@@ -47,3 +47,20 @@ Extraction captures static HTML text and title, placeholder, alt and aria-label 
 Convert between flat UTF-8 JSON, simple Apple .strings, plain Android string resources with lowercase IDs and XLIFF 1.2 text units. XLIFF export uses keys as source messages and values as Dhivehi targets. Metadata, formatting, comments, plurals, rich markup, runtime expressions and full ICU syntax do not round-trip. Test native output in your target build before deploying.
 
 Audit writes a JSON list of key and issue pairs. A nonempty list exits with code 1. Checks include missing and extra keys, named slots, common printf and dollar placeholders, bidi controls and stray vowel marks. Linguistic appropriateness still needs fluent review.
+
+## Mixed recording speaker grouping
+
+For one mixed mono WAV install the optional local runtime with `python -m pip install sherpa-onnx==2.0.4`. Download the [segmentation archive](https://github.com/k2-fsa/sherpa-onnx/releases/download/speaker-segmentation-models/sherpa-onnx-pyannote-segmentation-3-0.tar.bz2) and extract model.onnx. Download the [speaker embedding model](https://github.com/k2-fsa/sherpa-onnx/releases/download/speaker-recongition-models/3dspeaker_speech_campplus_sv_en_voxceleb_16k.onnx) as emb.onnx. Check the respective terms before deploying. Both files stay external and the adapter checks their hashes before use. Record only with appropriate permission.
+
+```python
+from thaana_core.speakers import diarize, assign
+import json
+from pathlib import Path
+turns = diarize('meeting.wav', 'model.onnx', 'emb.onnx', count=4)
+words = json.loads(Path('timed.json').read_text())['words']
+print(assign(words, turns))
+```
+
+Use signed PCM16 mono at 16 kHz, one second to 15 minutes. Set count to 1–16 when known, or omit to estimate. Time is in seconds from the same audio origin. Turn IDs S1, S2 and so on are anonymous and unique only within this run. Export timed.json from transcribeTimed for short clips. For longer recordings pass the word list returned by transcribeTracks using one mixed track beginning at zero. assign returns copies with speaker and candidates. Gaps and overlaps have a null speaker. It needs no inference dependencies.
+
+The [four-speaker test recording](https://github.com/k2-fsa/sherpa-onnx/releases/download/speaker-segmentation-models/0-four-speakers-zh.wav) produced 11 intervals and five inferred groups in automatic mode. With count=4 it returned 10 intervals in four groups. This is a smoke test on Chinese speech. Turn accuracy on Dhivehi speech remains unmeasured. Correct labels manually before attributing a quote.
