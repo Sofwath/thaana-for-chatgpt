@@ -1,9 +1,9 @@
-# Thaana for ChatGPT · stable v0.11.0
+# Thaana for ChatGPT · stable v1.0.0
 
 [Toolkit and development builds](README.md) · [Installation](#get-started)
 
 
-[**Download v0.11.0 for Chrome**](https://github.com/Sofwath/thaana-for-chatgpt/releases/download/v0.11.0/Thaana_for_ChatGPT_v0.11.0.zip) · [Watch the Smart Latin demo (52 seconds)](https://raw.githubusercontent.com/Sofwath/thaana-for-chatgpt/v0.10.0/docs/Smart-Latin-v0.10.0.mp4) · [Release notes](https://github.com/Sofwath/thaana-for-chatgpt/releases/tag/v0.11.0)
+[**Download v1.0.0 for Chrome**](https://github.com/Sofwath/thaana-for-chatgpt/releases/download/v1.0.0/Thaana_for_ChatGPT_v1.0.0.zip) · [Watch the Smart Latin demo (52 seconds)](https://raw.githubusercontent.com/Sofwath/thaana-for-chatgpt/v0.10.0/docs/Smart-Latin-v0.10.0.mp4) · [Release notes](https://github.com/Sofwath/thaana-for-chatgpt/releases/tag/v1.0.0)
 
 ### Fili Ghost and Thaana Lens
 
@@ -100,7 +100,7 @@ To update, replace the files in the folder Chrome already uses, keeping `manifes
 
 The browser voice runs locally after download for personal, noncommercial use. No Companion session key or system voice is needed for this option. ChatGPT still requires internet access. See the [model license and credits](THIRD_PARTY_NOTICES.md#browser-voice).
 
-If the speaker is missing, confirm version **0.11.0** at `chrome://extensions`, disable duplicate copies, reload the extension and refresh ChatGPT. Choose **Dhivehi voice** near the top of Studio. The separate **Read aloud on device** option requires an installed system voice. Keep the panel open during playback. Removing the extension or clearing the cache may require another download.
+If the speaker is missing, confirm version **1.0.0** at `chrome://extensions`, disable duplicate copies, reload the extension and refresh ChatGPT. Choose **Dhivehi voice** near the top of Studio. The separate **Read aloud on device** option requires an installed system voice. Keep the panel open during playback. Removing the extension or clearing the cache may require another download.
 
 Numeric dates use day/month/year or ISO year-month-day. Check the spoken preview for ambiguous dates, amounts and identifiers. Number expansions are experimental. Studio accepts 14,500 characters in Write. Replies and selections are limited to 30,000 characters or 500 short segments, whichever comes first. Use smaller selections for longer documents.
 
@@ -112,7 +112,7 @@ Open Media, slides and subtitles. Choose Photo + Thaana to compose a 1080 × 135
 
 For editable PowerPoint and optional audio, OCR and silent video adapters, see the [local companion setup](companion/README.md). Model weights are separate. The panel sends only the selected file or displayed text when you run a task, plus the session key to the local service. Check tools sends the key alone. Keep the panel and terminal out of recordings.
 
-## Writing assistance in 0.11.0
+## Writing assistance
 
 The offline model uses up to three preceding words within the current text node. It backs off to shorter histories where needed. Try typing ދިވެހި ރާއްޖޭގެ and a space. Longer contexts can suggest ގައުމީ. Suggestions are optional and never send text.
 

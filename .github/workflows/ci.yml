@@ -15,6 +15,7 @@ jobs:
         with:
           python-version: "3.12"
       - run: python -m pip install pyarrow==19.0.1
+      - run: python fili/build.py --check
       - run: python tests/train.py
       - run: git diff --exit-code --stat -- corpus.js
       - run: node tests/benchmark.cjs
@@ -93,19 +94,19 @@ jobs:
         with:
           name: core-${{ github.sha }}
           path: |
-            Thaana-Core-1.0.0-rc8.zip
+            Thaana-Core-1.0.0.zip
             build/thaana-tools.json
-            build/Thaana-Agent-Kit-RC8.zip
+            build/Thaana-Agent-Kit-v1.0.0.zip
             build/SHA256SUMS
-            build/thaana-core-1.0.0-rc.8.tgz
-            build/Thaana-Handbook-RC8.html
-            Thaana-Media-1.0.0-rc8.zip
+            build/thaana-core-1.0.0.tgz
+            build/Thaana-Handbook-v1.0.0.html
+            Thaana-Media-1.0.0.zip
             thaana_core-*.whl
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
           name: thaana-${{ github.sha }}
-          path: Thaana_for_ChatGPT_v1.0.0-rc8.zip
+          path: Thaana_for_ChatGPT_v1.0.0.zip
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:

@@ -1,6 +1,6 @@
 # Python and loopback API
 
-From the repo root build the core ZIP, install setuptools and wheel and run `python tests/build_python.py` with PyMuPDF installed for the PDF test. Install the generated wheel with `python -m pip install ./thaana_core-1.0.0rc8-py3-none-any.whl`. Python 3.10+ includes everything needed for the first two functions.
+From the repo root build the core ZIP, install setuptools and wheel and run `python tests/build_python.py` with PyMuPDF installed for the PDF test. Install the generated wheel with `python -m pip install ./thaana_core-1.0.0-py3-none-any.whl`. Python 3.10+ includes everything needed for the first two functions.
 
 ```python
 from thaana_core import strip_fili, normalize_digits, call, batch
@@ -101,7 +101,7 @@ Exact agreement is exported separately from disagreements and missing answers. P
 
 ## Agent integration
 
-Follow the [agent guide](../core/AGENT_GUIDE.md). Install the wheel extra with `python -m pip install './thaana_core-1.0.0rc8-py3-none-any.whl[agent]'`. Run `thaana-mcp --schema` for discovery. Use `thaana-mcp` with an MCP stdio client.
+Follow the [agent guide](../core/AGENT_GUIDE.md). Install the wheel extra with `python -m pip install './thaana_core-1.0.0-py3-none-any.whl[agent]'`. Run `thaana-mcp --schema` for discovery. Use `thaana-mcp` with an MCP stdio client.
 
 ## Compare documents and create searchable copies
 

@@ -4,13 +4,13 @@ Use the local [Model Context Protocol](https://modelcontextprotocol.io/specifica
 
 ## Install from the Python wheel
 
-In the extracted Agent Kit, run `shasum -a 256 -c SHA256SUMS` on macOS or `sha256sum -c SHA256SUMS` on Linux. These checks detect corruption. Verify the source of the ZIP separately. Open the included HTML handbook offline. Use the local tarball with `npm install ./thaana-core-1.0.0-rc.8.tgz` for JavaScript only.
+In the extracted Agent Kit, run `shasum -a 256 -c SHA256SUMS` on macOS or `sha256sum -c SHA256SUMS` on Linux. These checks detect corruption. Verify the source of the ZIP separately. Open the included HTML handbook offline. Use the local tarball with `npm install ./thaana-core-1.0.0.tgz` for JavaScript only.
 
 Use Python 3.12 and Node 24 on PATH to match CI. The wheel carries the text engine and Fili data. Use the wheel from the same build as this guide. The optional agent dependencies need network access during installation unless cached.
 
 ```sh
 python3 -m venv .venv
-.venv/bin/python -m pip install './thaana_core-1.0.0rc8-py3-none-any.whl[agent]'
+.venv/bin/python -m pip install './thaana_core-1.0.0-py3-none-any.whl[agent]'
 .venv/bin/thaana-mcp --schema > thaana-tools.json
 .venv/bin/python -c "from thaana_core import call; print(call('keyboardText','divehi'))"
 ```
@@ -42,7 +42,7 @@ The command waits for the MCP handshake. Do not pass prompts as shell arguments.
 | check_translations | flat source and target dictionaries | Route nested and ICU messages to the SDK. A clean report cannot certify meaning. |
 | compare_text | before and after | Line ranges are zero-based and half-open. Results show up to 100 changes. |
 
-## RC8 tools
+## v1.0.0 tools
 
 | Tool | Input | Result and limitations |
 | --- | --- | --- |
@@ -103,7 +103,7 @@ Only the first occurrence should be flagged. Match raw text and offsets before a
 Use a trusted environment with Python 3.12, Node 24 and Tesseract 5. Unpack the matching Media SDK ZIP into an empty folder. The folder must directly contain ocr and voice. Add both environment variables to the server process in your host. Use absolute paths. GUI clients may not inherit shell variables.
 
 ```sh
-.venv/bin/python -m pip install './thaana_core-1.0.0rc8-py3-none-any.whl[agent,media]'
+.venv/bin/python -m pip install './thaana_core-1.0.0-py3-none-any.whl[agent,media]'
 export THAANA_MEDIA="$PWD/media"
 # Optional, only for noncommercial speech synthesis
 export THAANA_TTS_MODEL="$PWD/speech.onnx"

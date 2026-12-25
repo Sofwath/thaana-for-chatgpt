@@ -8,11 +8,11 @@ import zipfile
 from pathlib import Path
 
 build = Path('build')
-wheel = Path('thaana_core-1.0.0rc8-py3-none-any.whl')
-core = Path('Thaana-Core-1.0.0-rc8.zip')
-handbook = build/'Thaana-Handbook-RC8.html'
-kit = build/'Thaana-Agent-Kit-RC8.zip'
-npm = build/'thaana-core-1.0.0-rc.8.tgz'
+wheel = Path('thaana_core-1.0.0-py3-none-any.whl')
+core = Path('Thaana-Core-1.0.0.zip')
+handbook = build/'Thaana-Handbook-v1.0.0.html'
+kit = build/'Thaana-Agent-Kit-v1.0.0.zip'
+npm = build/'thaana-core-1.0.0.tgz'
 
 
 def checksums(paths):
@@ -45,6 +45,6 @@ with tempfile.TemporaryDirectory() as tmp:
     with zipfile.ZipFile(kit) as z:
         if z.testzip() is not None:
             raise ValueError('Invalid kit archive')
-artifacts=[kit,core,npm,handbook,wheel,Path('Thaana-Media-1.0.0-rc8.zip'),
-           Path('Thaana_for_ChatGPT_v1.0.0-rc8.zip'),build/'thaana-tools.json']
+artifacts=[kit,core,npm,handbook,wheel,Path('Thaana-Media-1.0.0.zip'),
+           Path('Thaana_for_ChatGPT_v1.0.0.zip'),build/'thaana-tools.json']
 (build/'SHA256SUMS').write_text(checksums((p.name,p) for p in artifacts))

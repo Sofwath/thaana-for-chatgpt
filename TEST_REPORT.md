@@ -1,6 +1,6 @@
 # Thaana toolkit test coverage
 
-Stable Chrome is [v0.11.0](https://github.com/Sofwath/thaana-for-chatgpt/releases/tag/v0.11.0). This development branch tests Chrome 1.0.0 RC 8 and SDK 1.0.0 RC 8. Use [Actions](https://github.com/Sofwath/thaana-for-chatgpt/actions) to check the exact revision before installing.
+This report covers [v1.0.0](https://github.com/Sofwath/thaana-for-chatgpt/releases/tag/v1.0.0) and identifies earlier measurements by release candidate. See [Actions](https://github.com/Sofwath/thaana-for-chatgpt/actions) for checks on each commit.
 
 ## Developer checks
 

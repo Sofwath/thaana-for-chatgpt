@@ -15,7 +15,7 @@ Use [the pinned story parquet](https://huggingface.co/datasets/alakxender/dhiveh
 
 ```sh
 python tests/build_core.py
-unzip -o Thaana-Core-1.0.0-rc8.zip
+unzip -o Thaana-Core-1.0.0.zip
 python -m pip install pyarrow
 set -o pipefail
 python bench/prepare.py stories.parquet | node bench/eval.cjs thaana-core

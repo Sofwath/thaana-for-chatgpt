@@ -1,8 +1,8 @@
-# Thaana Core · 1.0.0-rc.8
+# Thaana Core · 1.0.0
 
-From the extracted RC8 Agent Kit run `npm install ./thaana-core-1.0.0-rc.8.tgz`. See [Agent setup](AGENT_GUIDE.md) for Python and MCP.
+From the extracted v1.0.0 Agent Kit run `npm install ./thaana-core-1.0.0.tgz`. See [Agent setup](AGENT_GUIDE.md) for Python and MCP.
 
-Build Dhivehi search, typing, spelling review and text conversion into a website, Node service or editor. The JavaScript SDK has zero runtime package dependencies. The [Chrome extension](https://github.com/Sofwath/thaana-for-chatgpt/tree/qa/thaana-toolkit-1.0) is a separate application.
+Build Dhivehi search, typing, spelling review and text conversion into a website, Node service or editor. The JavaScript SDK has zero runtime package dependencies. The [Chrome extension](https://github.com/Sofwath/thaana-for-chatgpt/tree/v1.0.0) is a separate application.
 
 [Agent setup and tool contracts](AGENT_GUIDE.md)
 

@@ -7,7 +7,7 @@ import imageio_ffmpeg
 
 target=Path(sys.argv[1])
 target.mkdir(exist_ok=True)
-with zipfile.ZipFile('Thaana-Media-1.0.0-rc8.zip') as bundle:
+with zipfile.ZipFile('Thaana-Media-1.0.0.zip') as bundle:
     bundle.extractall(target)
 subprocess.run([imageio_ffmpeg.get_ffmpeg_exe(),'-loglevel','error','-y','-ss','47',
                 '-i','docs/Thaana-Dhivehi-Showcase.mp4','-t','9.4','-ar','16000','-ac','1',

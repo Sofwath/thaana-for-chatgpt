@@ -3,7 +3,7 @@ from pathlib import Path
 from zipfile import ZipFile
 from html import escape
 import markdown,base64,re
-z=ZipFile('Thaana-Core-1.0.0-rc8.zip')
+z=ZipFile('Thaana-Core-1.0.0.zip')
 def read(path):return z.read('thaana-core/'+path).decode()
 pages={'agent':('Agents','AGENT_GUIDE.md'),'start':('Setup','README.md'),'api':('API','API.md'),'web':('Localization','INTEGRATIONS.md'),
        'recipes':('Recipes','RECIPES.md'),'media':('Media','media-sdk/README.md'),'py':('Python','python/README.md'),
@@ -14,7 +14,7 @@ for key,(name,path) in pages.items():
     src=src.replace('../core/AGENT_GUIDE.md','AGENT_GUIDE.md')
     html=markdown.markdown(src,extensions=['tables','fenced_code'])
     for anchor,(_,dest) in pages.items():html=html.replace('href="'+dest+'"','href="#'+anchor+'"')
-    html=re.sub('href="(?!https?://|#)([^"]+)"',lambda m:'href="#licenses"' if m[1]!='examples/' else 'href="https://github.com/Sofwath/thaana-for-chatgpt/tree/qa/thaana-toolkit-1.0/core/examples/"',html)
+    html=re.sub('href="(?!https?://|#)([^"]+)"',lambda m:'href="#licenses"' if m[1]!='examples/' else 'href="https://github.com/Sofwath/thaana-for-chatgpt/tree/v1.0.0/core/examples/"',html)
     chapters+=f'<article hidden id="{key}" data-name="{name}">{html}</article>'
 notices=['LICENSE','JTK-LICENSE.md','Javaabu-LICENSE.md','THIRD_PARTY_NOTICES.md','fili/NOTICE.md','smart/CMU-LICENSE.txt']
 chapters+='<article hidden id="licenses" data-name="Licenses">'+''.join('<h2>'+name+'</h2><pre style="white-space:pre-wrap">'+escape(read(name))+'</pre>' for name in notices)+'</article>'
@@ -24,4 +24,4 @@ assert '</script' not in (runtime+local).lower()
 model=base64.b64encode(z.read('thaana-core/fili/model.json.gz')).decode()
 html=Path('core/site.html').read_text().replace('<!--CHAPTERS-->',chapters).replace('__MODEL__',model).replace('__LOCALIZE__',local).replace('__RUNTIME__',runtime)
 Path('build').mkdir(exist_ok=True)
-Path('build/Thaana-Handbook-RC8.html').write_text(html)
+Path('build/Thaana-Handbook-v1.0.0.html').write_text(html)
