@@ -10,6 +10,12 @@ def unpack(name,version,digest,files):
         f'https://registry.npmjs.org/{name}/-/{archive}',timeout=120).read()
     if hashlib.sha256(data).hexdigest()!=digest:raise ValueError(archive)
     with tarfile.open(fileobj=io.BytesIO(data),mode='r:gz') as tar:
+        if name=='pdfjs-dist':
+            fonts=target/'standard_fonts'
+            fonts.mkdir(exist_ok=True)
+            for item in tar.getmembers():
+                if item.isfile() and item.name.startswith('package/standard_fonts/'):
+                    (fonts/Path(item.name).name).write_bytes(tar.extractfile(item).read())
         for f in files:
             (target/Path(f).name).write_bytes(tar.extractfile('package/'+f).read())
 unpack('tesseract.js','6.0.1','4a208f2560a527ea9fc339ba2fdf125c13bca6638c194a149379601a1418d0ed',['dist/tesseract.min.js','dist/worker.min.js'])

@@ -1732,6 +1732,9 @@ class ExtensionIntegration(unittest.TestCase):
         with pymupdf.open() as doc:
             for word in ['MALDIVES','ISLANDS']:
                 page=doc.new_page(width=420,height=150)
+                if word=='ISLANDS':
+                    page.insert_text((35,95),word,fontsize=42)
+                    continue
                 with pymupdf.open() as template:
                     original=template.new_page(width=420,height=150)
                     original.insert_text((35,95),word,fontsize=42)

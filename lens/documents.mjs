@@ -3,7 +3,8 @@ export async function scanPDF(file,task,onProgress,cancelled){
   const pdf=await import('./pdf/pdf.min.mjs');
   pdf.GlobalWorkerOptions.workerSrc=new URL('./pdf/pdf.worker.min.mjs',import.meta.url).href;
   const job=pdf.getDocument({data:new Uint8Array(await file.arrayBuffer()),isEvalSupported:false,
-    disableFontFace:true,maxImageSize:25000000,stopAtErrors:true});
+    standardFontDataUrl:new URL('./pdf/standard_fonts/',import.meta.url).href,
+    useSystemFonts:false,disableFontFace:true,maxImageSize:25000000,stopAtErrors:true});
   try{
     const doc=await job.promise;
     if(doc.numPages>25)throw Error('Split this PDF into sections of 25 pages or fewer.');

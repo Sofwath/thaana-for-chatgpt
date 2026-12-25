@@ -16,6 +16,9 @@ paths.extend("voice/"+name for name in "engine.js dictation.js recognize.js reco
 paths.extend('core/thaana.js fili/ghost.js lens.html lens/lens.js lens/lens.css lens/ocr/tesseract.min.js lens/ocr/worker.min.js lens/ocr/tesseract-core-lstm.wasm.js lens/ocr/LICENSE lens/ocr/div.traineddata.gz lens/ocr/eng.traineddata.gz'.split())
 paths.extend('fonts/NotoSerifDivesAkuru-Regular.ttf fonts/Dives-OFL.txt core/script.js toolkit.html toolkit.js toolkit.css launch.js anywhere.js core/api.js captions.js'.split())
 paths.extend('lens/ocr/ara.traineddata.gz lens/ocr/tam.traineddata.gz lens/ocr/sin.traineddata.gz lens/pdf/pdf.min.mjs lens/pdf/pdf.worker.min.mjs lens/pdf/LICENSE lens/review.mjs lens/documents.mjs'.split())
+fonts=sorted((root/'lens/pdf/standard_fonts').iterdir())
+assert len(fonts)==16
+paths.extend(str(p.relative_to(root)) for p in fonts)
 paths.extend(manifest['icons'].values())
 output = Path('Thaana_for_ChatGPT_v1.0.0-rc2.zip')
 with zipfile.ZipFile(output, 'w', zipfile.ZIP_DEFLATED) as archive:
