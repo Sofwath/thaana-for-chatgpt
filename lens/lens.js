@@ -148,7 +148,8 @@
       });
       if(id!==revision)return;
       worker=task;
-      if($('oneLine').checked)await task.setParameters({tessedit_pageseg_mode:'7'});
+      if(lang==='dvhand')await task.setParameters({tessedit_pageseg_mode:'13'});
+      else if($('oneLine').checked)await task.setParameters({tessedit_pageseg_mode:'7'});
       const {data}=await task.recognize(scan,{}, {blocks:true,text:true});
       if(id!==revision)return;
       const items=(data.blocks||[]).flatMap(b=>b.paragraphs.flatMap(p=>p.lines)).filter(l=>l.text.trim());
@@ -157,7 +158,7 @@
       }
       const {tableText}=await import('./documents.mjs');
       if(id!==revision)return;
-      table=tableText(items,['div','ara'].includes(lang));
+      table=tableText(items,['div','ara','dvhand'].includes(lang));
       $('table').disabled=false;$('proposals').replaceChildren();
       boxes=items.map(({bbox:b,text})=>({x:b.x0/scale+(area?.x||0),y:b.y0/scale+(area?.y||0),w:(b.x1-b.x0)/scale,h:(b.y1-b.y0)/scale,initial:text.trim().replace(/[\r\n]+/g,' ')}));
       populate();status(boxes.length+(boxes.length===1?' line':' lines')+' detected. Review the OCR before translating.');
@@ -199,6 +200,7 @@
   };
   $('pdfFile').onchange=async()=>{
     const file=$('pdfFile').files[0];$('pdfFile').value='';
+    if($('lang').value==='dvhand'){status('Choose a cropped image of one handwritten line.');return;}
     if(!file||worker)return;
     if((ready||source.value||output.value)&&!confirm('Replace this workspace after a successful PDF scan?'))return;
     const id=++revision;

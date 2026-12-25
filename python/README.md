@@ -1,6 +1,6 @@
 # Python and loopback API
 
-From the repo root build the core ZIP, install setuptools and wheel and run `python tests/build_python.py` with PyMuPDF installed for the PDF test. Install the generated wheel with `python -m pip install ./thaana_core-1.0.0rc3-py3-none-any.whl`. Python 3.10+ includes everything needed for the first two functions.
+From the repo root build the core ZIP, install setuptools and wheel and run `python tests/build_python.py` with PyMuPDF installed for the PDF test. Install the generated wheel with `python -m pip install ./thaana_core-1.0.0rc4-py3-none-any.whl`. Python 3.10+ includes everything needed for the first two functions.
 
 ```python
 from thaana_core import strip_fili, normalize_digits, call, batch
@@ -28,3 +28,22 @@ for span in recover_document('archive.docx','Actual font name','visual'):
 ```
 
 Only use trusted documents. DOCX checks explicit ASCII fonts on main body runs. PDF needs optional PyMuPDF and an existing text layer. Check its separate terms before redistribution. Index counts runs or PDF pages from zero. Choose logical for divehi or visual for ihevid. Verify the layout with a known word. Only ASCII spans in the chosen font convert. Inherited styles, scans, glyph substitution, other keyboard layouts and split runs require manual review. Keep originals.
+
+## Translation catalogs
+
+Run these commands after installing the wheel. No Node runtime is needed for catalog work.
+
+```sh
+python -m thaana_core.catalog extract page.html source.json
+python -m thaana_core.catalog extract app.py python-source.json
+python -m thaana_core.catalog audit source.json dv.json
+python -m thaana_core.catalog convert dv.json dv.strings
+python -m thaana_core.catalog convert dv.json dv.xlf
+python -m thaana_core.catalog convert android-ids.json strings.xml
+```
+
+Extraction captures static HTML text and title, placeholder, alt and aria-label attributes outside scripts, styles, code, pre and templates. Python extraction uses syntax trees for literal t, gettext and _ calls. Review fragments manually. Extraction and conversion create new files exclusively.
+
+Convert between flat UTF-8 JSON, simple Apple .strings, plain Android string resources with lowercase IDs and XLIFF 1.2 text units. XLIFF export uses keys as source messages and values as Dhivehi targets. Metadata, formatting, comments, plurals, rich markup, runtime expressions and full ICU syntax do not round-trip. Test native output in your target build before deploying.
+
+Audit writes a JSON list of key and issue pairs. A nonempty list exits with code 1. Checks include missing and extra keys, named slots, common printf and dollar placeholders, bidi controls and stray vowel marks. Linguistic appropriateness still needs fluent review.

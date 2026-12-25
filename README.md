@@ -6,11 +6,11 @@ Original code uses the [MIT license](LICENSE). Third-party material has [separat
 
 **[SDK quick start](core/README.md) · [All 41 functions](core/API.md) · [Integration recipes](core/RECIPES.md) · [Data and limitations](core/DATA.md) · [Examples](core/examples/)**
 
-Build a Dhivehi search field, review missing fili or add Smart Latin to your editor. The SDK runs locally in Node, a browser or a worker. The extension is the companion app for Chrome. The development branch contains SDK RC 3 and Chrome RC 2. No npm registry install or new stable release is implied.
+Build a Dhivehi search field, review missing fili or add Smart Latin to your editor. The SDK runs locally in Node, a browser or a worker. The extension is the companion app for Chrome. The development branch contains SDK RC 4 and Chrome RC 3. No npm registry install or new stable release is implied.
 
 ```sh
 python3 tests/build_core.py
-unzip -o Thaana-Core-1.0.0-rc3.zip
+unzip -o Thaana-Core-1.0.0-rc4.zip
 node thaana-core/cli.cjs fili 'ދވހ ރއޖ'
 ```
 
@@ -26,11 +26,16 @@ console.log(graphemes('ދިވެހި'));        // ['ދި', 'ވެ', 'ހި']
 
 ## Document scanning
 
+For a single handwritten line choose **Dhivehi handwriting · experimental**. Read the [training and evaluation notes](handwriting/README.md). For multi-page printed PDFs call analyzePDF in the media SDK to get page geometry, field candidates and estimated columns.
+
+Studio dictation now shows approximate time ranges. Select a range to highlight the corresponding words before editing. For interviews recorded on separate channels see [the audio guide](media-sdk/README.md). For offline extraction, conversion and checking of app strings see [translation catalogs](python/README.md).
+
+
 Open Thaana Lens, select Dhivehi, English, mixed English and Dhivehi, Arabic, Sinhala or Tamil. Choose an image and scan it, or choose Scan PDF for automatic local rasterization and recognition. PDF scans support up to 25 MB, 25 pages and 30,000 characters. Use unencrypted files. Check every page for missing text. For large printed image text try selecting its approximate pixel size. Reset to Original for small text.
 
 Review fili offers individual vowel changes in Preview. The original stays visible. Export TSV estimates column boundaries from gaps between words in raw image scans. It excludes manual edits. Verify cell order, especially for mixed scripts. The PDF path returns plain text. For stamps, handwriting and complex tables verify every field manually. [See evaluation methods](bench/README.md).
 
-## Chrome extension · 1.0.0 RC 2
+## Chrome extension · 1.0.0 RC 3
 
 
 This branch is a test build. [Stable v0.11.0](https://github.com/Sofwath/thaana-for-chatgpt/releases/tag/v0.11.0) stays available. To test separately, use a fresh Chrome profile. Unzip the RC and load the inner **thaana-for-chatgpt** folder containing manifest.json from chrome://extensions in Developer mode. Keep one copy active per profile.
@@ -227,7 +232,7 @@ Pin the extension. Open ChatGPT and use Writing studio (ލިޔުމުގެ މަރ�
 - Permissions added for the side panel and selection context menu. ChatGPT origin access is unchanged. Text sent to the website via the draft button is subject to the site's data handling.
 
 ## Development
- 
+
 For 0.11.0 source builds, prepare the ONNX runtime and run `python tests/asr_export.py` with the pinned Python dependencies in `.github/workflows/ci.yml`. The recognition weights are built locally and packaged by CI.
 
 Run `python tests/ocr_assets.py` and `python tests/voice_assets.py` before loading from source to prepare the bundled browser runtime. The release ZIP already includes it.
@@ -242,4 +247,4 @@ For personal noncommercial use, install Python 3.12 and run `bash start-mac.sh -
 
 ## Offline developer site
 
-After building the SDK run `python -m pip install Markdown==3.8.2` and `python tests/build_site.py`. Open Thaana-Developer-Handbook.html locally or serve it as a static page. The handbook embeds its own model, ten live examples, integration guides, evaluation notes, licensing and a searchable API. Its examples run locally. External reference links require a connection.
+After building the SDK run `python -m pip install Markdown==3.8.2` and `python tests/build_site.py`. Open Thaana-Handbook-RC4.html locally or serve it as a static page. The handbook embeds its own model, ten live examples, integration guides, evaluation notes, licensing and a searchable API. Its examples run locally. External reference links require a connection.

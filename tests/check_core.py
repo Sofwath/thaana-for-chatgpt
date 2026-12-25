@@ -6,7 +6,7 @@ with tempfile.TemporaryDirectory() as tmp:
     root=Path(tmp)
     def run(*cmd):
         subprocess.run(cmd,cwd=root,check=True)
-    with zipfile.ZipFile('Thaana-Core-1.0.0-rc3.zip') as z:
+    with zipfile.ZipFile('Thaana-Core-1.0.0-rc4.zip') as z:
         assert z.testzip() is None
         z.extractall(root)
     (root/'thaana-core/cli.cjs').chmod(0o755)

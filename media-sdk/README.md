@@ -40,3 +40,20 @@ const text = await recognizePDF(file, 'div', (page,total) => console.log(page,to
 ```
 
 Keep the pdf directory for PDF use. Call controller.abort() from a cancel button to stop between stages. Use unencrypted scans with at most 25 pages, 25 MB and 30,000 recognized characters. PDF output is plain text with blank lines between pages. Missing or damaged sources, unsupported fonts, page limits and cancellation can reject the promise. Verify page completeness manually.
+
+## Document analysis and meetings
+
+```js
+import {analyzePDF,transcribeTimed,transcribeTracks} from './media.mjs';
+const pages = await analyzePDF(file, 'div');
+console.log(pages[0].fields, pages[0].cells, pages[0].lines);
+const {text,words} = await transcribeTimed(shortClip);
+const timeline = await transcribeTracks([
+  {speaker:'Host',samples:leftChannel},
+  {speaker:'Guest',samples:rightChannel}
+]);
+```
+
+analyzePDF accepts the same arguments as recognizePDF and returns pages with a 1-based page number, dimensions in rendered pixels, text, lines, cells, tsv and fields. Cells use recurring column alignment. Fields recognize simple label and value pairs separated by a colon. Crop a single table for best results. Merged cells, stamps and complex layouts require review. Use dvhand for experimental archival handwriting. Prefer individual lines. Never rely on it for exact transcription.
+
+transcribeTimed returns approximate start and end seconds per word based on recognition frames. transcribeTracks takes up to 16 distinct labeled 16 kHz mono Float32Array tracks aligned at zero. It processes long tracks in chunks near quiet intervals, skips silent chunks and merges words by time. Chunk boundaries may split speech. Each track must already contain one participant. The function cannot infer identities from mixed audio.

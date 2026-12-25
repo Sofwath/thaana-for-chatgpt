@@ -3,11 +3,11 @@ from pathlib import Path
 from zipfile import ZipFile
 from html import escape
 import markdown,base64,re
-z=ZipFile('Thaana-Core-1.0.0-rc3.zip')
+z=ZipFile('Thaana-Core-1.0.0-rc4.zip')
 def read(path):return z.read('thaana-core/'+path).decode()
 pages={'start':('Setup','README.md'),'api':('API','API.md'),'web':('Localization','INTEGRATIONS.md'),
        'recipes':('Recipes','RECIPES.md'),'media':('Media','media-sdk/README.md'),'py':('Python','python/README.md'),
-       'mobile':('Mobile','mobile/README.md'),'eval':('Evaluation','bench/README.md'),'data':('Data','DATA.md')}
+       'hand':('Handwriting','handwriting/README.md'),'mobile':('Mobile','mobile/README.md'),'eval':('Evaluation','bench/README.md'),'data':('Data','DATA.md')}
 chapters=''
 for key,(name,path) in pages.items():
     src=Path(path).read_text() if '/' in path else read(path)
@@ -22,4 +22,4 @@ local=read('localize.mjs').replace('export ','')
 assert '</script' not in (runtime+local).lower()
 model=base64.b64encode(z.read('thaana-core/fili/model.json.gz')).decode()
 html=Path('core/site.html').read_text().replace('<!--CHAPTERS-->',chapters).replace('__MODEL__',model).replace('__LOCALIZE__',local).replace('__RUNTIME__',runtime)
-Path('Thaana-Developer-Handbook.html').write_text(html)
+Path('Thaana-Handbook-RC4.html').write_text(html)

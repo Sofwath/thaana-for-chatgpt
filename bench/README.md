@@ -1,6 +1,6 @@
 # Fili restoration on external text
 
-We scored the RC3 engine unchanged against written spellings in two external sources. These are agreement measurements. No human rated acceptable alternatives. We cannot exclude overlap with training sources. These results do not establish superiority over another product.
+We scored the RC4 engine unchanged against written spellings in two external sources. These are agreement measurements. No human rated acceptable alternatives. We cannot exclude overlap with training sources. These results do not establish superiority over another product.
 
 | Source | Marks removed | Exact / eligible | Changed | Exact among changes |
 |---|---|---:|---:|---:|
@@ -15,7 +15,7 @@ Use [the pinned story parquet](https://huggingface.co/datasets/alakxender/dhiveh
 
 ```sh
 python tests/build_core.py
-unzip -o Thaana-Core-1.0.0-rc3.zip
+unzip -o Thaana-Core-1.0.0-rc4.zip
 python -m pip install pyarrow
 set -o pipefail
 python bench/prepare.py stories.parquet | node bench/eval.cjs thaana-core
@@ -42,3 +42,7 @@ The development fixture contains 20 authored lines at 20, 32 and 48 px in Noto S
 | Total | 1,065 | 180 (16.9%) | 119 (11.2%) | 114 (10.7%) |
 
 Resizing was selected after experimenting on these fixtures. Browser interpolation and Tesseract WASM can produce different readings. Accepting every suggestion made four lines worse than resizing alone. Always show users the original and require individual review. Handwriting, multilingual scans, perspective distortion, faded pages, tables, speed and held-out accuracy are unmeasured here.
+
+## Archival handwriting
+
+See the experimental handwriting guide for the separate source-image split, raw-line protocol and measurements. The printed OCR diagnostic does not measure handwriting.

@@ -20,8 +20,10 @@ fonts=sorted((root/'lens/pdf/standard_fonts').iterdir())
 assert len(fonts)==16
 paths.extend(str(p.relative_to(root)) for p in fonts)
 paths.extend(manifest['icons'].values())
-output = Path('Thaana_for_ChatGPT_v1.0.0-rc2.zip')
+output = Path('Thaana_for_ChatGPT_v1.0.0-rc3.zip')
 with zipfile.ZipFile(output, 'w', zipfile.ZIP_DEFLATED) as archive:
+    archive.write(root/"handwriting/dvhand.traineddata.gz","thaana-for-chatgpt/lens/ocr/dvhand.traineddata.gz")
+    archive.write(root/"handwriting/README.md","thaana-for-chatgpt/lens/ocr/HANDWRITING.md")
     for name in sorted(set(paths)):
         archive.write(root / name, 'thaana-for-chatgpt/' + name)
 with zipfile.ZipFile(output) as archive:

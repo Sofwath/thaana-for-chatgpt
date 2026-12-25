@@ -1,6 +1,6 @@
 # Native text helpers
 
-Add Thaana.swift to your iOS target or copy Thaana.java into app/src/main/java/mv/thaana on Android. The three static methods share names across Swift, Java and Kotlin. Pass a string to Thaana.stripFili to remove marks, Thaana.normalizeDigits to obtain ASCII digits or Thaana.hasThaana to check for a base letter. Preserve the original for display.
+Add Thaana.swift to your iOS target or copy Thaana.java into app/src/main/java/mv/thaana on Android. The static methods share names across Swift, Java and Kotlin. Pass a string to Thaana.stripFili to remove marks, Thaana.normalizeDigits to obtain ASCII digits or Thaana.hasThaana to check for a base letter. Preserve the original for display.
 
 ```swift
 let key = Thaana.normalizeDigits(Thaana.stripFili("ދިވެހި ٢"))
@@ -13,3 +13,21 @@ String key = Thaana.normalizeDigits(Thaana.stripFili("ދިވެހި ٢"));
 ```
 
 Both yield ދވހ 2. No network, language models, keyboard service or UI dependencies. The two test mains run in CI on a desktop JVM and Swift toolchain. Validate font shaping and RTL interactions on your target devices.
+
+## Keyboard and mixed script output
+
+```swift
+let word = Thaana.keyboardText("divehi")
+let alternate = Thaana.keyboardText("a", layout: .hassanHameed)
+let keyForIndex = Thaana.searchKey(word)
+let displayName = Thaana.isolate("Sam")
+```
+
+```java
+String word = Thaana.keyboardText("divehi");
+String alternate = Thaana.keyboardText("p", Thaana.Layout.TYPEWRITER);
+String keyForIndex = Thaana.searchKey(word);
+String displayName = Thaana.isolate("Sam");
+```
+
+Layout values are phonetic, hassanHameed and typewriter in Swift and PHONETIC, HASSAN_HAMEED and TYPEWRITER in Java. Convert only explicit keyboard input. For IME, password fields, pasted text and editing actions let the OS handle input. searchKey strips fili, normalizes digits, removes bidi formatting, lowercases and collapses spaces. isolate removes existing formatting and adds first-strong and pop-directional isolates for display. Keep the original for storage. Include the JTK notice alongside distributed source.

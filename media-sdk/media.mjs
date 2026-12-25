@@ -17,9 +17,12 @@ function request(file,message,progress){
   });
 }
 export async function transcribe(samples){
+  return (await transcribeTimed(samples)).text;
+}
+export async function transcribeTimed(samples){
   if(!(samples instanceof Float32Array)||!samples.length||samples.length>480000||!samples.every(Number.isFinite))
     throw new RangeError('Expected up to 30 seconds of 16 kHz mono PCM');
-  return (await request('recognize.js',samples)).text;
+  return request('recognize.js',samples);
 }
 export async function voiceStatus(){return (await request('engine.js',{action:'status'})).installed;}
 export async function installVoice(progress){await request('engine.js',{action:'install'},progress);}
@@ -29,7 +32,7 @@ export async function speak(text){
   return (await request('engine.js',{action:'speak',text})).pcm;
 }
 async function openOCR(language){
-  if(!['div','eng','div+eng','eng+div','ara','tam','sin'].includes(language))throw new RangeError('Unsupported OCR language');
+  if(!['div','eng','div+eng','eng+div','ara','tam','sin','dvhand'].includes(language))throw new RangeError('Unsupported OCR language');
   const engine=globalThis.Tesseract;
   if(!engine)throw new Error('Include ocr/tesseract.min.js first');
   return engine.createWorker(language,1,{
@@ -40,22 +43,54 @@ export async function recognize(image,language='div',oneLine=false){
   if(!(image instanceof Blob||image instanceof HTMLCanvasElement))throw new TypeError('Use a local file or canvas');
   const task=await openOCR(language);
   try{
-    if(oneLine)await task.setParameters({tessedit_pageseg_mode:'7'});
+    if(language==='dvhand')await task.setParameters({tessedit_pageseg_mode:'13'});
+    else if(oneLine)await task.setParameters({tessedit_pageseg_mode:'7'});
     const {data}=await task.recognize(image,{}, {text:true,blocks:true});
-    const {tableText}=await import('./documents.mjs');
+    const {layout}=await import('./documents.mjs');
     const lines=(data.blocks||[]).flatMap(b=>b.paragraphs.flatMap(p=>p.lines)).filter(l=>l.text.trim());
     return {text:data.text,confidence:data.confidence,
       lines:lines.map(({bbox,text,confidence})=>({bbox,text,confidence})),
-      tsv:tableText(lines,['ara','div'].includes(language))};
+      ...layout(lines,['ara','div','dvhand'].includes(language))};
   }finally{await task.terminate();}
 }
 
 // Reuse a single OCR worker across all PDF pages.
-export async function recognizePDF(file,language='div',progress=()=>{},signal){
+export function recognizePDF(file,language,progress,signal){return documentScan(file,language,progress,signal,false);}
+export function analyzePDF(file,language,progress,signal){return documentScan(file,language,progress,signal,true);}
+async function documentScan(file,language='div',progress=()=>{},signal,details){
   if(!(file instanceof Blob))throw new TypeError('Expected a PDF file');
+  if(language==='dvhand')throw new RangeError('Handwriting requires one cropped image line');
   if(signal?.aborted)throw new Error('Cancelled');
   const {scanPDF}=await import('./documents.mjs');
   const task=await openOCR(language);
-  try{return await scanPDF(file,task,progress,()=>Boolean(signal?.aborted));}
+  try{return await scanPDF(file,task,progress,()=>Boolean(signal?.aborted),details,['ara','div','dvhand'].includes(language));}
   finally{await task.terminate();}
+}
+
+// Each track starts at time zero and contains one separately recorded participant.
+export async function transcribeTracks(tracks){
+  if(!Array.isArray(tracks)||!tracks.length||tracks.length>16)throw new RangeError('Expected 1–16 tracks');
+  const names=new Set(),words=[];
+  for(const {speaker,samples} of tracks){
+    if(typeof speaker!=='string'||!speaker.trim()||names.has(speaker))throw new TypeError('Use distinct track labels');
+    names.add(speaker);
+    if(!(samples instanceof Float32Array)||!samples.length)throw new TypeError('Expected mono Float32Array');
+    for(let start=0;start<samples.length;){
+      let end=Math.min(start+320000,samples.length);
+      if(end<samples.length){
+        let lowest=Infinity;const limit=end;
+        for(let i=end-32000;i<=limit-1600;i+=800){
+          let power=0;
+          for(let j=i;j<i+1600;j++)power+=samples[j]**2;
+          if(power<lowest){lowest=power;end=i+800;}
+        }
+      }
+      try{
+        const result=await transcribeTimed(samples.slice(start,end));
+        for(const w of result.words)words.push({speaker,text:w.text,start:w.start+start/16000,end:w.end+start/16000});
+      }catch(e){if(e.message!=='quiet')throw e;}
+      start=end;
+    }
+  }
+  return words.sort((a,b)=>a.start-b.start);
 }

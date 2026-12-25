@@ -2,7 +2,7 @@ import sys,tempfile,zipfile,shutil,subprocess,base64
 from pathlib import Path
 with tempfile.TemporaryDirectory(dir=sys.argv[1]) as d:
     root=Path(d)
-    zipfile.ZipFile('Thaana-Core-1.0.0-rc3.zip').extractall(root)
+    zipfile.ZipFile('Thaana-Core-1.0.0-rc4.zip').extractall(root)
     shutil.copy('tests/react_check.mjs',root)
     def run(*argv):subprocess.run(argv,cwd=root,check=True)
     run('node','react_check.mjs')

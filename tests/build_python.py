@@ -3,14 +3,14 @@ import shutil,sys,subprocess,tempfile,zipfile
 with tempfile.TemporaryDirectory() as d:
     p=Path(d)/'package'
     shutil.copytree('python',p,ignore=shutil.ignore_patterns('__pycache__'))
-    with zipfile.ZipFile('Thaana-Core-1.0.0-rc3.zip') as z:
+    with zipfile.ZipFile('Thaana-Core-1.0.0-rc4.zip') as z:
         for f in ['index.cjs','LICENSE','API.md','DATA.md','JTK-LICENSE.md','Javaabu-LICENSE.md','THIRD_PARTY_NOTICES.md','fili/model.json.gz','fili/NOTICE.md','smart/CMU-LICENSE.txt']:
             dest=p/'thaana_core'/f
             dest.parent.mkdir(exist_ok=True)
             dest.write_bytes(z.read('thaana-core/'+f))
     subprocess.run([sys.executable,'-m','pip','wheel','--no-deps','--no-build-isolation','-w','.',str(p)],check=True)
     target=Path(d)/'install'
-    subprocess.run([sys.executable,'-m','pip','install','--no-index','--target',str(target),str(next(Path('.').glob('thaana_core-1.0.0rc3-*.whl')))],check=True)
+    subprocess.run([sys.executable,'-m','pip','install','--no-index','--target',str(target),str(next(Path('.').glob('thaana_core-1.0.0rc4-*.whl')))],check=True)
     sys.path.insert(0,str(target))
     from thaana_core import call,batch,strip_fili,normalize_digits
     from thaana_core.recovery import recover_document
@@ -43,3 +43,17 @@ with tempfile.TemporaryDirectory() as d:
         Handler(req,('127.0.0.1',1000),SimpleNamespace(server_port=48722))
         if origin:assert b'403 Forbidden' in req.result
         else:assert json.loads(req.result.split(b'\r\n\r\n')[1])['result']=='ދިވެހި'
+    from thaana_core.catalog import extract,dump,read,audit
+    data={'title':'ދިވެހި','say':'Hello {name} %1$s & < > " \\ \n', 'contact':"@Sam's"}
+    for ext in ['.strings','.xml','.xlf','.json']:
+        out=p/('messages'+ext)
+        out.write_text(dump(data,ext))
+        assert read(out)==data,ext
+    out=p/'page.html'
+    out.write_text('<button title="Hi">Click</button><script>secret</script>')
+    assert extract(out)=={'Hi':'Hi','Click':'Click'}
+    out=p/'app.py'
+    out.write_text('t("first"); gettext("second"); t(name)')
+    assert extract(out)=={'first':'first','second':'second'}
+    assert audit(data,data)==[]
+    assert audit({'a':'{x}','b':'%1$s'},{'a':'{y}','b':'%s'})==[['a','placeholders'],['b','placeholders']]

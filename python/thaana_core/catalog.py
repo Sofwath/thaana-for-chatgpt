@@ -1,0 +1,134 @@
+"""Offline extraction, format conversion and validation for flat UI catalogs."""
+import argparse, json, re, sys, ast
+from html.parser import HTMLParser
+from pathlib import Path
+from xml.etree import ElementTree as ET
+from collections import Counter
+
+def put(d,k,v):
+    if not isinstance(k,str) or not k or not isinstance(v,str):
+        raise ValueError('Expected nonempty string key and string translation')
+    if k in d and d[k]!=v:raise ValueError('Conflicting message '+k)
+    d[k]=v
+
+class Extract(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.messages={}
+        self.skip=0
+    def handle_starttag(self,tag,attrs):
+        if tag in ('script','style','template','code','pre'):self.skip+=1
+        if not self.skip:
+            for k,v in attrs:
+                if k in ('title','aria-label','placeholder','alt') and v and v.strip():put(self.messages,v.strip(),v.strip())
+    def handle_endtag(self,tag):
+        if self.skip and tag in ('script','style','template','code','pre'):self.skip-=1
+    def handle_data(self,text):
+        if not self.skip and text.strip():put(self.messages,text.strip(),text.strip())
+
+def extract(path):
+    path=Path(path)
+    src=path.read_text(encoding='utf8')
+    if path.suffix=='.py':
+        result={}
+        for node in ast.walk(ast.parse(src)):
+            if isinstance(node,ast.Call) and isinstance(node.func,ast.Name) and node.func.id in ('t','gettext','_') and node.args:
+                arg=node.args[0]
+                if isinstance(arg,ast.Constant) and isinstance(arg.value,str):put(result,arg.value,arg.value)
+        return result
+    if path.suffix not in ('.html','.htm'):raise ValueError('Expected HTML or Python')
+    parser=Extract()
+    parser.feed(src);parser.close()
+    return parser.messages
+
+def read(path):
+    p=Path(path)
+    src=p.read_text(encoding='utf-8-sig')
+    d={}
+    if p.suffix=='.json':
+        def pairs(items):
+            result={}
+            for k,v in items:put(result,k,v)
+            return result
+        obj=json.loads(src,object_pairs_hook=pairs)
+        if not isinstance(obj,dict):raise ValueError('Expected flat JSON')
+        return obj
+    if p.suffix=='.strings':
+        q=r'"(?:[^"\\]|\\.)*"'
+        at=0
+        while at<len(src):
+            m=re.compile(r'\s+|/\*.*?\*/|//[^\n]*|('+q+r')\s*=\s*('+q+r')\s*;',re.S).match(src,at)
+            if not m:raise ValueError('Unsupported strings syntax')
+            if m[1]:put(d,json.loads(m[1]),json.loads(m[2]))
+            at=m.end()
+    elif p.suffix in ('.xlf','.xliff'):
+        root=ET.fromstring(src)
+        if root.get('version')!='1.2':raise ValueError('Expected XLIFF 1.2')
+        for unit in root.findall('.//{*}trans-unit'):
+            field=unit.find('{*}target')
+            if field is None:field=unit.find('{*}source')
+            if field is None or len(field):raise ValueError('Expected plain translation')
+            put(d,unit.get('id'),field.text or '')
+    elif p.suffix=='.xml':
+        root=ET.fromstring(src)
+        if root.tag!='resources':raise ValueError('Expected Android resources')
+        for item in root:
+            if item.tag!='string' or len(item):raise ValueError('Expected plain Android strings')
+            if item.get('translatable')=='false':continue
+            value=re.sub(r"""\\([ntr"'@?\\])""",lambda m:dict(n='\n',t='\t',r='\r').get(m[1],m[1]),item.text or '')
+            put(d,item.get('name'),value)
+    else:raise ValueError('Expected JSON, .strings, Android XML or XLIFF 1.2')
+    return d
+
+def dump(messages,ext):
+    quote=lambda s:json.dumps(s,ensure_ascii=False)
+    if ext=='.json':return json.dumps(messages,ensure_ascii=False,indent=2)
+    if ext=='.strings':return '\n'.join(f'{quote(k)} = {quote(v)};' for k,v in messages.items())
+    if ext=='.xml':
+        root=ET.Element('resources')
+        for k,v in messages.items():
+            if not re.fullmatch('[a-z][a-z0-9_]*',k):raise ValueError('Use Android-safe IDs for XML')
+            escaped=re.sub(r"""[\\'"]""",lambda m:'\\'+m[0],v).replace('\n','\\n').replace('\t','\\t').replace('\r','\\r')
+            if escaped.startswith(('@','?')):escaped='\\'+escaped
+            ET.SubElement(root,'string',name=k).text=escaped
+    elif ext in ('.xlf','.xliff'):
+        root=ET.Element('xliff',version='1.2',xmlns='urn:oasis:names:tc:xliff:document:1.2')
+        body=ET.SubElement(ET.SubElement(root,'file',{'source-language':'en','target-language':'dv','original':'messages','datatype':'plaintext'}),'body')
+        for k,v in messages.items():
+            unit=ET.SubElement(body,'trans-unit',id=k)
+            ET.SubElement(unit,'source').text=k
+            ET.SubElement(unit,'target').text=v
+    else:raise ValueError('Unknown output format')
+    ET.indent(root)
+    return ET.tostring(root,encoding='unicode')
+
+def audit(source,target):
+    def slots(s):
+        return Counter(re.findall(r'\{\{?\w+\}?\}|%(?:\d+\$)?[-+0-9.]*[sdfi@]|\$\w+',s.replace('%%','')))
+    issues=[]
+    for k in sorted(source.keys()|target.keys()):
+        if k not in source:issues.append([k,'extra'])
+        elif not target.get(k,'').strip():issues.append([k,'missing'])
+        else:
+            s=target[k]
+            if slots(source[k])!=slots(s):issues.append([k,'placeholders'])
+            if re.search('[\u202a-\u202e\u2066-\u2069]',s):issues.append([k,'bidi'])
+            if re.search(r'(?<![ހ-ޥޱ])[ަ-ް]',s):issues.append([k,'mark'])
+    return issues
+
+def main():
+    parser=argparse.ArgumentParser()
+    parser.add_argument('action',choices=['extract','convert','audit'])
+    parser.add_argument('source',type=Path)
+    parser.add_argument('target',type=Path)
+    args=parser.parse_args()
+    if args.action=='audit':
+        issues=audit(read(args.source),read(args.target))
+        print(json.dumps(issues,ensure_ascii=False))
+        return int(bool(issues))
+    values=extract(args.source) if args.action=='extract' else read(args.source)
+    result=dump(values,args.target.suffix)
+    with args.target.open('x',encoding='utf8') as f:f.write(result+'\n')
+    return 0
+
+if __name__=='__main__':sys.exit(main())

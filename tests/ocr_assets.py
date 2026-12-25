@@ -29,3 +29,6 @@ for lang,digest in [('ara','4c99e2da3702a8a95526a78f3c631869ca14bb42cba3c62c0733
 target=target.parent/'pdf'
 target.mkdir(exist_ok=True)
 unpack('pdfjs-dist','4.10.38','1011b38553532d7078c59f26b15a471f8dae00f101b60e2add9b8511737a1ce0',['LICENSE','build/pdf.min.mjs','build/pdf.worker.min.mjs'])
+hand=target.parents[1]/'handwriting/dvhand.traineddata.gz'
+if hashlib.sha256(hand.read_bytes()).hexdigest()!='b65c96efd6fab77b32ac42e749eaad245cb5a41b84523ebea5f6ffd4f3eab21c':raise ValueError('Unexpected handwriting model')
+(target.parent/'ocr/dvhand.traineddata.gz').write_bytes(hand.read_bytes())

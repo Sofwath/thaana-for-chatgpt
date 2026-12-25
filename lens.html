@@ -6,14 +6,14 @@
 <body><main>
 <header><img src="icons/icon48.png" alt=""><strong>Thaana Lens</strong><span lang="dv">ތާނަ</span><small>1.0.0 · Local workspace</small></header>
 <div class="tools"><label class="pick">Open image<input type="file" id="file" accept="image/png,image/webp,image/jpeg"></label>
-<select id="lang" aria-label="Scan language"><option value="eng">English OCR</option><option value="div">Dhivehi OCR</option><option value="eng+div">Mixed OCR</option><option value="ara">Arabic</option><option value="sin">Sinhala</option><option value="tam">Tamil</option></select>
+<select id="lang" aria-label="Scan language"><option value="eng">English OCR</option><option value="div">Dhivehi OCR</option><option value="dvhand">Dhivehi handwriting · experimental</option><option value="eng+div">Mixed OCR</option><option value="ara">Arabic</option><option value="sin">Sinhala</option><option value="tam">Tamil</option></select>
 <label><input id="oneLine" type="checkbox"> Single line</label><button id="scan" disabled>Scan image</button><button id="clear">Clear</button><button id="example">Try example</button></div>
 <div class="tools">
 <label class="pick">Scan PDF<input id="pdfFile" type="file" accept="application/pdf" hidden></label>
 <label>Image text size <select id="size"><option value="20">Original</option><option value="32">32 px</option><option value="48">48 px</option><option value="64">64 px</option></select></label>
 <button id="review">Review fili</button><button id="table" disabled>Export TSV</button>
 </div>
-<p>For large printed Dhivehi, choose the approximate font size before scanning. PDF scans use the selected language and can take a few minutes. Clear cancels the scan.</p>
+<p>For handwriting, crop one line, enable Single line and check every word. For large printed Dhivehi, choose the approximate font size before scanning. PDF scans use the selected language and can take a few minutes. Clear cancels the scan.</p>
 <div id="proposals" class="tools"></div>
 <p id="status" role="status">Paste text, choose an image, or select text on a webpage and right-click → Thaana Lens.</p>
 <section id="picture" hidden>

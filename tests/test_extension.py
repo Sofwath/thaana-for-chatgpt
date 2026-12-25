@@ -1747,7 +1747,7 @@ class ExtensionIntegration(unittest.TestCase):
 
     def test_106_lens_tables_and_languages(self):
         p=self.lens_scan('eng','MALDIVES')
-        self.assertTrue({'div','eng','ara','sin','tam'}<=set(p.locator('#lang option').evaluate_all('opts=>opts.map(x=>x.value)')))
+        self.assertTrue({'div','dvhand','eng','ara','sin','tam'}<=set(p.locator('#lang option').evaluate_all('opts=>opts.map(x=>x.value)')))
         with p.expect_download() as result:p.click('#table')
         self.assertIn('MALDIVES',result.value.path().read_text().upper())
         self.assertFalse(self.network)

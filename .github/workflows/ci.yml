@@ -20,6 +20,7 @@ jobs:
       - run: node tests/benchmark.cjs
       - run: npm ci --prefix tests --ignore-scripts
       - run: npm test --prefix tests
+      - run: node tests/layout.mjs
       - run: python tests/voice_assets.py
       - run: python tests/ocr_assets.py
       - run: python tests/script_font.py
@@ -65,15 +66,15 @@ jobs:
         with:
           name: core-${{ github.sha }}
           path: |
-            Thaana-Core-1.0.0-rc3.zip
-            Thaana-Developer-Handbook.html
-            Thaana-Media-1.0.0-rc3.zip
+            Thaana-Core-1.0.0-rc4.zip
+            Thaana-Handbook-RC4.html
+            Thaana-Media-1.0.0-rc4.zip
             thaana_core-*.whl
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
           name: thaana-${{ github.sha }}
-          path: Thaana_for_ChatGPT_v1.0.0-rc2.zip
+          path: Thaana_for_ChatGPT_v1.0.0-rc3.zip
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:

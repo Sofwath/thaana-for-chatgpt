@@ -1,3 +1,8 @@
 precondition(Thaana.stripFili("📌ދިވެހި") == "📌ދވހ")
 precondition(Thaana.normalizeDigits("١۲3") == "123")
 precondition(Thaana.hasThaana("ޱ") && !Thaana.hasThaana("ަ"))
+precondition(Thaana.keyboardText("divehi rAwqje") == "ދިވެހި ރާއްޖެ")
+precondition(Thaana.keyboardText("a",layout:.hassanHameed) == "އ")
+precondition(Thaana.keyboardText("p",layout:.typewriter) == "ހ")
+precondition(Thaana.searchKey(" ދިވެހި   ١۲ ") == "ދވހ 12")
+precondition(Thaana.isolate("x\u{202e}") == "\u{2068}x\u{2069}")

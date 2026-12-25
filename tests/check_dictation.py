@@ -21,6 +21,8 @@ try:
         expect(page.locator('#dictReview')).to_be_visible(timeout=100000)
         print('STATUS',page.inner_text('#dictStatus'))
         result = page.input_value('#dictText')
+        page.locator('#dictTiming button').first.click()
+        assert page.eval_on_selector('#dictText','el=>el.selectionEnd>el.selectionStart')
         print('RECOGNIZED',result,flush=True)
         assert not Case.network, Case.network
         assert page.input_value('#source') == 'ސަލާމް'

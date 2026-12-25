@@ -41,6 +41,7 @@ globalThis.ThaanaDictation = {attach(t) {
       if (recorder.state!=='inactive') recorder.stop();
       release(recorder.stream); recorder=null;
     }
+    $('Timing').replaceChildren();$('Timing').hidden=true;
     $('Text').value='';
     change('idle',message);
   }
@@ -65,7 +66,27 @@ globalThis.ThaanaDictation = {attach(t) {
       worker.onmessage=({data})=>{
         if(id!==serial) return;
         reset(data.error);
-        if(data.text){ $('Text').value=data.text; change('review','review'); }
+        if(data.text){
+          $('Text').value=data.text;
+          $('Timing').replaceChildren();
+          const words=data.words||[];
+          $('Timing').hidden=!words.length;
+          for(let i=0;i<words.length;i+=5){
+            const group=words.slice(i,i+5);
+            const button=document.createElement('button');
+            button.type='button';
+            button.textContent=group[0].start.toFixed(2)+'–'+group.at(-1).end.toFixed(2)+' s';
+            const offset=words.slice(0,i).reduce((n,w)=>n+w.text.length+1,0);
+            button.onclick=()=>{
+              if($('Text').value!==data.text)return;
+              $('Text').focus();
+              $('Text').setSelectionRange(offset,offset+group.map(w=>w.text).join(' ').length);
+            };
+            $('Timing').append(button);
+          }
+          $('Text').oninput=()=>{$('Timing').hidden=$('Text').value!==data.text;};
+          change('review','review');
+        }
       };
       timer=setTimeout(()=>reset('model'),90000);
       worker.postMessage(samples,[samples.buffer]);
